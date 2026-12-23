@@ -1,0 +1,25 @@
+# hajs_nie_ucieka
+
+Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt portfolio, który ma pokazać dobrą pracę z Claude Code, więc historia zmian i dokumentacja są częścią efektu.
+
+**Etap:** założenia. Nie ma jeszcze kodu ani wybranego stosu technologicznego. Nie zaczynaj kodu aplikacji, dopóki Mati o to nie poprosi.
+
+## Gdzie szukać informacji
+
+- `docs/zalozenia.md`: słowa Matiego, interpretacje, propozycje Claude i otwarte decyzje. Przeczytaj przed planowaniem funkcji.
+- `docs/zasady-podatkowe.md`: IKE, IKZE i OKI ze źródłami. Przeczytaj przed pracą nad podatkami lub symulacjami.
+
+## Wymagania od Matiego
+
+- Aplikacja działa w pełni lokalnie. Dane leżą na komputerze albo na Google Drive, żeby rodzina mogła je współdzielić.
+- Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
+- Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze.
+
+## Jak pracować
+
+- Oddzielaj wymagania Matiego od własnych pomysłów. Propozycja staje się wymaganiem dopiero po jego akceptacji; wtedy przenieś ją w `docs/zalozenia.md`.
+- Repozytorium jest publiczne. Używaj wyłącznie zmyślonych danych finansowych, także w testach i na zrzutach ekranu.
+- Nie wpisuj stawek ani limitów podatkowych z pamięci. Zmieniają się co rok, więc każda wartość potrzebuje roku obowiązywania i źródła.
+- Z Matim rozmawiaj po polsku.
+
+Gdy powstanie kod, dopisz tu polecenia instalacji, testów i sprawdzania typów. Trzymaj ten plik poniżej 200 linii.
