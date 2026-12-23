@@ -1,0 +1,52 @@
+{
+  "name": "hajs-nie-ucieka",
+  "productName": "Hajs nie ucieka",
+  "version": "0.1.0",
+  "description": "Local-first family wealth, debt, income tax and expense tracker for Poland",
+  "author": "Mateusz Nowicki-Gorol",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "out/main/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "electron-vite build && playwright test --trace off",
+    "dist:mac": "electron-vite build && electron-builder --mac --publish never"
+  },
+  "build": {
+    "appId": "io.github.matib-g.hajsnieucieka",
+    "productName": "Hajs nie ucieka",
+    "files": [
+      "out/**"
+    ],
+    "mac": {
+      "category": "public.app-category.finance",
+      "target": "dmg",
+      "identity": null
+    }
+  },
+  "devDependencies": {
+    "@fontsource/brygada-1918": "^5.3.1",
+    "@fontsource/figtree": "^5.3.1",
+    "@playwright/test": "1.66",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}
