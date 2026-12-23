@@ -35,7 +35,7 @@ export function dateInMonth(expense: Expense, month: IsoMonth): IsoDate | null {
   const distance = monthsBetween(monthOf(expense.date), month);
   const occurs = expense.every === 0 ? distance === 0 : distance >= 0 && distance % expense.every === 0;
   if (!occurs) return null;
-  const date = dayInMonth(month, dayOf(expense.date));
+  const date = dayInMonth(month, expense.day ?? dayOf(expense.date));
   return expense.until !== null && date > expense.until ? null : date;
 }
 
@@ -103,4 +103,19 @@ export function byCategory(occurrences: Occurrence[]): { category: Expense['cate
   const totals = new Map<Expense['category'], number>();
   for (const item of occurrences) totals.set(item.category, (totals.get(item.category) ?? 0) + item.amount);
   return [...totals].map(([category, total]) => ({ category, total })).sort((a, b) => b.total - a.total);
+}
+
+/** Ends a recurring expense today, keeping everything that has already happened. */
+export function endExpense(expense: Expense, today: IsoDate): Expense {
+  return { ...expense, until: today };
+}
+
+/** Changes a recurring expense from its next occurrence on, so past months keep their amounts. */
+export function splitExpense(expense: Expense, changed: Expense, today: IsoDate, id: string): Expense[] {
+  const next = nextDate(expense, today);
+  if (next === null) return [{ ...changed, date: expense.date, every: expense.every }];
+  return [
+    endExpense(expense, today),
+    { ...changed, id, date: next, day: expense.day ?? dayOf(expense.date), every: expense.every, until: expense.until },
+  ];
 }

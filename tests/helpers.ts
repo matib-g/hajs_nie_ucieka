@@ -52,6 +52,7 @@ export const expense = (patch: Partial<Expense>): Expense => ({
   category: 'home',
   amount: pln(100),
   date: '2026-07-10',
+  day: null,
   every: 0,
   until: null,
   ...patch,

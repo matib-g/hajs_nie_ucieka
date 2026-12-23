@@ -142,7 +142,7 @@ export function demoHousehold(today: IsoDate): Household {
   contribution('ikze-piotr', 'piotr', 'IKZE', 11_304);
 
   const spend = (name: string, category: Expense['category'], amount: number, date: IsoDate, every: Expense['every'] = 0) =>
-    data.expense.push({ id: `demo-${next++}`, name, category, amount: fromPln(amount), date, every, until: null });
+    data.expense.push({ id: `demo-${next++}`, name, category, amount: fromPln(amount), date, day: null, every, until: null });
   const month = (offset: number, day: number) => dayInMonth(addMonths(thisMonth, offset), day);
   spend('Czynsz i media', 'home', 980, month(-23, 10), 1);
   spend('Internet i telefony', 'home', 165, month(-23, 15), 1);

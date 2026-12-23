@@ -178,6 +178,8 @@ async function createWindow(): Promise<void> {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
+      // Chromium would download dictionaries from the internet.
+      spellcheck: false,
     },
   });
   window.on('closed', () => {

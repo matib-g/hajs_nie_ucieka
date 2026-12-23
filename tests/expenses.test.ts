@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byCategory, dateInMonth, nextDate, recentAverage, summariseMonths } from '../src/core/expenses';
+import { byCategory, dateInMonth, nextDate, recentAverage, splitExpense, summariseMonths } from '../src/core/expenses';
 import type { Expense } from '../src/core/model';
 import { expense, lease, pln } from './helpers';
 
@@ -63,6 +63,17 @@ describe('recurring expenses', () => {
     expect(nextDate(expense({ date: '2026-07-23', every: 1 }), TODAY)).toBe('2027-01-23');
     expect(nextDate(expense({ date: '2026-07-23' }), TODAY)).toBeNull();
     expect(nextDate(expense({ date: '2026-07-28', every: 1, until: '2026-12-01' }), TODAY)).toBeNull();
+  });
+
+  it('changes the amount from the next occurrence and keeps the original day', () => {
+    const old = expense({ date: '2026-01-31', every: 1 });
+    const [ended, changed] = splitExpense(old, { ...old, amount: pln(150) }, '2027-02-10', 'new');
+    expect(ended).toMatchObject({ id: old.id, amount: pln(100), until: '2027-02-10' });
+    expect(changed).toMatchObject({ id: 'new', amount: pln(150), date: '2027-02-28' });
+    expect(dateInMonth(changed!, '2027-03')).toBe('2027-03-31');
+    const source = { ...data, expense: [ended!, changed!] };
+    const totals = summariseMonths(source, ['2027-01', '2027-02', '2027-03'], TODAY).map((month) => month.total);
+    expect(totals).toEqual([100, 150, 150].map(pln));
   });
 
   it('keeps history after it ends', () => {

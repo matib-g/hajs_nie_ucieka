@@ -1,0 +1,129 @@
+import { parseDecimal } from '../../core/money';
+import { ACCOUNT_TYPES, ASSET_CLASSES, CURRENCIES, type Asset, type AssetEvent, type Mutation } from '../../core/model';
+import { SelectField, TextField } from '../components/ui';
+import { CLASS_NAMES } from '../format';
+import { newId, useStore } from '../store';
+import { FormDialog } from './FormDialog';
+import { useForm } from './useForm';
+
+const isUnitBased = (name: Asset['class']) => name === 'fund' || name === 'gold' || name === 'bond';
+const UNIT_LABEL = { fund: 'Liczba jednostek', gold: 'Gramy czystego złota', bond: 'Liczba obligacji' } as const;
+
+export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClose(): void; onRemoved?(): void }) {
+  const { data, today } = useStore();
+  const form = useForm({
+    name: asset?.name ?? '',
+    class: asset?.class ?? ('account' as Asset['class']),
+    account: asset?.account ?? ('regular' as Asset['account']),
+    person: asset?.personId ?? '',
+    currency: asset?.currency ?? ('PLN' as Asset['currency']),
+    okiKind: asset?.okiKind ?? ('investment' as Asset['okiKind']),
+    bondRates: asset?.bondRates.map((rate) => String(rate).replace('.', ',')).join('; ') ?? '',
+    date: today,
+    amount: '',
+    units: '',
+  });
+  const kind = form.values.class;
+  const canUseAccount = kind === 'fund' || kind === 'bond' || kind === 'account';
+
+  const build = () =>
+    form.read((read): Mutation[] => {
+      const id = asset?.id ?? newId();
+      const account = canUseAccount ? form.values.account : 'regular';
+      if (account !== 'regular' && !form.values.person) read.fail('person', `Konto ${account} musi mieć właściciela.`);
+      const rates = form.values.bondRates.split(';').map((text) => parseDecimal(text.replace('%', '')));
+      if (kind === 'bond' && rates.some((rate) => rate === null || rate < 0 || rate > 100)) {
+        read.fail('bondRates', 'Wpisz oprocentowanie kolejnych lat, na przykład 6; 5,2.');
+      }
+      const entity: Asset = {
+        id,
+        name: read.text('name'),
+        class: kind,
+        account,
+        personId: form.values.person || null,
+        currency: kind === 'fund' ? form.values.currency : 'PLN',
+        okiKind: form.values.okiKind,
+        bondRates: kind === 'bond' ? (rates as number[]) : [],
+      };
+      const mutations: Mutation[] = [{ type: 'asset', id, data: entity }];
+      if (!asset) {
+        const event: AssetEvent = {
+          id: newId(),
+          assetId: id,
+          date: read.date('date'),
+          kind: isUnitBased(kind) ? 'buy' : 'value',
+          amount: read.money('amount'),
+          units: isUnitBased(kind) ? read.units('units') : 0,
+        };
+        mutations.push({ type: 'assetEvent', id: event.id, data: event });
+      }
+      return mutations;
+    });
+
+  return (
+    <FormDialog
+      title={asset ? 'Edytuj aktywo' : 'Dodaj aktywo'}
+      build={build}
+      onClose={onClose}
+      {...(onRemoved && { onRemoved })}
+      remove={
+        asset && {
+          label: 'Usuń',
+          confirm: 'Na pewno usunąć razem z historią?',
+          mutations: () => [
+            { type: 'asset', id: asset.id, data: null },
+            ...data.assetEvent
+              .filter((event) => event.assetId === asset.id)
+              .map((event): Mutation => ({ type: 'assetEvent', id: event.id, data: null })),
+          ],
+        }
+      }
+    >
+      <div className="fields">
+        {!asset && (
+          <SelectField label="Rodzaj" {...form.bind('class')} options={ASSET_CLASSES.map((value) => ({ value, label: CLASS_NAMES[value] }))} />
+        )}
+        <TextField label="Nazwa" className="wide" autoFocus {...form.bind('name')} />
+      </div>
+      <div className="fields">
+        {canUseAccount && (
+          <SelectField
+            label="Konto"
+            {...form.bind('account')}
+            options={ACCOUNT_TYPES.map((value) => ({ value, label: value === 'regular' ? 'Zwykłe' : value }))}
+          />
+        )}
+        <SelectField
+          label="Właściciel"
+          {...form.bind('person')}
+          {...(data.person.length === 0 && { hint: 'Osoby dodasz w Ustawieniach.' })}
+          options={[{ value: '', label: 'Wspólne' }, ...data.person.map((person) => ({ value: person.id, label: person.name }))]}
+        />
+        {kind === 'fund' && (
+          <SelectField label="Waluta notowań" {...form.bind('currency')} options={CURRENCIES.map((value) => ({ value, label: value }))} />
+        )}
+        {canUseAccount && form.values.account === 'OKI' && (
+          <SelectField
+            label="Rodzaj na OKI"
+            {...form.bind('okiKind')}
+            options={[
+              { value: 'investment', label: 'Inwestycje objęte zwolnieniem' },
+              { value: 'savings', label: 'Oszczędności' },
+              { value: 'other', label: 'Bez zwolnienia' },
+            ]}
+          />
+        )}
+        {kind === 'bond' && (
+          <TextField label="Oprocentowanie w kolejnych latach" className="full" hint="Procenty oddzielone średnikami. Ostatni obowiązuje do końca." {...form.bind('bondRates')} />
+        )}
+      </div>
+      {!asset && (
+        <div className="fields">
+          <TextField label={isUnitBased(kind) ? 'Data zakupu' : 'Wartość na dzień'} type="date" {...form.bind('date')} />
+          {isUnitBased(kind) && <TextField label={UNIT_LABEL[kind as 'fund']} type="money" {...form.bind('units')} />}
+          <TextField label={isUnitBased(kind) ? 'Zapłacona kwota w PLN' : 'Wartość w PLN'} type="money" {...form.bind('amount')} />
+        </div>
+      )}
+    </FormDialog>
+  );
+}

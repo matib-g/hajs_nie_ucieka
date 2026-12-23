@@ -1,0 +1,44 @@
+import type { Asset, Income, Liability } from '../../core/model';
+
+const PATHS = {
+  home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
+  building: 'M5 21V4h10v17M15 9h4v12M3 21h18M8 8h4M8 12h4M8 16h4',
+  chart: 'M3 3v18h18M7 15l4-5 3 3 6-7',
+  wallet: 'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4v4M16 13.5h2',
+  car: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',
+  paper: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',
+  gold: 'M3 18l2.5-8h13L21 18zM8 10l1-4h6l1 4',
+  percent: 'M19 5L5 19M7 9.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM17 19.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
+  briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
+  plus: 'M12 5v14M5 12h14',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
+  sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
+  left: 'M15 5l-7 7 7 7',
+  right: 'M9 5l7 7-7 7',
+  close: 'M6 6l12 12M18 6L6 18',
+  pencil: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 22, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg className={className} aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
+
+export const ASSET_ICONS: Record<Asset['class'], IconName> = {
+  property: 'home',
+  fund: 'chart',
+  account: 'wallet',
+  car: 'car',
+  bond: 'paper',
+  gold: 'gold',
+};
+
+export const LIABILITY_ICONS: Record<Liability['kind'], IconName> = { mortgage: 'home', cash: 'percent', lease: 'car' };
+
+export const INCOME_ICONS: Record<Income['kind'], IconName> = { employment: 'briefcase', rental: 'building', other: 'plus' };

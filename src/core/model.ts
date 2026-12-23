@@ -97,6 +97,8 @@ export const expenseSchema = z.object({
   amount: money.min(1),
   /** Date of the only or the first occurrence. */
   date,
+  /** Day of the month to aim for when the first date fell on a shorter month. */
+  day: z.number().int().min(1).max(31).nullable(),
   /** Months between occurrences; 0 means one-off. */
   every: z.union([z.literal(0), z.literal(1), z.literal(3), z.literal(12)]),
   /** Last day on which the expense may occur. */
