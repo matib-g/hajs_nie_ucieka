@@ -1,0 +1,16 @@
+import { contextBridge, ipcRenderer } from 'electron';
+import type { Api } from '../shared';
+
+const api: Api = {
+  info: () => ipcRenderer.invoke('info'),
+  chooseFolder: () => ipcRenderer.invoke('chooseFolder'),
+  create: (password) => ipcRenderer.invoke('create', password),
+  unlock: (password) => ipcRenderer.invoke('unlock', password),
+  lock: () => ipcRenderer.invoke('lock'),
+  reload: () => ipcRenderer.invoke('reload'),
+  save: (mutations) => ipcRenderer.invoke('save', mutations),
+  resolve: (type, id, changeId) => ipcRenderer.invoke('resolve', type, id, changeId),
+  refreshQuotes: () => ipcRenderer.invoke('refreshQuotes'),
+};
+
+contextBridge.exposeInMainWorld('hajs', api);
