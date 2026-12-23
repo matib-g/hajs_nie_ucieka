@@ -2,7 +2,7 @@
 
 Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt portfolio, który ma pokazać dobrą pracę z Claude Code, więc historia zmian i dokumentacja są częścią efektu.
 
-**Etap:** założenia po wywiadzie. Nie ma jeszcze kodu, a specyfikacja pierwszej wersji czeka na akceptację Matiego. Nie zaczynaj kodu aplikacji, dopóki Mati o to nie poprosi.
+**Etap:** budowa pierwszej wersji. 23 grudnia 2026 Mati zaakceptował wygląd szkicu i pozwolił zacząć kod.
 
 ## Gdzie szukać informacji
 
@@ -15,7 +15,7 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 
 - Aplikacja działa w pełni lokalnie. Dane leżą na komputerze albo na Google Drive, żeby rodzina mogła je współdzielić.
 - Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, stałe dochody z podatkiem dochodowym, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
-- Pierwsza wersja: program na macOS (później Windows) z majątkiem, kredytami z nadpłatą oraz stałymi dochodami i podatkiem. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Reszta funkcji czeka na kolejne wersje.
+- Pierwsza wersja: program na macOS (później Windows) z majątkiem, kredytami z nadpłatą, wydatkami przeszłymi i planowanymi oraz stałymi dochodami i podatkiem. Działalność gospodarcza na późniejszym etapie. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Reszta funkcji czeka na kolejne wersje.
 - Na dole aplikacji jest informacja, że stworzył ją Mateusz Nowicki-Gorol.
 - Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze, ale nie nudny: ma drobne smaczki, które po prostu cieszą.
 
