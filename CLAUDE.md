@@ -2,24 +2,28 @@
 
 Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt portfolio, który ma pokazać dobrą pracę z Claude Code, więc historia zmian i dokumentacja są częścią efektu.
 
-**Etap:** założenia. Nie ma jeszcze kodu ani wybranego stosu technologicznego. Nie zaczynaj kodu aplikacji, dopóki Mati o to nie poprosi.
+**Etap:** założenia po wywiadzie. Nie ma jeszcze kodu, a specyfikacja pierwszej wersji czeka na akceptację Matiego. Nie zaczynaj kodu aplikacji, dopóki Mati o to nie poprosi.
 
 ## Gdzie szukać informacji
 
-- `docs/zalozenia.md`: słowa Matiego, interpretacje, propozycje Claude i otwarte decyzje. Przeczytaj przed planowaniem funkcji.
-- `docs/zasady-podatkowe.md`: IKE, IKZE i OKI ze źródłami. Przeczytaj przed pracą nad podatkami lub symulacjami.
+- `docs/zalozenia.md`: słowa Matiego, decyzje z wywiadu, interpretacje, propozycje Claude i otwarte decyzje. Przeczytaj przed planowaniem funkcji.
+- `docs/zasady-podatkowe.md`: IKE, IKZE, OKI i podatek dochodowy ze źródłami. Przeczytaj przed pracą nad podatkami lub symulacjami.
+- `docs/technologia.md`: Electron i TypeScript oraz propozycje zapisu danych i źródeł notowań.
+- `docs/specs/`: specyfikacje. Buduj funkcje według nich, a przykłady liczbowe zamieniaj na testy.
 
 ## Wymagania od Matiego
 
 - Aplikacja działa w pełni lokalnie. Dane leżą na komputerze albo na Google Drive, żeby rodzina mogła je współdzielić.
-- Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
-- Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze.
+- Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, stałe dochody z podatkiem dochodowym, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
+- Pierwsza wersja: program na macOS (później Windows) z majątkiem, kredytami z nadpłatą oraz stałymi dochodami i podatkiem. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Reszta funkcji czeka na kolejne wersje.
+- Na dole aplikacji jest informacja, że stworzył ją Mateusz Nowicki-Gorol.
+- Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze, ale nie nudny: ma drobne smaczki, które po prostu cieszą.
 
 ## Jak pracować
 
 - Oddzielaj wymagania Matiego od własnych pomysłów. Propozycja staje się wymaganiem dopiero po jego akceptacji; wtedy przenieś ją w `docs/zalozenia.md`.
 - Repozytorium jest publiczne. Używaj wyłącznie zmyślonych danych finansowych, także w testach i na zrzutach ekranu.
 - Nie wpisuj stawek ani limitów podatkowych z pamięci. Zmieniają się co rok, więc każda wartość potrzebuje roku obowiązywania i źródła.
-- Z Matim rozmawiaj po polsku.
+- Interfejs aplikacji jest po polsku, a kod i README po angielsku. Z Matim rozmawiaj po polsku.
 
 Gdy powstanie kod, dopisz tu polecenia instalacji, testów i sprawdzania typów. Trzymaj ten plik poniżej 200 linii.

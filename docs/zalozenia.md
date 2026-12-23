@@ -16,17 +16,44 @@ Cytat z wiadomości z 23 grudnia 2026:
 >
 > oraz wszystkie inne funkcjonalności, które wymyślisz i uznasz za sensowne. Aplikacja powinna być bardzo przejrzysta i jednocześnie ładna i prosta w obsłudze.
 
-## 2. Jak Claude to rozumie
+Uwagi do pierwszego szkicu, również z 23 grudnia 2026:
+
+> generalnie fajnie to wygląda i podoba mi się prostota tej aplikacji, ale wygląd aplikacji jest jednocześnie strasznie nudny. Brakuje mi takich smaczków, jakie są na przykład w aplikacji Claude - drobne rzeczy, które są po prostu fajne. Dodatkowo co do samej funkcjonalności to chciałbym, żeby można było wejść w każdą z pozycji i zobaczyć jak zmieniała się jej wartość w naszym portfelu, jakie transakcje na niej były itd. Dodałbym też jakąś wizualizację całego majątku z podziałem na klasy aktywów oraz ich procentowy udział w majątku. Powinny być też gdzieś uwzględnione stałe dochody (z pracy oraz innych działalności np wynajem mieszkań z opcją dodania jeszcze innych) oraz na tej podstawie wyliczany podatek dochodowy jaki zapłacimy
+
+## 2. Decyzje z wywiadu
+
+Mati wybrał je 23 grudnia 2026, odpowiadając na pytania Claude. Sformułowania w tabeli są skrótem, nie cytatem.
+
+| Temat | Decyzja |
+| --- | --- |
+| Forma | Program na komputerze z własnym oknem. Teraz macOS, później możliwy Windows dla znajomych |
+| Kto wpisuje dane | Kilka osób, rzadko w tym samym czasie |
+| Współdzielenie | Jedno wspólne konto Google. Dysk Google jest widoczny jako zwykły folder, więc aplikacja nie loguje się do Google |
+| Widoczność danych | Wszyscy widzą wszystko, a dane chroni wspólne hasło |
+| Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
+| Pierwsza wersja | Majątek oraz kredyty z nadpłatą |
+| Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
+| Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
+| Poza pierwszą wersją | Kryptowaluty, budżet domowy, symulacje „mam X PLN”, cele finansowe |
+| Technologia | Electron i TypeScript |
+| Język | Aplikacja po polsku, kod i README po angielsku |
+| Licencja | MIT |
+| Informacja o autorze | Na dole aplikacji widać, że stworzył ją Mateusz Nowicki-Gorol |
+
+## 3. Jak Claude to rozumie
 
 To interpretacje, nie słowa Matiego.
 
-- „W pełni lokalnie”: bez własnego serwera i bez konta w aplikacji. Google Drive jest opcjonalnym miejscem na dane.
+- „W pełni lokalnie”: bez własnego serwera i bez konta w aplikacji. Do internetu trafiają tylko zapytania o notowania, bez kwot i liczby jednostek.
 - „Póki co”: wersja z serwerem jest możliwa później, ale nie projektujemy pod nią na zapas.
 - „Zmiana wartości do dnia dzisiejszego”: historia wycen każdego składnika oraz wykres wartości majątku netto.
 - „Optymalizacje podatkowe”: aplikacja liczy skutki podatkowe każdego konta i pokazuje niewykorzystane limity. Nie udziela porad.
+- „Smaczki”: drobne animacje, żywy język i postać Grosika. Nigdy nie zasłaniają liczb ani nie spowalniają pracy.
+- „Podział na klasy aktywów”: udziały liczymy od sumy aktywów, bez odejmowania zobowiązań.
+- „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu. Budżet z wydatkami nadal czeka.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
 
-## 3. Propozycje Claude
+## 4. Propozycje Claude
 
 Żadna z nich nie jest jeszcze zaakceptowana.
 
@@ -39,17 +66,12 @@ To interpretacje, nie słowa Matiego.
 | Widoczne założenia każdej symulacji | Użytkownik może je sprawdzić i zmienić |
 | Poduszka finansowa w miesiącach wydatków | Prosty wskaźnik bezpieczeństwa |
 | Pozostały limit IKE, IKZE i zwolnienia OKI w danym roku | Podpowiada, co można jeszcze wykorzystać |
-| Szyfrowanie pliku danych hasłem | Dane finansowe trafią na współdzielony dysk |
 | Eksport danych i kopia zapasowa | Użytkownik nie jest uwiązany do aplikacji |
 | Tryb demo ze zmyśloną rodziną | Rekruter zobaczy działającą aplikację bez wpisywania danych |
 
-## 4. Otwarte decyzje
+## 5. Otwarte decyzje
 
-1. **Forma aplikacji:** desktopowa czy uruchamiana lokalnie w przeglądarce, i na jakich systemach.
-2. **Współdzielenie:** czy kilka osób edytuje dane jednocześnie. Zwykły plik bazy na Google Drive grozi konfliktami i utratą zmian.
-3. **Prywatność w rodzinie:** czy wszyscy widzą wszystko.
-4. **Wyceny:** ręczne czy pobierane z internetu. Pobieranie wymaga wyjątku od pracy w pełni lokalnej.
-5. **Waluty:** tylko PLN czy także aktywa w walutach obcych.
-6. **Zakres pierwszej wersji:** od której funkcji zacząć.
-7. **Język interfejsu, kodu i README:** polski, angielski czy oba.
-8. **Licencja open source.**
+1. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
+2. **Zapomniane hasło:** zaszyfrowanych danych nie da się odzyskać. Propozycja: klucz odzyskiwania do wydrukowania przy pierwszym uruchomieniu.
+3. **Rodzaje dochodów:** czy w rodzinie jest działalność gospodarcza, umowa zlecenie albo umowa o dzieło. Propozycja: pierwsza wersja liczy umowę o pracę, najem prywatny i inne dochody według skali.
+4. **Specyfikacja pierwszej wersji:** `docs/specs/pierwsza-wersja.md` czeka na akceptację.
