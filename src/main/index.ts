@@ -193,6 +193,9 @@ async function createWindow(): Promise<void> {
   await (devUrl ? window.loadURL(devUrl) : window.loadFile(join(directory, '../renderer/index.html')));
 }
 
+// Date fields follow the browser locale, not the page language.
+app.commandLine.appendSwitch('lang', 'pl');
+
 // Two copies on one computer would write to the same change directory.
 if (!app.requestSingleInstanceLock()) {
   app.quit();

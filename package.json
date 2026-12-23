@@ -25,6 +25,9 @@
     "files": [
       "out/**"
     ],
+    "electronLanguages": [
+      "pl"
+    ],
     "mac": {
       "category": "public.app-category.finance",
       "target": "dmg",

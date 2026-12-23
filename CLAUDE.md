@@ -26,4 +26,17 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 - Nie wpisuj stawek ani limitów podatkowych z pamięci. Zmieniają się co rok, więc każda wartość potrzebuje roku obowiązywania i źródła.
 - Interfejs aplikacji jest po polsku, a kod i README po angielsku. Z Matim rozmawiaj po polsku.
 
-Gdy powstanie kod, dopisz tu polecenia instalacji, testów i sprawdzania typów. Trzymaj ten plik poniżej 200 linii.
+- Kwoty trzymaj w groszach jako liczby całkowite, a daty jako tekst `RRRR-MM-DD`.
+- Obliczenia należą do `src/core` i nie zależą od interfejsu. Nowa zasada finansowa zaczyna się od przykładu w specyfikacji i testu.
+- Format plików w `src/storage` czytają inne komputery rodziny, więc zmiana musi dalej otwierać stare dane.
+
+## Polecenia
+
+- `npm install`: instalacja. Electron pobiera się przy pierwszym uruchomieniu albo przez `npx install-electron --no`.
+- `npm run dev`: uruchomienie aplikacji.
+- `npm run typecheck`: sprawdzenie typów.
+- `npm test`: testy obliczeń i zapisu. Jeden plik: `npx vitest run tests/loans.test.ts`.
+- `npm run test:e2e`: testy uruchomionej aplikacji. W Linuksie bez ekranu: `xvfb-run -a npm run test:e2e`.
+- `npm run dist:mac`: plik `.dmg` w `dist/`, tylko na macOS.
+
+Trzymaj ten plik poniżej 200 linii.

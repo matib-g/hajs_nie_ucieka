@@ -96,7 +96,7 @@ export function Income({ navigate }: { navigate: Navigate }) {
             <div style={{ marginBottom: 10 }}>Tak dzieli się każde zarobione 100 zł</div>
             <div className="banknote" role="img" aria-label={parts.map((part) => `${part.label} ${zlGr(part.share * 100)}`).join(', ')}>
               {parts.map((part) => (
-                <div key={part.label} style={{ width: `${part.share}%`, background: part.background, color: part.color }}>
+                <div key={part.label} style={{ flex: `${part.share} 1 0`, background: part.background, color: part.color }}>
                   {part.share >= 10 && <div className="serif" style={{ fontSize: 25, lineHeight: 1.1, fontWeight: 700 }}>{Math.round(part.share)} zł</div>}
                   {part.share >= 12 && <div className="small strong">{part.label}</div>}
                 </div>

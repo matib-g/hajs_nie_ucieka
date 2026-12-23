@@ -34,13 +34,17 @@ export function DebtDetail({ liability, onBack, onCalculate }: { liability: Liab
   const end = schedule.at(-1)!.date;
   const loan = liability.kind === 'lease' ? null : liability;
 
+  const nextRate = loan?.loan.rates.find((rate) => rate.from > today);
+
   const stats = [
     { label: next ? 'Następna rata' : 'Ostatnia rata', value: zlGr((next ?? schedule.at(-1)!).payment), note: longDate((next ?? schedule.at(-1)!).date) },
     loan
       ? {
           label: `Odsetki w ${yearOf(today)} roku`,
           value: zlGr(thisYear.reduce((sum, row) => sum + row.interest, 0)),
-          note: `stopa ${number(rateOn(loan, today))}%`,
+          note: nextRate
+            ? `stopa ${number(rateOn(loan, today))}%, od ${longDate(nextRate.from)} ${number(nextRate.percent)}%`
+            : `stopa ${number(rateOn(loan, today))}%`,
         }
       : { label: 'Koszt całego leasingu', value: zl(leaseTotalCost(liability as Extract<Liability, { kind: 'lease' }>)), note: 'z opłatą wstępną i wykupem' },
     { label: 'Koniec spłaty', value: monthYear(end), note: next ? `zostało ${plural(future.length, 'rata', 'raty', 'rat')}` : 'spłacone' },
