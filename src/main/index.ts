@@ -178,7 +178,6 @@ async function createWindow(): Promise<void> {
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
-      // Chromium would download dictionaries from the internet.
       spellcheck: false,
     },
   });
@@ -212,6 +211,9 @@ if (!app.requestSingleInstanceLock()) {
     if (!window && app.isReady()) void createWindow();
   });
   void app.whenReady().then(async () => {
+    // Chromium would download dictionaries from the internet.
+    session.defaultSession.setSpellCheckerEnabled(false);
+    session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     config = await loadConfig(configPath());
     buildMenu();

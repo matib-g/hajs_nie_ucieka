@@ -40,7 +40,7 @@ Pick a folder that Google Drive syncs, and open the same folder on the other com
 - Files are encrypted with AES-256-GCM. The key is protected by the password through scrypt.
 - **There is no way to recover a forgotten password.**
 
-The only network requests go to the public API of the National Bank of Poland, for exchange rates and the gold price. They contain a currency code and dates, never your amounts.
+The only network requests go to the public API of the National Bank of Poland, for exchange rates and the gold price. They name a currency or gold, never your amounts.
 
 ## Limits of this version
 

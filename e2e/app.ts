@@ -28,7 +28,9 @@ export const test = base.extend<{ world: World }>({
         const args = [`--user-data-dir=${join(root, name)}`, '.'];
         // Chromium's sandbox needs privileges that CI containers do not have.
         if (process.platform === 'linux') args.unshift('--no-sandbox');
-        const app = await _electron.launch({ args });
+        // CI also runs the tests against the packaged macOS app.
+        const executablePath = process.env['HAJS_APP'];
+        const app = await _electron.launch(executablePath ? { args, executablePath } : { args });
         apps.push(app);
         const page = await app.firstWindow();
         // The native folder picker cannot be clicked by a test.

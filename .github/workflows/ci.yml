@@ -27,3 +27,8 @@ jobs:
       - run: npm test
       - run: npm run test:e2e
       - run: npm run dist:mac
+      - name: Test the packaged app
+        run: |
+          app=$(ls -d dist/mac*/*.app)
+          codesign --verify --deep --strict "$app"
+          HAJS_APP="$app/Contents/MacOS/Hajs nie ucieka" npx playwright test --trace off

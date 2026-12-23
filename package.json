@@ -31,7 +31,8 @@
     "mac": {
       "category": "public.app-category.finance",
       "target": "dmg",
-      "identity": null
+      "identity": "-",
+      "hardenedRuntime": false
     }
   },
   "devDependencies": {
