@@ -2,13 +2,14 @@
 
 Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt portfolio, który ma pokazać dobrą pracę z Claude Code, więc historia zmian i dokumentacja są częścią efektu.
 
-**Etap:** założenia po wywiadzie. Nie ma jeszcze kodu, a technologia czeka na akceptację Matiego. Nie zaczynaj kodu aplikacji, dopóki Mati o to nie poprosi.
+**Etap:** założenia po wywiadzie. Nie ma jeszcze kodu, a specyfikacja pierwszej wersji czeka na akceptację Matiego. Nie zaczynaj kodu aplikacji, dopóki Mati o to nie poprosi.
 
 ## Gdzie szukać informacji
 
 - `docs/zalozenia.md`: słowa Matiego, decyzje z wywiadu, interpretacje, propozycje Claude i otwarte decyzje. Przeczytaj przed planowaniem funkcji.
 - `docs/zasady-podatkowe.md`: IKE, IKZE i OKI ze źródłami. Przeczytaj przed pracą nad podatkami lub symulacjami.
-- `docs/technologia.md`: propozycja technologii, zapisu danych i źródeł notowań.
+- `docs/technologia.md`: Electron i TypeScript oraz propozycje zapisu danych i źródeł notowań.
+- `docs/specs/`: specyfikacje. Buduj funkcje według nich, a przykłady liczbowe zamieniaj na testy.
 
 ## Wymagania od Matiego
 

@@ -31,6 +31,7 @@ Mati wybrał je 23 grudnia 2026, odpowiadając na pytania Claude. Sformułowania
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
 | Poza pierwszą wersją | Kryptowaluty, budżet domowy, symulacje „mam X PLN”, cele finansowe |
+| Technologia | Electron i TypeScript |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
 | Informacja o autorze | Na dole aplikacji widać, że stworzył ją Mateusz Nowicki-Gorol |
@@ -63,6 +64,6 @@ To interpretacje, nie słowa Matiego.
 
 ## 5. Otwarte decyzje
 
-1. **Technologia:** propozycja w `docs/technologia.md` czeka na akceptację.
-2. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
-3. **Zapomniane hasło:** zaszyfrowanych danych nie da się odzyskać. Propozycja: klucz odzyskiwania do wydrukowania przy pierwszym uruchomieniu.
+1. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
+2. **Zapomniane hasło:** zaszyfrowanych danych nie da się odzyskać. Propozycja: klucz odzyskiwania do wydrukowania przy pierwszym uruchomieniu.
+3. **Specyfikacja pierwszej wersji:** `docs/specs/pierwsza-wersja.md` czeka na akceptację.

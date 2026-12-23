@@ -1,10 +1,10 @@
-# Propozycja technologii
+# Technologia
 
-**Status:** propozycja Claude z 23 grudnia 2026, czeka na akceptację Matiego.
+**Status:** Mati wybrał Electron i TypeScript 23 grudnia 2026. Pozostałe punkty to propozycje Claude.
 
 ## Aplikacja
 
-Rekomendacja: **Electron, React i TypeScript**. Obliczenia finansowe to osobny moduł w TypeScript, bez zależności od interfejsu.
+**Electron i TypeScript**, a do interfejsu React (propozycja). Obliczenia finansowe to osobny moduł w TypeScript, bez zależności od interfejsu.
 
 | | Electron | Tauri 2 |
 | --- | --- | --- |
