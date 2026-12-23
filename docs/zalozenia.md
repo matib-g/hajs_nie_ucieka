@@ -16,6 +16,10 @@ Cytat z wiadomości z 23 grudnia 2026:
 >
 > oraz wszystkie inne funkcjonalności, które wymyślisz i uznasz za sensowne. Aplikacja powinna być bardzo przejrzysta i jednocześnie ładna i prosta w obsłudze.
 
+Uwagi do pierwszego szkicu, również z 23 grudnia 2026:
+
+> generalnie fajnie to wygląda i podoba mi się prostota tej aplikacji, ale wygląd aplikacji jest jednocześnie strasznie nudny. Brakuje mi takich smaczków, jakie są na przykład w aplikacji Claude - drobne rzeczy, które są po prostu fajne. Dodatkowo co do samej funkcjonalności to chciałbym, żeby można było wejść w każdą z pozycji i zobaczyć jak zmieniała się jej wartość w naszym portfelu, jakie transakcje na niej były itd. Dodałbym też jakąś wizualizację całego majątku z podziałem na klasy aktywów oraz ich procentowy udział w majątku. Powinny być też gdzieś uwzględnione stałe dochody (z pracy oraz innych działalności np wynajem mieszkań z opcją dodania jeszcze innych) oraz na tej podstawie wyliczany podatek dochodowy jaki zapłacimy
+
 ## 2. Decyzje z wywiadu
 
 Mati wybrał je 23 grudnia 2026, odpowiadając na pytania Claude. Sformułowania w tabeli są skrótem, nie cytatem.
@@ -44,6 +48,9 @@ To interpretacje, nie słowa Matiego.
 - „Póki co”: wersja z serwerem jest możliwa później, ale nie projektujemy pod nią na zapas.
 - „Zmiana wartości do dnia dzisiejszego”: historia wycen każdego składnika oraz wykres wartości majątku netto.
 - „Optymalizacje podatkowe”: aplikacja liczy skutki podatkowe każdego konta i pokazuje niewykorzystane limity. Nie udziela porad.
+- „Smaczki”: drobne animacje, żywy język i postać Grosika. Nigdy nie zasłaniają liczb ani nie spowalniają pracy.
+- „Podział na klasy aktywów”: udziały liczymy od sumy aktywów, bez odejmowania zobowiązań.
+- „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu. Budżet z wydatkami nadal czeka.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
 
 ## 4. Propozycje Claude
@@ -66,4 +73,5 @@ To interpretacje, nie słowa Matiego.
 
 1. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
 2. **Zapomniane hasło:** zaszyfrowanych danych nie da się odzyskać. Propozycja: klucz odzyskiwania do wydrukowania przy pierwszym uruchomieniu.
-3. **Specyfikacja pierwszej wersji:** `docs/specs/pierwsza-wersja.md` czeka na akceptację.
+3. **Rodzaje dochodów:** czy w rodzinie jest działalność gospodarcza, umowa zlecenie albo umowa o dzieło. Propozycja: pierwsza wersja liczy umowę o pracę, najem prywatny i inne dochody według skali.
+4. **Specyfikacja pierwszej wersji:** `docs/specs/pierwsza-wersja.md` czeka na akceptację.

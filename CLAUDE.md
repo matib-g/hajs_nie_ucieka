@@ -7,17 +7,17 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 ## Gdzie szukać informacji
 
 - `docs/zalozenia.md`: słowa Matiego, decyzje z wywiadu, interpretacje, propozycje Claude i otwarte decyzje. Przeczytaj przed planowaniem funkcji.
-- `docs/zasady-podatkowe.md`: IKE, IKZE i OKI ze źródłami. Przeczytaj przed pracą nad podatkami lub symulacjami.
+- `docs/zasady-podatkowe.md`: IKE, IKZE, OKI i podatek dochodowy ze źródłami. Przeczytaj przed pracą nad podatkami lub symulacjami.
 - `docs/technologia.md`: Electron i TypeScript oraz propozycje zapisu danych i źródeł notowań.
 - `docs/specs/`: specyfikacje. Buduj funkcje według nich, a przykłady liczbowe zamieniaj na testy.
 
 ## Wymagania od Matiego
 
 - Aplikacja działa w pełni lokalnie. Dane leżą na komputerze albo na Google Drive, żeby rodzina mogła je współdzielić.
-- Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
-- Pierwsza wersja: program na macOS (później Windows) z majątkiem i kredytami z nadpłatą. Reszta funkcji czeka na kolejne wersje.
+- Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, stałe dochody z podatkiem dochodowym, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
+- Pierwsza wersja: program na macOS (później Windows) z majątkiem, kredytami z nadpłatą oraz stałymi dochodami i podatkiem. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Reszta funkcji czeka na kolejne wersje.
 - Na dole aplikacji jest informacja, że stworzył ją Mateusz Nowicki-Gorol.
-- Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze.
+- Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze, ale nie nudny: ma drobne smaczki, które po prostu cieszą.
 
 ## Jak pracować
 
