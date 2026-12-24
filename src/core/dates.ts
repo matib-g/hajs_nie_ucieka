@@ -46,6 +46,12 @@ export function shiftMonths(date: IsoDate, count: number): IsoDate {
   return dayInMonth(addMonths(monthOf(date), count), dayOf(date));
 }
 
+/** How many times a whole month fits between two dates. Negative when `to` is earlier. */
+export function fullMonths(from: IsoDate, to: IsoDate): number {
+  const months = monthsBetween(from, to);
+  return shiftMonths(from, months) > to ? months - 1 : months;
+}
+
 export const endOfMonth = (month: IsoMonth): IsoDate => dayInMonth(month, 31);
 
 const toUtc = (date: IsoDate) => Date.UTC(yearOf(date), Number(date.slice(5, 7)) - 1, dayOf(date));

@@ -2,9 +2,11 @@ import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { savedOn } from '../src/core/goals';
 import type { Mutation, Person } from '../src/core/model';
 import { DamagedVaultError, hasRecoveryKey, hasVault, Repository } from '../src/storage/repository';
 import { WrongPasswordError, WrongRecoveryKeyError } from '../src/storage/crypto';
+import { goal, goalEntry, pln } from './helpers';
 
 const PASSWORD = 'zażółć gęślą jaźń';
 let folder: string;
@@ -23,6 +25,20 @@ async function twoComputers() {
   const laptop = await Repository.unlock(folder, 'laptop', PASSWORD);
   return { mac, laptop, recoveryKey };
 }
+
+it('keeps deposits that two computers made to one goal', async () => {
+  const { mac, laptop } = await twoComputers();
+  const trip = goal();
+  await mac.save([{ type: 'goal', id: trip.id, data: trip }]);
+  await laptop.reload();
+  for (const [computer, amount] of [[mac, 600], [laptop, 250]] as const) {
+    const entry = goalEntry('2026-12-05', amount);
+    await computer.save([{ type: 'goalEntry', id: entry.id, data: entry }]);
+  }
+  const { household, conflicts } = await mac.reload();
+  expect(savedOn(household, trip, '2026-12-24')).toBe(pln(850));
+  expect(conflicts).toEqual([]);
+});
 
 describe('encryption', () => {
   it('opens only with the right password', async () => {

@@ -32,7 +32,7 @@ Raty z zobowiązań, wydatki cykliczne i jednorazowe wydatki, które nie są jes
 
 ### Czego wynik nie obejmuje
 
-Wpłat na IKE i IKZE, zakupów aktywów ani nadpłat kredytów. To sposoby wykorzystania nadwyżki, a nie wydatki.
+Wpłat na cele, IKE i IKZE, zakupów aktywów ani nadpłat kredytów. To sposoby wykorzystania nadwyżki, a nie wydatki.
 
 ## Co widać na ekranie „Wydatki”
 
@@ -42,7 +42,7 @@ Wpłat na IKE i IKZE, zakupów aktywów ani nadpłat kredytów. To sposoby wykor
 
 | Sytuacja | Podpowiedzi |
 | --- | --- |
-| Nadwyżka | Przejście do symulacji z kwotą nadwyżki, pozostały limit IKE i IKZE w roku tego miesiąca, kredyt z najwyższym oprocentowaniem i przejście do kalkulatora nadpłaty, ostrzeżenie o niedoborze w kolejnych miesiącach |
+| Nadwyżka | Przejście do symulacji z kwotą nadwyżki, suma potrzebna co miesiąc na cele, pozostały limit IKE i IKZE w roku tego miesiąca, kredyt z najwyższym oprocentowaniem i przejście do kalkulatora nadpłaty, ostrzeżenie o niedoborze w kolejnych miesiącach |
 | Niedobór | Największe zaplanowane wydatki jednorazowe, które można przełożyć lub zmniejszyć, oraz stan zwykłych kont i lokat po dołożeniu brakującej kwoty |
 
 Podpowiedzi pokazują możliwości i nie są poradą inwestycyjną. Porównanie różnych sposobów na tę kwotę opisuje `symulacja.md`.
