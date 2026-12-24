@@ -37,6 +37,7 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 - `npm run typecheck`: sprawdzenie typów.
 - `npm test`: testy obliczeń i zapisu. Jeden plik: `npx vitest run tests/loans.test.ts`.
 - `npm run test:e2e`: testy uruchomionej aplikacji. W Linuksie bez ekranu: `xvfb-run -a npm run test:e2e`.
-- `npm run dist:mac`: plik `.dmg` w `dist/`, tylko na macOS.
+- `npm run dist:mac`: plik `.dmg` w `dist/`, tylko na macOS. `npm run dist:mac:universal` robi jeden plik na procesory Apple i Intel.
+- `npm run icon`: ikona programu z rysunku Grosika w aplikacji. Uruchom po zmianie `Grosik.tsx`.
 
 Trzymaj ten plik poniżej 200 linii.

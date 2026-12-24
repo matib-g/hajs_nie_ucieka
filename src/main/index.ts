@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, session, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -23,6 +23,8 @@ import { loadConfig, saveConfig, type Config } from './config';
 import { MarketError, MarketPrices } from './market';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
+/** The page with the newest version. The app never checks it by itself, so it opens in the browser. */
+const DOWNLOAD_PAGE = 'https://github.com/matib-g/hajs_nie_ucieka/releases/latest';
 const configPath = () => join(app.getPath('userData'), 'household.json');
 
 let window: BrowserWindow | null = null;
@@ -224,6 +226,7 @@ function buildMenu(): void {
               label: app.name,
               submenu: [
                 { role: 'about' as const, label: 'O aplikacji' },
+                { label: 'Pobierz najnowszą wersję…', click: () => void shell.openExternal(DOWNLOAD_PAGE) },
                 { type: 'separator' as const },
                 { role: 'hide' as const, label: 'Ukryj' },
                 { role: 'quit' as const, label: 'Zakończ' },

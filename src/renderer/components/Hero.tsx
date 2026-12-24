@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** A guilloche rosette, like the ones printed on banknotes. */
-function rosette(petals: number, depth: number, copies: number): string {
+export function rosette(petals: number, depth: number, copies: number): string {
   let path = '';
   for (let copy = 0; copy < copies; copy++) {
     for (let step = 0; step <= 220; step++) {
