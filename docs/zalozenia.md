@@ -28,10 +28,6 @@ Po przetestowaniu pierwszej wersji, 24 grudnia 2026:
 
 > potestowałem aplikację i bardzo mi się podoba. Przyszło mi do głowy, że przydałaby się taka funkcjonalność, że na podstawie dochodów oraz planowanych i prognozowanych wydatków powinna pojawiać się prognozowana kwota nadwyżki (lub, że braknie budżetu) poto, żeby albo te pieniądze gdzieś zainwestować, albo obniżyć planowane wydatki lub dołożyć pieniędzy do budżetu na dany miesiac z oszczędności.
 
-Odpowiedź na listę kolejnych prac (ceny ETF-ów i akcji, działalność gospodarcza, Windows, limity wydatków na kategorie, ulgi w podatku), również z 24 grudnia 2026:
-
-> tak, zajmij się wszystkimi rzeczami, które wymieniłeś w takiej kolejności, jaką uznasz za najlepszą
-
 ## 2. Decyzje z wywiadu
 
 Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
@@ -50,7 +46,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
 | Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu |
 | Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe (`docs/specs/cele-finansowe.md`), import z banku (`docs/specs/import-z-banku.md`). Mati potwierdził ją 24 grudnia |
-| Limity wydatków | Miesięczne limity na kategorie (`docs/specs/limity-wydatkow.md`). Mati zgodził się na nie 24 grudnia, a szczegóły zaproponował Claude |
+| Limity wydatków | Miesięczne limity na kategorie (`docs/specs/limity-wydatkow.md`). Mati zgodził się na nie 24 grudnia razem z resztą listy kolejnych prac: „tak, zajmij się wszystkimi rzeczami, które wymieniłeś w takiej kolejności, jaką uznasz za najlepszą”. Szczegóły zaproponował Claude |
 | Banki w imporcie | „uwzględnij wszystkie popularne duże banki w polsce” |
 | Technologia | Electron i TypeScript |
 | Język | Aplikacja po polsku, kod i README po angielsku |
