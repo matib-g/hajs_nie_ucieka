@@ -13,7 +13,7 @@ import { changeText, newMoney, RANGE_TEXT, RANGES, valueNote } from './Wealth';
 
 const TIPS: Record<Asset['class'], string> = {
   property: 'Wycena zmienia się tylko wtedy, gdy ktoś ją wpisze. Raz na pół roku w zupełności wystarczy.',
-  fund: 'Cenę wpisujecie ręcznie, dopóki nie wybierzemy źródła notowań. Kurs waluty pobiera się z NBP.',
+  fund: 'Cenę można wpisać ręcznie albo połączyć pozycję z giełdą przyciskiem „Edytuj”. Kurs waluty pobiera się z NBP.',
   account: 'Najprościej wpisywać nowe saldo raz w miesiącu. Wpłaty i wypłaty są opcjonalne.',
   car: 'Auto traci na wartości i to normalne. Dzięki temu wykres majątku nie udaje, że jest lepiej, niż jest.',
   bond: 'To wartość przed podatkiem i przed opłatą za wcześniejszy wykup.',
@@ -32,7 +32,7 @@ export function AssetDetail({ asset, onBack }: { asset: Asset; onBack(): void })
   const dates = useMemo(() => timeline(today, range), [today, range]);
   const values = useMemo(() => assetHistory(data, asset, dates), [data, asset, dates]);
   const total = useMemo(() => netWorthHistory(data, [today])[0]!.assets, [data, today]);
-  const result = assetResult(asset, events, data.quote, today);
+  const result = assetResult(asset, events, data, today);
   const added = newMoney(events, dates[0]!);
   const names = eventNames(asset);
   const owner = data.person.find((person) => person.id === asset.personId)?.name ?? 'Wspólne';
@@ -45,7 +45,7 @@ export function AssetDetail({ asset, onBack }: { asset: Asset; onBack(): void })
         .map((item) => dates.findIndex((date) => date >= item.date)),
     ),
   ];
-  const price = priceOn(asset, events, data.quote, today);
+  const price = priceOn(asset, events, data, today);
   const units = unitsOn(events, today);
   const subtitle = [
     asset.account === 'regular' ? CLASS_NAMES[asset.class] : `Konto ${asset.account}`,

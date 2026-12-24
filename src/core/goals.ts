@@ -37,7 +37,7 @@ export const signed = (entry: GoalEntry) => (entry.kind === 'deposit' ? entry.am
 export function savedOn(data: Household, goal: Goal, date: IsoDate): number {
   const saved =
     goal.assetIds.length > 0
-      ? assetsOf(data, goal).reduce((sum, asset) => sum + assetValueOn(asset, eventsOf(data, asset.id), data.quote, date), 0)
+      ? assetsOf(data, goal).reduce((sum, asset) => sum + assetValueOn(asset, eventsOf(data, asset.id), data, date), 0)
       : entriesOf(data, goal.id).reduce((sum, entry) => (entry.date <= date ? sum + signed(entry) : sum), 0);
   return Math.max(0, saved);
 }

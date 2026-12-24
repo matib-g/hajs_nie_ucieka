@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import type { EntityType, Household, Mutation } from '../core/model';
 import { mutationSchema } from '../core/model';
 import { ChangeLog, changeSchema, type Change, type Conflict } from './changes';
-import { addRecoveryKey, createVault, open, recoverVault, seal, sealedSchema, unlockVault, vaultSchema, type Vault } from './crypto';
+import { addRecoveryKey, createVault, localName, open, recoverVault, seal, sealedSchema, unlockVault, vaultSchema, type Vault } from './crypto';
 
 /**
  * Folder layout, safe to keep in Google Drive:
@@ -15,6 +15,8 @@ import { addRecoveryKey, createVault, open, recoverVault, seal, sealedSchema, un
  */
 const VAULT = 'vault.json';
 const CHANGES = 'changes';
+/** Never a path in the shared folder, so a local file cannot pass for a change. */
+const LOCAL = 'local';
 const FILE_NAME = /^\d{8}\.json$/;
 
 export interface State {
@@ -45,7 +47,7 @@ async function writeSynced(path: string, content: string): Promise<void> {
 }
 
 /** Goes through a temporary file, so other computers never sync a half-written change. */
-async function writeAtomically(directory: string, name: string, content: string): Promise<void> {
+export async function writeAtomically(directory: string, name: string, content: string): Promise<void> {
   const temporary = join(directory, `.${name}.${randomUUID()}.tmp`);
   try {
     await writeSynced(temporary, content);
@@ -171,6 +173,19 @@ export class Repository {
 
   state(): State {
     return { ...this.log.state(), unreadable: this.unreadable };
+  }
+
+  /** Names files that this computer keeps for the household outside the shared folder. */
+  get localName(): string {
+    return localName(this.key);
+  }
+
+  sealLocal(text: string): string {
+    return JSON.stringify(seal(this.key, Buffer.from(text), LOCAL));
+  }
+
+  openLocal(text: string): string {
+    return open(this.key, sealedSchema.parse(JSON.parse(text)), LOCAL).toString('utf8');
   }
 
   private change(mutation: Mutation, replaces: Change[]): Change {

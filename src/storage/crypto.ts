@@ -64,6 +64,9 @@ export function open(key: Buffer, sealed: Sealed, context: string): Buffer {
   return Buffer.concat([decipher.update(Buffer.from(sealed.data, 'base64')), decipher.final()]);
 }
 
+/** Tells households apart without revealing anything about the key. */
+export const localName = (key: Buffer) => Buffer.from(hkdfSync('sha256', key, new Uint8Array(), 'hajs-nie-ucieka local', 8)).toString('hex');
+
 function deriveKey(password: string, kdf: Omit<Vault['kdf'], 'name'>): Promise<Buffer> {
   const { N, r, p } = kdf;
   return new Promise((resolve, reject) => {

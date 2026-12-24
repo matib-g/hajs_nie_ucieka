@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AnyEntity, EntityType } from '../../core/model';
+import type { AnyEntity, EntityType, Listing } from '../../core/model';
 import type { Conflict } from '../../storage/changes';
 import { longDate, plural, zlGr } from '../format';
 import { ERROR_TEXT, useStore } from '../store';
@@ -24,7 +24,7 @@ const FIELD_NAMES: Record<string, string> = {
   name: 'nazwa', amount: 'kwota', monthly: 'miesięcznie', date: 'data', units: 'jednostki', category: 'kategoria',
   every: 'powtarzanie co ile miesięcy', until: 'koniec', from: 'od', to: 'do', paid: 'zapłacone', joint: 'wspólne rozliczenie',
   deductIkze: 'odliczenie IKZE', kind: 'rodzaj', account: 'konto', firstPayment: 'pierwsza rata', loan: 'warunki kredytu', lease: 'warunki leasingu',
-  target: 'kwota celu', due: 'termin', closed: 'zakończony', assetIds: 'aktywa',
+  target: 'kwota celu', due: 'termin', closed: 'zakończony', assetIds: 'aktywa', listing: 'notowanie',
 };
 const MONEY = new Set(['amount', 'monthly', 'target']);
 
@@ -39,6 +39,7 @@ function differences(conflict: Conflict, data: AnyEntity): string[] {
       if (MONEY.has(key)) return `${label}: ${zlGr(value as number)}`;
       if (typeof value === 'boolean') return `${label}: ${value ? 'tak' : 'nie'}`;
       if (key === 'assetIds') return `${label}: ${(value as string[]).length}`;
+      if (key === 'listing') return `${label}: ${(value as Listing).symbol}`;
       if (typeof value === 'object') return describeTerms(label, value);
       return `${label}: ${String(value)}`;
     });

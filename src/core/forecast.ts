@@ -87,5 +87,5 @@ export function adjustable(month: MonthSummary): Occurrence[] {
 export function availableSavings(data: Household, today: IsoDate): number {
   return data.asset
     .filter((asset) => asset.class === 'account' && asset.account === 'regular')
-    .reduce((total, asset) => total + assetValueOn(asset, eventsOf(data, asset.id), data.quote, today), 0);
+    .reduce((total, asset) => total + assetValueOn(asset, eventsOf(data, asset.id), data, today), 0);
 }

@@ -1,4 +1,5 @@
-import type { EntityType, Mutation } from './core/model';
+import type { FoundListing } from './core/market';
+import type { EntityType, MarketQuote, Mutation } from './core/model';
 import type { State } from './storage/repository';
 
 /** What the window may ask the main process to do. */
@@ -16,6 +17,17 @@ export interface Api {
   save(mutations: Mutation[]): Promise<Reply<State>>;
   resolve(type: EntityType, id: string, changeId: string): Promise<Reply<State>>;
   refreshQuotes(): Promise<Reply<State>>;
+  /** Prices of funds and shares, and whether this computer has a key to fetch them. */
+  market(): Promise<Reply<MarketState>>;
+  setMarketKey(key: string | null): Promise<Reply<MarketState>>;
+  searchListings(text: string): Promise<Reply<FoundListing[]>>;
+  refreshMarket(): Promise<Reply<MarketState>>;
+}
+
+export interface MarketState {
+  /** The key itself never reaches the window. */
+  hasKey: boolean;
+  quotes: MarketQuote[];
 }
 
 export interface Info {
@@ -25,7 +37,7 @@ export interface Info {
   device: string;
 }
 
-export type ErrorCode = 'wrong-password' | 'wrong-recovery-key' | 'damaged-vault' | 'locked' | 'folder' | 'network' | 'unknown';
+export type ErrorCode = 'wrong-password' | 'wrong-recovery-key' | 'damaged-vault' | 'locked' | 'folder' | 'network' | 'market-key' | 'market-limit' | 'market-refused' | 'unknown';
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
 export const MIN_PASSWORD_LENGTH = 10;

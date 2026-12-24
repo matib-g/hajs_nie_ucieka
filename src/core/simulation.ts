@@ -309,7 +309,7 @@ export function simulate(data: Household, today: IsoDate, amount: number, assump
       const now = { investment: 0, savings: 0, other: 0 };
       for (const asset of data.asset) {
         if (asset.account !== 'OKI' || asset.personId !== person.id) continue;
-        now[asset.okiKind] += assetValueOn(asset, eventsOf(data, asset.id), data.quote, today);
+        now[asset.okiKind] += assetValueOn(asset, eventsOf(data, asset.id), data, today);
       }
       return sum + oki.exemption - okiTax(now, oki).exempt;
     }, 0);

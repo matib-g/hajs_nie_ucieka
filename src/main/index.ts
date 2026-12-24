@@ -8,6 +8,7 @@ import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type Reply } from '../s
 import { WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
 import { DamagedVaultError, hasRecoveryKey, hasVault, Repository, type State } from '../storage/repository';
 import { loadConfig, saveConfig, type Config } from './config';
+import { MarketError, MarketPrices } from './market';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const configPath = () => join(app.getPath('userData'), 'household.json');
@@ -15,6 +16,7 @@ const configPath = () => join(app.getPath('userData'), 'household.json');
 let window: BrowserWindow | null = null;
 let config: Config;
 let repository: Repository | null = null;
+let market: MarketPrices;
 
 class LockedError extends Error {}
 class NetworkError extends Error {}
@@ -25,6 +27,7 @@ function errorCode(error: unknown): ErrorCode {
   if (error instanceof DamagedVaultError) return 'damaged-vault';
   if (error instanceof LockedError) return 'locked';
   if (error instanceof NetworkError) return 'network';
+  if (error instanceof MarketError) return error.code;
   if (typeof (error as NodeJS.ErrnoException)?.code === 'string') return 'folder';
   return 'unknown';
 }
@@ -114,6 +117,7 @@ async function refreshQuotes(): Promise<State> {
 
 const password = z.string().min(1).max(1000);
 const newPassword = password.min(MIN_PASSWORD_LENGTH);
+const marketKey = z.string().trim().min(1).max(200).nullable();
 const entityType = z.enum(ENTITY_TYPES as [EntityType, ...EntityType[]]);
 
 function handle(channel: string, listener: (...args: unknown[]) => unknown): void {
@@ -141,6 +145,10 @@ function registerHandlers(): void {
     reply(async () => unlocked().resolve(entityType.parse(type), z.string().parse(id), z.string().parse(changeId))),
   );
   handle('refreshQuotes', () => reply(refreshQuotes));
+  handle('market', () => reply(async () => market.state(unlocked())));
+  handle('setMarketKey', (key) => reply(async () => market.setKey(unlocked(), marketKey.parse(key))));
+  handle('searchListings', (text) => reply(async () => market.search(unlocked(), z.string().trim().min(1).max(100).parse(text))));
+  handle('refreshMarket', () => reply(async () => market.refresh(unlocked())));
 }
 
 function buildMenu(): void {
@@ -236,6 +244,7 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     config = await loadConfig(configPath());
+    market = new MarketPrices(app.getPath('userData'));
     buildMenu();
     registerHandlers();
     await createWindow();

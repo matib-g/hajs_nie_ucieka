@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../src/core/nbp';
+import { asset } from './helpers';
 
 it('reads gold prices and exchange rates', () => {
   expect(parseNbp('XAU', [{ data: '2026-12-22', cena: 538.12 }])).toEqual([
@@ -27,10 +28,12 @@ it('keeps the last quote of each month and skips known ones', () => {
 
 it('asks only for symbols the household uses', () => {
   const assets = [
-    { class: 'gold', currency: 'PLN' },
-    { class: 'fund', currency: 'EUR' },
-    { class: 'fund', currency: 'EUR' },
-    { class: 'account', currency: 'PLN' },
+    asset({ class: 'gold' }),
+    asset({ currency: 'EUR' }),
+    asset({ currency: 'EUR' }),
+    asset({ class: 'account' }),
+    // Prices in pence need the exchange rate of the pound.
+    asset({ listing: { symbol: 'VUSA.LSE', currency: 'GBX' } }),
   ];
-  expect(neededSymbols(assets)).toEqual(['XAU', 'EUR']);
+  expect(neededSymbols(assets)).toEqual(['XAU', 'EUR', 'GBP']);
 });

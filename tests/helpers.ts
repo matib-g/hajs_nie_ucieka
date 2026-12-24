@@ -1,4 +1,4 @@
-import type { Asset, AssetEvent, Expense, Goal, GoalEntry, Income, Lease, Loan, LoanTerms } from '../src/core/model';
+import type { Asset, AssetEvent, Expense, Goal, GoalEntry, Income, Lease, Loan, LoanTerms, MarketQuote, Quote } from '../src/core/model';
 
 export const pln = (value: number) => Math.round(value * 100);
 
@@ -34,8 +34,12 @@ export const asset = (patch: Partial<Asset> = {}): Asset => ({
   currency: 'PLN',
   okiKind: 'investment',
   bondRates: [],
+  listing: null,
   ...patch,
 });
+
+/** Quotes for tests of prices. */
+export const prices = (quote: Quote[] = [], marketQuote: MarketQuote[] = []) => ({ quote, marketQuote });
 
 let counter = 0;
 export const event = (
