@@ -29,6 +29,18 @@ export function Switch(props: { on: boolean; label: string; disabled?: boolean; 
   );
 }
 
+/** A round tick mark that looks like a coin. */
+export function CoinCheck({ on, label, onToggle }: { on: boolean; label: string; onToggle(): void }) {
+  return (
+    <button type="button" className="icon-button" aria-pressed={on} aria-label={label} onClick={onToggle}>
+      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10.5" fill={on ? '#f4bb35' : 'transparent'} stroke={on ? '#c98a12' : 'var(--mut)'} strokeWidth="1.6" />
+        {on && <path d="M7 12.5l3.5 3.5L17 9" fill="none" stroke="#3a2500" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />}
+      </svg>
+    </button>
+  );
+}
+
 interface FieldProps {
   label: string;
   value: string;

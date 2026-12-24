@@ -52,7 +52,8 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
 | Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu |
-| Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe (`docs/specs/cele-finansowe.md`), import z banku. Mati potwierdził ją 24 grudnia |
+| Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe (`docs/specs/cele-finansowe.md`), import z banku (`docs/specs/import-z-banku.md`). Mati potwierdził ją 24 grudnia |
+| Banki w imporcie | „uwzględnij wszystkie popularne duże banki w polsce” |
 | Technologia | Electron i TypeScript |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
@@ -75,6 +76,7 @@ To interpretacje, nie słowa Matiego.
 - „Prognozowana kwota nadwyżki”: dochód na rękę minus wydatki zapłacone, zaplanowane i typowe codzienne wydatki z wcześniejszych miesięcy. Aplikacja podpowiada możliwości, a decyzję podejmuje rodzina.
 - „Mam X PLN, co się stanie”: ile zostanie po wybranym czasie z każdej możliwości osobno, po podatkach i kosztach. Kwoty nie dzielimy między możliwości.
 - „Ustawienie celów finansowych”: kwota, opcjonalny termin i postęp. Cel liczy zapisane przy nim wpłaty albo wartość wybranych aktywów. Wpłata na cel nie przelewa pieniędzy i nie zmienia majątku.
+- „Wszystkie popularne duże banki”: PKO BP, Pekao, Erste (dawny Santander), ING, mBank, Millennium, Alior, BNP Paribas, Credit Agricole, VeloBank i Revolut. Aplikacja rozpoznaje kolumny po nazwach, więc nie jest ograniczona do tej listy.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
 
 ## 4. Propozycje Claude
@@ -84,7 +86,7 @@ To interpretacje, nie słowa Matiego.
 | Propozycja | Po co |
 | --- | --- |
 | Raty z zobowiązań same trafiają do wydatków | Nie trzeba wpisywać ich dwa razy |
-| Reguły kategoryzacji wydatków | Mniej pracy co miesiąc i lepsze prognozy |
+| Własne reguły kategoryzacji wydatków | Mniej pracy co miesiąc i lepsze prognozy. Import już zapamiętuje kategorię sklepu, do oceny |
 | Wartości nominalne i realne, po inflacji | Wieloletnie symulacje bez inflacji wprowadzają w błąd. Są już w symulacji, do oceny |
 | Próg opłacalności zamiast scenariuszy | Mówi, jak szybko ETF musi rosnąć, żeby dogonić nadpłatę, i nie udaje pewności. Jest już w symulacji, do oceny |
 | Widoczne założenia każdej symulacji | Użytkownik może je sprawdzić i zmienić. Są już w symulacji, do oceny |

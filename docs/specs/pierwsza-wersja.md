@@ -186,7 +186,7 @@ Składki ZUS wynoszą razem 36 523,44 zł, a zdrowotne 20 688,84 zł. W warianci
 
 ## Czego nie robimy w tej wersji
 
-Limity budżetu na kategorie, działalność gospodarcza (Mati potrzebuje jej na późniejszym etapie), ulgi w podatku, symulacje „mam X PLN” (później opisane w `symulacja.md`), cele finansowe (później opisane w `cele-finansowe.md`), kryptowaluty, import z banku, wydanie na Windows, porady inwestycyjne i podatkowe.
+Limity budżetu na kategorie, działalność gospodarcza (Mati potrzebuje jej na późniejszym etapie), ulgi w podatku, symulacje „mam X PLN” (później opisane w `symulacja.md`), cele finansowe (później opisane w `cele-finansowe.md`), kryptowaluty, import z banku (później opisany w `import-z-banku.md`), wydanie na Windows, porady inwestycyjne i podatkowe.
 
 ## Kiedy wersja jest gotowa
 

@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import type { IsoMonth } from '../core/dates';
 import { followPointer } from './components/Grosik';
 import { Icon, type IconName } from './components/icons';
 import { Notices } from './components/Notices';
 import { RecoveryKey } from './components/RecoveryKey';
 import { Tutorial } from './components/Tutorial';
 import { AssetDetail } from './screens/AssetDetail';
+import { BankImport } from './screens/BankImport';
 import { DebtDetail } from './screens/DebtDetail';
 import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
@@ -22,6 +24,9 @@ import { useStore } from './store';
 export type Route =
   | { name: Section; id?: string }
   | { name: 'asset' | 'debt' | 'goal'; id: string }
+  | { name: 'import' }
+  /** Opens the expenses of this month. */
+  | { name: 'expenses'; month: IsoMonth }
   /** Opens the simulation with this amount. */
   | { name: 'simulation'; amount: number };
 type Section = 'wealth' | 'debts' | 'expenses' | 'goals' | 'simulation' | 'income' | 'accounts' | 'settings';
@@ -43,6 +48,7 @@ function sectionOf(route: Route): Section {
   if (route.name === 'asset') return 'wealth';
   if (route.name === 'debt') return 'debts';
   if (route.name === 'goal') return 'goals';
+  if (route.name === 'import') return 'expenses';
   return route.name;
 }
 
@@ -86,7 +92,9 @@ function Screen({ route, navigate, simulation, onTutorial }: { route: Route; nav
     case 'debts':
       return <Debts navigate={navigate} selected={route.id} />;
     case 'expenses':
-      return <Expenses navigate={navigate} />;
+      return <Expenses navigate={navigate} initial={'month' in route ? route.month : undefined} />;
+    case 'import':
+      return <BankImport navigate={navigate} />;
     case 'simulation':
       return simulation;
     case 'income':
