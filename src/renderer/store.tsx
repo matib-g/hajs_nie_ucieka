@@ -1,0 +1,159 @@
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { today as currentDay } from '../core/dates';
+import { demoHousehold } from '../core/demo';
+import { emptyHousehold, type AnyEntity, type EntityOf, type EntityType, type Household, type Mutation } from '../core/model';
+import type { Api, ErrorCode, Info, Reply } from '../shared';
+import type { State } from '../storage/repository';
+
+declare global {
+  interface Window {
+    hajs: Api;
+  }
+}
+
+export const ERROR_TEXT: Record<ErrorCode, string> = {
+  'wrong-password': 'To hasło nie pasuje. Spróbuj jeszcze raz.',
+  'damaged-vault': 'Plik vault.json jest uszkodzony. Przywróć jego wcześniejszą wersję, na przykład z historii Dysku Google.',
+  locked: 'Dane są zablokowane. Otwórz aplikację ponownie i wpisz hasło.',
+  folder: 'Nie mogę odczytać albo zapisać plików w folderze danych. Sprawdź, czy folder istnieje i czy masz do niego dostęp.',
+  network: 'Nie udało się pobrać wszystkich notowań. Zostają ostatnie znane ceny.',
+  unknown: 'Coś poszło nie tak. Twoje zapisane dane są bezpieczne. Spróbuj jeszcze raz.',
+};
+
+type Phase = 'loading' | 'closed' | 'open' | 'demo';
+
+interface Store {
+  phase: Phase;
+  info: Info;
+  data: Household;
+  conflicts: State['conflicts'];
+  unreadable: string[];
+  today: string;
+  error: ErrorCode | null;
+  clearError(): void;
+  chooseFolder(): Promise<void>;
+  open(action: 'create' | 'unlock', password: string): Promise<boolean>;
+  startDemo(): void;
+  leave(): Promise<void>;
+  /** Resolves to false when saving failed, so that forms can keep what was typed. */
+  save(mutations: Mutation[]): Promise<boolean>;
+  put<T extends EntityType>(type: T, entity: EntityOf<T>): Promise<boolean>;
+  remove(type: EntityType, id: string): Promise<boolean>;
+  resolve(type: EntityType, id: string, changeId: string): Promise<boolean>;
+  refreshQuotes(): Promise<boolean>;
+}
+
+const StoreContext = createContext<Store | null>(null);
+
+export function useStore(): Store {
+  const store = use(StoreContext);
+  if (!store) throw new Error('Store is missing');
+  return store;
+}
+
+export const newId = () => crypto.randomUUID();
+
+const EMPTY: State = { household: emptyHousehold(), conflicts: [], unreadable: [] };
+const NO_INFO: Info = { folder: null, hasVault: false, device: '' };
+const RELOAD_EVERY = 30_000;
+
+function applyLocally(household: Household, mutations: Mutation[]): Household {
+  const next = { ...household } as Record<EntityType, AnyEntity[]>;
+  for (const { type, id, data } of mutations) {
+    const others = next[type].filter((entity) => entity.id !== id);
+    next[type] = data ? [...others, data] : others;
+  }
+  return next as Household;
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [phase, setPhase] = useState<Phase>('loading');
+  const [info, setInfo] = useState(NO_INFO);
+  const [state, setState] = useState(EMPTY);
+  const [error, setError] = useState<ErrorCode | null>(null);
+  const [today, setToday] = useState(() => currentDay());
+
+  const accept = useCallback((reply: Reply<State>): boolean => {
+    if (reply.ok) setState(reply.value);
+    else setError(reply.error);
+    return reply.ok;
+  }, []);
+
+  useEffect(() => {
+    void window.hajs.info().then((value) => {
+      setInfo(value);
+      setPhase('closed');
+    });
+  }, []);
+
+  // Changes from other computers arrive through the shared folder.
+  useEffect(() => {
+    if (phase !== 'open' && phase !== 'demo') return;
+    const refresh = () => {
+      setToday(currentDay());
+      if (phase === 'open' && !document.hidden) void window.hajs.reload().then(accept);
+    };
+    const timer = setInterval(refresh, RELOAD_EVERY);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [phase, accept]);
+
+  const store = useMemo<Store>(() => {
+    const save = async (mutations: Mutation[]) => {
+      if (phase === 'demo') {
+        setState((current) => ({ ...current, household: applyLocally(current.household, mutations) }));
+        return true;
+      }
+      return accept(await window.hajs.save(mutations));
+    };
+    return {
+      phase,
+      info,
+      data: state.household,
+      conflicts: state.conflicts,
+      unreadable: state.unreadable,
+      today,
+      error,
+      clearError: () => setError(null),
+      chooseFolder: async () => {
+        setError(null);
+        setInfo(await window.hajs.chooseFolder());
+      },
+      open: async (action, password) => {
+        setError(null);
+        const ok = accept(await window.hajs[action](password));
+        if (ok) setPhase('open');
+        return ok;
+      },
+      startDemo: () => {
+        setError(null);
+        setState({ ...EMPTY, household: demoHousehold(today) });
+        setPhase('demo');
+      },
+      leave: async () => {
+        await window.hajs.lock();
+        setState(EMPTY);
+        setError(null);
+        setInfo(await window.hajs.info());
+        setPhase('closed');
+      },
+      save,
+      put: (type, entity) => save([{ type, id: entity.id, data: entity }]),
+      remove: (type, id) => save([{ type, id, data: null }]),
+      resolve: async (type, id, changeId) => accept(await window.hajs.resolve(type, id, changeId)),
+      refreshQuotes: async () => {
+        if (phase === 'demo') return true;
+        const reply = await window.hajs.refreshQuotes();
+        const ok = accept(reply);
+        // Some quotes may have been saved even though others failed.
+        if (!ok) accept(await window.hajs.reload());
+        return ok;
+      },
+    };
+  }, [phase, info, state, today, error, accept]);
+
+  return <StoreContext value={store}>{children}</StoreContext>;
+}

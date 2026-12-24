@@ -1,0 +1,72 @@
+# Hajs nie ucieka
+
+A desktop app that shows a family where its money is: assets, debts, expenses, income and the tax on it. Everything stays on your own computer or in a folder you share, encrypted with a password.
+
+The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and income tax.
+
+![Net worth screen with a chart, asset classes and lists of assets and debts](docs/images/wealth.png)
+
+*All people and amounts in this repository are made up.*
+
+## What it does
+
+- **Net worth:** accounts, funds and shares, treasury bonds, gold, property and cars, with a chart over time and a breakdown by asset class. Every position opens to its own history and transactions.
+- **Debts:** mortgages, cash loans and leases with a full schedule. Sliders show how much interest an overpayment saves and when the loan ends.
+- **Expenses:** past months, planned one-off and recurring expenses, and a comparison with recent months. Loan instalments appear on their own.
+- **Income and tax:** employment, private rental and other income, with the yearly tax, joint filing and IKZE deductions.
+- **IKE, IKZE, OKI:** yearly limits, deposits and an estimate of the OKI tax.
+- **Demo:** a made-up family to click through. It saves nothing.
+
+![Overpayment calculator with sliders and two balance curves](docs/images/debts.png)
+
+## Run it
+
+You need [Node.js](https://nodejs.org/) 22.12 or newer.
+
+```sh
+npm install
+npm run dev        # start the app
+npm run dist:mac   # build a .dmg into dist/ (on a Mac)
+```
+
+The build is not signed with an Apple developer certificate, so macOS warns about it when you copy it to another computer.
+
+## How sharing works
+
+Pick a folder that Google Drive syncs, and open the same folder on the other computers with the same password. No account or server is involved, and the app never signs in to Google.
+
+- Each computer only adds files to its own directory, so two people never overwrite each other's file.
+- The app merges the changes. If two people edit the same item, it asks which version to keep.
+- Files are encrypted with AES-256-GCM. The key is protected by the password through scrypt.
+- **There is no way to recover a forgotten password.**
+
+The only network requests go to the public API of the National Bank of Poland, for exchange rates and the gold price. They name a currency or gold, never your amounts.
+
+## Limits of this version
+
+- Fund and share prices are typed in by hand.
+- Interest is calculated monthly, so a schedule can differ slightly from the bank's.
+- Business income, tax reliefs for children and young people, simulations and financial goals are not there yet.
+- Tax results are estimates, not tax advice. Rates and their sources are in [docs/zasady-podatkowe.md](docs/zasady-podatkowe.md).
+
+## Code
+
+| Path | Contents |
+| --- | --- |
+| `src/core` | Calculations and data model, with no dependency on the interface |
+| `src/storage` | Encryption, change files and merging |
+| `src/main`, `src/preload` | Electron process and the narrow bridge to the page |
+| `src/renderer` | React interface |
+| `tests`, `e2e` | Unit tests and tests that drive the real app |
+
+```sh
+npm run typecheck
+npm test
+npm run test:e2e
+```
+
+The project is built with Claude Code from a written [specification](docs/specs/pierwsza-wersja.md). Its numeric examples are unit tests. Documents in `docs` are in Polish.
+
+## License
+
+[MIT](LICENSE). Created by Mateusz Nowicki-Gorol.

@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import type { Person } from '../../core/model';
+import { Hero } from '../components/Hero';
+import { Icon } from '../components/icons';
+import { TextField } from '../components/ui';
+import { FormDialog } from '../forms/FormDialog';
+import { useForm } from '../forms/useForm';
+import { plural } from '../format';
+import { newId, useStore } from '../store';
+
+function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
+  const { data } = useStore();
+  const form = useForm({ name: person?.name ?? '' });
+  const used =
+    person &&
+    (data.asset.some((item) => item.personId === person.id) ||
+      data.income.some((item) => item.personId === person.id) ||
+      data.contribution.some((item) => item.personId === person.id));
+  return (
+    <FormDialog
+      title={person ? 'Edytuj osobę' : 'Dodaj osobę'}
+      onClose={onClose}
+      build={() =>
+        form.read((read) => {
+          const id = person?.id ?? newId();
+          return [{ type: 'person' as const, id, data: { id, name: read.text('name') } }];
+        })
+      }
+      remove={person && !used ? { label: 'Usuń', confirm: 'Na pewno usunąć?', mutations: () => [{ type: 'person', id: person.id, data: null }] } : undefined}
+    >
+      <TextField label="Imię" autoFocus {...(used && { hint: 'Tej osoby nie można usunąć, bo ma swoje aktywa, dochody albo wpłaty.' })} {...form.bind('name')} />
+    </FormDialog>
+  );
+}
+
+export function Settings() {
+  const { data, info, phase, unreadable, leave } = useStore();
+  const [editing, setEditing] = useState<Person | 'new' | null>(null);
+  const demo = phase === 'demo';
+  return (
+    <div className="screen">
+      <Hero pattern="wealth">
+        <h1>Ustawienia</h1>
+        <div className="hero-value serif" style={{ fontSize: 'clamp(34px, 4.4vw, 52px)' }}>
+          {data.person.length === 0 ? 'Kto tu mieszka?' : data.person.map((person) => person.name).join(', ')}
+        </div>
+      </Hero>
+      <div className="columns">
+        <section className="card">
+          <div className="card-head">
+            <h2 className="serif">Osoby</h2>
+            <button type="button" className="button" onClick={() => setEditing('new')}>
+              Dodaj osobę
+            </button>
+          </div>
+          {data.person.length === 0 && <p className="empty">Osoba jest potrzebna do dochodów, podatku oraz kont IKE, IKZE i OKI.</p>}
+          {data.person.map((person) => (
+            <div className="line" key={person.id}>
+              <span className="grow line-title">{person.name}</span>
+              <button type="button" className="icon-button" aria-label={`Edytuj: ${person.name}`} onClick={() => setEditing(person)}>
+                <Icon name="pencil" size={16} />
+              </button>
+            </div>
+          ))}
+        </section>
+        <section className="card">
+          <h2 className="serif" style={{ marginBottom: 10 }}>
+            Dane
+          </h2>
+          {demo ? (
+            <p>To tryb demo ze zmyśloną rodziną. Zmiany znikną po wyjściu.</p>
+          ) : (
+            <>
+              <p style={{ overflowWrap: 'anywhere' }}>
+                <span className="muted">Folder:</span> {info.folder}
+              </p>
+              <p>
+                <span className="muted">Ten komputer:</span> {info.device}
+              </p>
+              <p style={{ marginTop: 10 }}>
+                Pliki są zaszyfrowane hasłem, którego aplikacja nigdzie nie zapisuje. Bez hasła nie da się ich odczytać, więc trzymajcie je w bezpiecznym miejscu.
+              </p>
+              {unreadable.length > 0 && (
+                <div className="message error" style={{ marginTop: 14 }}>
+                  Nie mogę odczytać: {plural(unreadable.length, 'plik', 'pliki', 'plików')}. Dysk Google może je jeszcze pobierać.
+                  <ul className="tiny">
+                    {unreadable.map((path) => (
+                      <li key={path}>changes/{path}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
+          <button type="button" className="button quiet" style={{ marginTop: 16 }} onClick={() => void leave()}>
+            {demo ? 'Wyjdź z demo' : 'Zablokuj'}
+          </button>
+        </section>
+        <section className="card">
+          <h2 className="serif" style={{ marginBottom: 10 }}>
+            Notowania
+          </h2>
+          <p>Kursy walut i cena złota pochodzą z publicznego API NBP. Aplikacja wysyła tylko nazwę waluty, nigdy Waszych kwot.</p>
+          <p style={{ marginTop: 10 }}>Ceny ETF-ów i akcji na razie wpisujecie ręcznie na ekranie aktywa.</p>
+        </section>
+      </div>
+      {editing && <PersonForm {...(editing !== 'new' && { person: editing })} onClose={() => setEditing(null)} />}
+    </div>
+  );
+}

@@ -1,0 +1,146 @@
+import { useEffect, useState } from 'react';
+import { followPointer } from './components/Grosik';
+import { Icon, type IconName } from './components/icons';
+import { Notices } from './components/Notices';
+import { AssetDetail } from './screens/AssetDetail';
+import { DebtDetail } from './screens/DebtDetail';
+import { Debts } from './screens/Debts';
+import { Expenses } from './screens/Expenses';
+import { Income } from './screens/Income';
+import { Settings } from './screens/Settings';
+import { TaxAccounts } from './screens/TaxAccounts';
+import { Wealth } from './screens/Wealth';
+import { Welcome } from './screens/Welcome';
+import { useStore } from './store';
+
+export type Route =
+  | { name: Section; id?: string }
+  | { name: 'asset' | 'debt'; id: string };
+type Section = 'wealth' | 'debts' | 'expenses' | 'income' | 'accounts' | 'settings';
+
+export type Navigate = (route: Route) => void;
+
+const SECTIONS: { name: Section; label: string; icon: IconName; note: string }[] = [
+  { name: 'wealth', label: 'Majątek', icon: 'chart', note: 'note-green' },
+  { name: 'debts', label: 'Zobowiązania', icon: 'percent', note: 'note-violet' },
+  { name: 'expenses', label: 'Wydatki', icon: 'receipt', note: 'note-red' },
+  { name: 'income', label: 'Dochody i podatek', icon: 'briefcase', note: 'note-blue' },
+  { name: 'accounts', label: 'IKE, IKZE, OKI', icon: 'shield', note: 'note-amber' },
+  { name: 'settings', label: 'Ustawienia', icon: 'sliders', note: 'note-green' },
+];
+
+function sectionOf(route: Route): Section {
+  if (route.name === 'asset') return 'wealth';
+  if (route.name === 'debt') return 'debts';
+  return route.name;
+}
+
+const THEME_KEY = 'theme';
+
+function useTheme(): [boolean, () => void] {
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem(THEME_KEY);
+    return saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  });
+  const flip = () => {
+    localStorage.setItem(THEME_KEY, dark ? 'light' : 'dark');
+    setDark(!dark);
+  };
+  return [dark, flip];
+}
+
+function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
+  const { data } = useStore();
+  switch (route.name) {
+    case 'asset': {
+      const asset = data.asset.find((item) => item.id === route.id);
+      if (asset) return <AssetDetail asset={asset} onBack={() => navigate({ name: 'wealth' })} />;
+      break;
+    }
+    case 'debt': {
+      const liability = data.liability.find((item) => item.id === route.id);
+      if (liability) {
+        return <DebtDetail liability={liability} onBack={() => navigate({ name: 'debts' })} onCalculate={() => navigate({ name: 'debts', id: liability.id })} />;
+      }
+      return <Debts navigate={navigate} />;
+    }
+    case 'debts':
+      return <Debts navigate={navigate} selected={route.id} />;
+    case 'expenses':
+      return <Expenses navigate={navigate} />;
+    case 'income':
+      return <Income navigate={navigate} />;
+    case 'accounts':
+      return <TaxAccounts navigate={navigate} />;
+    case 'settings':
+      return <Settings />;
+  }
+  // Also where an entry deleted on another computer leads back to.
+  return <Wealth navigate={navigate} />;
+}
+
+export function App() {
+  const { phase } = useStore();
+  const [route, setRoute] = useState<Route>({ name: 'wealth' });
+  const [dark, flip] = useTheme();
+  const section = sectionOf(route);
+  const inside = phase === 'open' || phase === 'demo';
+  const theme = `app ${dark ? 'dark' : 'light'} ${inside ? SECTIONS.find((item) => item.name === section)!.note : 'note-green'}`;
+
+  useEffect(() => {
+    // Newer Chromium returns a promise here, which React would mistake for a cleanup.
+    void scrollTo(0, 0);
+  }, [route]);
+  useEffect(() => {
+    if (!inside) setRoute({ name: 'wealth' });
+  }, [inside]);
+
+  if (phase === 'loading') return <div className={theme} />;
+  const footer = (
+    <footer className="footer">
+      <span className="author">
+        <span className="coin" aria-hidden="true" />
+        Stworzył Mateusz Nowicki-Gorol
+      </span>
+      <span>Hajs nie ucieka, licencja MIT</span>
+    </footer>
+  );
+
+  return (
+    <div className={theme} onMouseMove={followPointer}>
+      {inside && (
+        <nav className="sidebar" aria-label="Główne menu">
+          <div className="sidebar-inner">
+            <div className="brand serif">Hajs nie ucieka</div>
+            <div className="menu">
+              {SECTIONS.map((item) => (
+                <button key={item.name} type="button" className="menu-item" aria-current={item.name === section ? 'page' : undefined} onClick={() => setRoute({ name: item.name })}>
+                  <Icon name={item.icon} />
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" className="menu-item outlined" onClick={flip}>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                <path d="M12 3a9 9 0 010 18z" fill="currentColor" />
+              </svg>
+              {dark ? 'Włącz dzień' : 'Włącz noc'}
+            </button>
+          </div>
+        </nav>
+      )}
+      <div className="content">
+        {inside ? (
+          <>
+            <Notices onSettings={() => setRoute({ name: 'settings' })} />
+            <Screen key={JSON.stringify(route)} route={route} navigate={setRoute} />
+          </>
+        ) : (
+          <Welcome />
+        )}
+        {footer}
+      </div>
+    </div>
+  );
+}

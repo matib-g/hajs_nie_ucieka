@@ -1,0 +1,176 @@
+import { z } from 'zod';
+import { isIsoDate } from './dates';
+
+const date = z.string().refine(isIsoDate, 'Expected YYYY-MM-DD');
+const id = z.string().min(1).max(200);
+const name = z.string().trim().min(1).max(120);
+/** Whole grosze, capped well below the point where doubles lose precision. */
+const money = z.number().int().min(0).max(1e13);
+const percent = z.number().min(0).max(100);
+
+export const personSchema = z.object({ id, name });
+
+export const ASSET_CLASSES = ['property', 'fund', 'account', 'car', 'bond', 'gold'] as const;
+export const ACCOUNT_TYPES = ['regular', 'IKE', 'IKZE', 'OKI'] as const;
+export const OKI_KINDS = ['investment', 'savings', 'other'] as const;
+export const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CHF'] as const;
+
+export const assetSchema = z.object({
+  id,
+  name,
+  class: z.enum(ASSET_CLASSES),
+  account: z.enum(ACCOUNT_TYPES),
+  /** Null means the asset belongs to the whole household. */
+  personId: id.nullable(),
+  currency: z.enum(CURRENCIES),
+  /** Only the first two kinds count towards the OKI tax exemption. */
+  okiKind: z.enum(OKI_KINDS),
+  /** Annual bond rates in percent; the last one applies to all later years. */
+  bondRates: z.array(percent).max(40),
+});
+
+export const assetEventSchema = z.object({
+  id,
+  assetId: id,
+  date,
+  /**
+   * buy / sell: a transaction; `amount` is what was paid or received in PLN.
+   * value: a manual valuation or balance in PLN.
+   * price: a price of one unit in the asset's currency.
+   */
+  kind: z.enum(['buy', 'sell', 'value', 'price']),
+  amount: money,
+  units: z.number().min(0).max(1e9),
+});
+
+/** A public market quote in PLN: a currency, or XAU for one gram of pure gold. */
+export const quoteSchema = z.object({
+  id,
+  symbol: z.enum(['EUR', 'USD', 'GBP', 'CHF', 'XAU']),
+  date,
+  value: z.number().positive().max(1e9),
+});
+
+const rate = z.object({ from: date, percent });
+
+const loanTerms = z.object({
+  /** Balance just before the first instalment listed here. */
+  principal: money.min(1),
+  months: z.number().int().min(1).max(600),
+  payments: z.enum(['equal', 'decreasing']),
+  rates: z.array(rate).min(1).max(100),
+  overpayments: z
+    .array(z.object({ date, amount: money.min(1), effect: z.enum(['shorter', 'lower']) }))
+    .max(1000),
+});
+
+const leaseTerms = z.object({
+  assetValue: money,
+  initialFee: money,
+  instalment: money.min(1),
+  months: z.number().int().min(1).max(240),
+  buyout: money,
+});
+
+export const liabilitySchema = z.discriminatedUnion('kind', [
+  z.object({ id, name, kind: z.literal('mortgage'), firstPayment: date, loan: loanTerms }),
+  z.object({ id, name, kind: z.literal('cash'), firstPayment: date, loan: loanTerms }),
+  z.object({ id, name, kind: z.literal('lease'), firstPayment: date, lease: leaseTerms }),
+]);
+
+export const incomeSchema = z.object({
+  id,
+  name,
+  kind: z.enum(['employment', 'rental', 'other']),
+  personId: id,
+  monthly: money,
+  from: date,
+  to: date.nullable(),
+});
+
+export const EXPENSE_CATEGORIES = ['home', 'food', 'transport', 'instalments', 'fun', 'other'] as const;
+
+export const expenseSchema = z.object({
+  id,
+  name,
+  category: z.enum(EXPENSE_CATEGORIES),
+  amount: money.min(1),
+  /** Date of the only or the first occurrence. */
+  date,
+  /** Day of the month to aim for when the first date fell on a shorter month. */
+  day: z.number().int().min(1).max(31).nullable(),
+  /** Months between occurrences; 0 means one-off. */
+  every: z.union([z.literal(0), z.literal(1), z.literal(3), z.literal(12)]),
+  /** Last day on which the expense may occur. */
+  until: date.nullable(),
+});
+
+/** Overrides whether one occurrence of an expense or an instalment was paid. */
+export const paymentMarkSchema = z.object({ id, sourceId: id, date, paid: z.boolean() });
+
+export const contributionSchema = z.object({
+  id,
+  personId: id,
+  account: z.enum(['IKE', 'IKZE']),
+  date,
+  amount: money.min(1),
+});
+
+export const taxSettingsSchema = z.object({
+  id: z.literal('tax'),
+  joint: z.boolean(),
+  deductIkze: z.boolean(),
+});
+
+export const schemas = {
+  person: personSchema,
+  asset: assetSchema,
+  assetEvent: assetEventSchema,
+  quote: quoteSchema,
+  liability: liabilitySchema,
+  income: incomeSchema,
+  expense: expenseSchema,
+  paymentMark: paymentMarkSchema,
+  contribution: contributionSchema,
+  taxSettings: taxSettingsSchema,
+};
+
+export type Person = z.infer<typeof personSchema>;
+export type Asset = z.infer<typeof assetSchema>;
+export type AssetEvent = z.infer<typeof assetEventSchema>;
+export type Quote = z.infer<typeof quoteSchema>;
+export type LoanTerms = z.infer<typeof loanTerms>;
+export type Liability = z.infer<typeof liabilitySchema>;
+export type Loan = Extract<Liability, { loan: LoanTerms }>;
+export type Lease = Extract<Liability, { kind: 'lease' }>;
+export type Income = z.infer<typeof incomeSchema>;
+export type Expense = z.infer<typeof expenseSchema>;
+export type PaymentMark = z.infer<typeof paymentMarkSchema>;
+export type Contribution = z.infer<typeof contributionSchema>;
+export type TaxSettings = z.infer<typeof taxSettingsSchema>;
+
+export type EntityType = keyof typeof schemas;
+export type EntityOf<T extends EntityType> = z.infer<(typeof schemas)[T]>;
+export type AnyEntity = EntityOf<EntityType>;
+export type Household = { [T in EntityType]: EntityOf<T>[] };
+
+export const ENTITY_TYPES = Object.keys(schemas) as EntityType[];
+
+export function emptyHousehold(): Household {
+  return Object.fromEntries(ENTITY_TYPES.map((type) => [type, []])) as unknown as Household;
+}
+
+/** One save: `data` is null when the entity is deleted. */
+export const mutationSchema = z
+  .object({ type: z.enum(ENTITY_TYPES as [EntityType, ...EntityType[]]), id, data: z.unknown() })
+  .transform((value, context) => {
+    if (value.data === null) return { type: value.type, id: value.id, data: null };
+    const parsed = schemas[value.type].safeParse(value.data);
+    if (!parsed.success || parsed.data.id !== value.id) {
+      context.addIssue({ code: 'custom', message: `Invalid ${value.type}` });
+      return z.NEVER;
+    }
+    return { type: value.type, id: value.id, data: parsed.data as AnyEntity };
+  });
+
+export type Mutation = { type: EntityType; id: string; data: AnyEntity | null };

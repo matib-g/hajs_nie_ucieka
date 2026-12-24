@@ -2,7 +2,7 @@
 
 Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt portfolio, który ma pokazać dobrą pracę z Claude Code, więc historia zmian i dokumentacja są częścią efektu.
 
-**Etap:** założenia po wywiadzie. Nie ma jeszcze kodu, a specyfikacja pierwszej wersji czeka na akceptację Matiego. Nie zaczynaj kodu aplikacji, dopóki Mati o to nie poprosi.
+**Etap:** budowa pierwszej wersji. 23 grudnia 2026 Mati zaakceptował wygląd szkicu i pozwolił zacząć kod.
 
 ## Gdzie szukać informacji
 
@@ -15,7 +15,7 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 
 - Aplikacja działa w pełni lokalnie. Dane leżą na komputerze albo na Google Drive, żeby rodzina mogła je współdzielić.
 - Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, stałe dochody z podatkiem dochodowym, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
-- Pierwsza wersja: program na macOS (później Windows) z majątkiem, kredytami z nadpłatą oraz stałymi dochodami i podatkiem. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Reszta funkcji czeka na kolejne wersje.
+- Pierwsza wersja: program na macOS (później Windows) z majątkiem, kredytami z nadpłatą, wydatkami przeszłymi i planowanymi oraz stałymi dochodami i podatkiem. Działalność gospodarcza na późniejszym etapie. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Reszta funkcji czeka na kolejne wersje.
 - Na dole aplikacji jest informacja, że stworzył ją Mateusz Nowicki-Gorol.
 - Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze, ale nie nudny: ma drobne smaczki, które po prostu cieszą.
 
@@ -26,4 +26,17 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 - Nie wpisuj stawek ani limitów podatkowych z pamięci. Zmieniają się co rok, więc każda wartość potrzebuje roku obowiązywania i źródła.
 - Interfejs aplikacji jest po polsku, a kod i README po angielsku. Z Matim rozmawiaj po polsku.
 
-Gdy powstanie kod, dopisz tu polecenia instalacji, testów i sprawdzania typów. Trzymaj ten plik poniżej 200 linii.
+- Kwoty trzymaj w groszach jako liczby całkowite, a daty jako tekst `RRRR-MM-DD`.
+- Obliczenia należą do `src/core` i nie zależą od interfejsu. Nowa zasada finansowa zaczyna się od przykładu w specyfikacji i testu.
+- Format plików w `src/storage` czytają inne komputery rodziny, więc zmiana musi dalej otwierać stare dane.
+
+## Polecenia
+
+- `npm install`: instalacja. Electron pobiera się przy pierwszym uruchomieniu albo przez `npx install-electron --no`.
+- `npm run dev`: uruchomienie aplikacji.
+- `npm run typecheck`: sprawdzenie typów.
+- `npm test`: testy obliczeń i zapisu. Jeden plik: `npx vitest run tests/loans.test.ts`.
+- `npm run test:e2e`: testy uruchomionej aplikacji. W Linuksie bez ekranu: `xvfb-run -a npm run test:e2e`.
+- `npm run dist:mac`: plik `.dmg` w `dist/`, tylko na macOS.
+
+Trzymaj ten plik poniżej 200 linii.

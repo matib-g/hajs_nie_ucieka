@@ -1,0 +1,138 @@
+import { expect } from '@playwright/test';
+import { amount, createWallet, goTo, test, unlockWallet } from './app';
+
+const inDays = (days: number) => {
+  const date = new Date(Date.now() + days * 86_400_000);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+};
+
+test('a family adds an asset, a loan and expenses, and sees them after a restart', async ({ world }) => {
+  const { app, page } = await world.start();
+  await createWallet(page);
+  await expect(page.getByText('Stworzył Mateusz Nowicki-Gorol')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
+  await page.getByLabel('Nazwa').fill('Konto wspólne');
+  await page.getByLabel('Wartość w PLN').fill('500 000');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('net-worth')).toHaveText(amount('500 000 zł'));
+
+  await goTo(page, 'Zobowiązania');
+  await page.getByRole('button', { name: 'Dodaj zobowiązanie' }).click();
+  await page.getByLabel('Nazwa').fill('Hipoteka');
+  await page.getByLabel('Kwota do spłaty').fill('400000');
+  await page.getByLabel('Liczba rat').fill('300');
+  await page.getByLabel('Data pierwszej raty').fill(inDays(20));
+  await page.getByLabel('Oprocentowanie roczne, %').fill('7');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+
+  // The default plan overpays 500 PLN a month, as in the specification.
+  await expect(page.getByTestId('saved-interest')).toHaveText(amount('156 930,42 zł'));
+  await expect(page.getByText(/Meta bliżej o 7.lat i 8.miesięcy/)).toBeVisible();
+
+  await goTo(page, 'Wydatki');
+  const form = page.locator('form');
+  await form.getByLabel('Nazwa').fill('Zakupy');
+  await form.getByLabel('Kwota').fill('123,45');
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Zapisane. Grosik macha na pożegnanie.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Zakupy, zapłacone' })).toHaveAttribute('aria-pressed', 'true');
+
+  await form.getByLabel('Nazwa').fill('Czynsz');
+  await form.getByLabel('Kwota').fill('980');
+  await form.getByLabel('Data').fill(inDays(40));
+  await form.getByLabel('Powtarzanie').selectOption('Co miesiąc');
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Zaplanowane. Grosik już odkłada.')).toBeVisible();
+  const rent = page.getByRole('button', { name: 'Czynsz, zapłacone' });
+  await expect(rent).toHaveAttribute('aria-pressed', 'false');
+  await rent.click();
+  await expect(rent).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Hipoteka, zapłacone' })).toBeVisible();
+
+  await app.close();
+  const again = await world.start();
+  await unlockWallet(again.page, 'złe hasło');
+  await expect(again.page.getByRole('alert')).toContainText('To hasło nie pasuje');
+  await unlockWallet(again.page);
+  await expect(again.page.getByRole('button', { name: /Konto wspólne/ })).toBeVisible();
+  await expect(again.page.getByRole('button', { name: /Hipoteka/ })).toBeVisible();
+});
+
+test('an income gives the yearly tax', async ({ world }) => {
+  const { page } = await world.start();
+  await createWallet(page);
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Dodaj osobę' }).click();
+  await page.getByLabel('Imię').fill('Anna');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+
+  await goTo(page, 'Dochody');
+  await page.getByRole('button', { name: 'Dodaj dochód' }).click();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Wpisz nazwę.')).toBeVisible();
+  await page.getByLabel('Nazwa').fill('Praca');
+  await page.getByLabel('Kwota miesięcznie').fill('8200');
+  await page.getByLabel('Od kiedy').fill('2026-01-01');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('group', { name: 'Rok podatkowy' }).getByRole('button', { name: '2026' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('6 229 zł'));
+});
+
+test('two computers share a folder and settle a conflict', async ({ world }) => {
+  const mac = await world.start('mac');
+  await createWallet(mac.page);
+  const laptop = await world.start('laptop');
+  await unlockWallet(laptop.page);
+
+  const addPerson = async (page: typeof mac.page, name: string) => {
+    await goTo(page, 'Ustawienia');
+    await page.getByRole('button', { name: 'Dodaj osobę' }).click();
+    await page.getByLabel('Imię').fill(name);
+    await page.getByRole('button', { name: 'Zapisz' }).click();
+  };
+  const sync = (page: typeof mac.page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+
+  await addPerson(mac.page, 'Anna');
+  await addPerson(laptop.page, 'Piotr');
+  await sync(mac.page);
+  await sync(laptop.page);
+  for (const { page } of [mac, laptop]) {
+    await expect(page.getByRole('button', { name: 'Edytuj: Anna' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Edytuj: Piotr' })).toBeVisible();
+  }
+
+  // Both open the same person before seeing the other's change.
+  for (const { page } of [mac, laptop]) await page.getByRole('button', { name: 'Edytuj: Anna' }).click();
+  await mac.page.getByLabel('Imię').fill('Ania');
+  await laptop.page.getByLabel('Imię').fill('Hania');
+  for (const { page } of [mac, laptop]) await page.getByRole('button', { name: 'Zapisz' }).click();
+  await sync(mac.page);
+  await mac.page.getByRole('button', { name: 'Porównaj' }).click();
+  await mac.page.locator('.notice', { hasText: 'nazwa: Ania' }).getByRole('button', { name: 'Zachowaj tę' }).click();
+  await sync(laptop.page);
+  for (const { page } of [mac, laptop]) {
+    await expect(page.getByRole('button', { name: 'Edytuj: Ania' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Porównaj' })).toBeHidden();
+  }
+});
+
+test('the demo opens every screen and writes nothing', async ({ world }) => {
+  const { page } = await world.start();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+  await page.getByRole('button', { name: 'Zobacz demo' }).click();
+  for (const name of [/^Mieszkanie/, /^ETF na IKE/, /^Konta i lokaty/, /^Obligacje skarbowe/, /^Złoto/, /^Leasing/]) {
+    await page.locator('.position').filter({ has: page.locator('.line-title', { hasText: name }) }).first().click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
+    await goTo(page, 'Majątek');
+  }
+  for (const name of ['Zobowiązania', 'Wydatki', 'Dochody', 'IKE', 'Ustawienia']) {
+    await goTo(page, name);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  }
+  await page.locator('.notice').getByRole('button', { name: 'Wyjdź z demo' }).click();
+  await expect(page.getByRole('button', { name: 'Wybierz folder' })).toBeVisible();
+  expect(errors).toEqual([]);
+});

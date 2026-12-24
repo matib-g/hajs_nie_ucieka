@@ -1,19 +1,20 @@
-# Specyfikacja pierwszej wersji: majątek, zobowiązania i dochody
+# Specyfikacja pierwszej wersji: majątek, zobowiązania, wydatki i dochody
 
-**Status:** propozycja Claude z 23 grudnia 2026, poprawiona po uwagach Matiego do szkicu, czeka na akceptację Matiego. Wszystkie kwoty są zmyślone.
+**Status:** 23 grudnia 2026 Mati zaakceptował wygląd szkicu, poprosił o dodanie wydatków i pozwolił po tej zmianie zacząć budowę. Szczegóły zasad zaproponował Claude. Wszystkie kwoty są zmyślone.
 
 ## Cel
 
-Rodzina otwiera program i w kilka sekund wie, ile ma, ile jest winna i czy majątek netto rośnie. Przy każdym kredycie może sprawdzić, co da nadpłata. Przy stałych dochodach widzi, jaki podatek zapłaci za rok.
+Rodzina otwiera program i w kilka sekund wie, ile ma, ile jest winna i czy majątek netto rośnie. Przy każdym kredycie może sprawdzić, co da nadpłata. Przy stałych dochodach widzi, jaki podatek zapłaci za rok, a w wydatkach, na co poszły pieniądze i co jest jeszcze zaplanowane.
 
 ## Ekrany
 
 1. **Majątek:** wartość netto, zmiana w wybranym okresie, wykres w czasie, podział na klasy aktywów z udziałem procentowym oraz lista aktywów i zobowiązań. Każda pozycja otwiera swój ekran.
 2. **Aktywo:** wykres wartości z zaznaczonymi zakupami i wycenami, transakcje, zapłacona kwota, zysk, udział w aktywach, właściciel i konto (zwykłe, IKE, IKZE lub OKI).
 3. **Zobowiązanie:** wykres salda, raty z podziałem na kapitał i odsetki, data spłaty, harmonogram i kalkulator nadpłaty.
-4. **Dochody i podatek:** lista stałych dochodów, dodawanie kolejnych, podatek za rok i jego wyliczenie krok po kroku.
-5. **Konta podatkowe:** wpłaty i pozostały limit IKE i IKZE dla każdej osoby, szacowany podatek od OKI.
-6. **Ustawienia:** folder danych, hasło, osoby, źródła notowań.
+4. **Wydatki:** miesiące obok siebie, zapłacone i zaplanowane wydatki, kategorie, lista na wybrany miesiąc, wydatki cykliczne i jeden formularz dodawania.
+5. **Dochody i podatek:** lista stałych dochodów, dodawanie kolejnych, podatek za rok i jego wyliczenie krok po kroku.
+6. **Konta podatkowe:** wpłaty i pozostały limit IKE i IKZE dla każdej osoby, szacowany podatek od OKI.
+7. **Ustawienia:** folder danych, hasło, osoby, źródła notowań.
 
 Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 
@@ -26,7 +27,6 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 - Między dwiema datami obowiązuje ostatnia znana wartość. Dane z przyszłości nie wpływają na przeszłość.
 - Gdy pobieranie notowań zawiedzie, zostaje ostatnia cena z widoczną datą.
 - Wpis ręczny ma pierwszeństwo przed notowaniem z tego samego dnia.
-
 - Udział klasy to jej wartość podzielona przez sumę aktywów. Zobowiązania nie zmniejszają udziałów. Podział można też pokazać bez nieruchomości.
 - Zmiana wartości pozycji osobno pokazuje nowe zakupy, żeby wpłata nie wyglądała jak zysk.
 - Zysk to obecna wartość minus zapłacona kwota, przed podatkiem.
@@ -48,6 +48,16 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 - Nadpłata może być jednorazowa albo comiesięczna. Użytkownik wybiera krótszy okres albo niższą ratę.
 - Prowizję za nadpłatę wpisuje użytkownik. Domyślnie wynosi 0 zł i jest pokazana osobno od odsetek.
 - Leasing ma opłatę wstępną, raty i wykup. W tej wersji nie ma nadpłaty leasingu, bo warunki zależą od umowy.
+
+### Wydatki
+
+- Wydatek ma nazwę, kategorię, kwotę, datę i powtarzanie: jednorazowo, co miesiąc, co kwartał albo co rok.
+- Data do dziś oznacza wydatek zapłacony, a data z przyszłości zaplanowany. Każde wystąpienie można oznaczyć inaczej, na przykład gdy rachunek nie został zapłacony w terminie.
+- Gdy miesiąc nie ma danego dnia, wydatek przypada na ostatni dzień miesiąca. Kolejne wystąpienia liczymy zawsze od pierwszej daty.
+- Zakończenie wydatku cyklicznego usuwa przyszłe wystąpienia i zostawia historię.
+- Raty kredytów i leasingu pojawiają się w wydatkach same, na podstawie zobowiązań, więc nie trzeba ich wpisywać drugi raz.
+- Miesiąc porównujemy ze średnią z trzech wcześniejszych pełnych miesięcy, w których był choć jeden wydatek.
+- „Zostaje z dochodów” to miesięczny dochód na rękę minus wydatki zapłacone i zaplanowane w tym miesiącu.
 
 ### Dochody i podatek
 
@@ -115,6 +125,21 @@ Wartość 100 000 zł, opłata wstępna 20 000 zł, 35 rat po 2 800 zł, wykup 1
 
 Wszystkie aktywa w tabeli są kwalifikowane.
 
+### Wydatki w grudniu 2026
+
+Dzisiaj jest 23 grudnia. Co miesiąc od lipca: raty 2 700,83 zł, 1 400 zł i 900 zł (5. dnia), czynsz 980 zł (10.), internet 165 zł (15.) oraz filmy i muzyka 89 zł (28.). Jednorazowo:
+
+| Miesiąc | Wydatki jednorazowe | Suma miesiąca |
+| --- | --- | --- |
+| Wrzesień | 2 530 zł + 480 zł | 9 244,83 zł |
+| Październik | 2 475 zł + 545 zł | 9 254,83 zł |
+| Listopad | 2 590 zł + 505 zł + 1 650 zł | 10 979,83 zł |
+| Grudzień | 2 140 zł + 430 zł + 1 200 zł + 350 zł (31 grudnia) | 10 354,83 zł |
+
+W grudniu zapłacone jest 9 915,83 zł, a zaplanowane 439 zł. Średnia z trzech poprzednich miesięcy to 9 826,50 zł, więc grudzień jest droższy o 528,33 zł.
+
+Wydatek co miesiąc od 31 stycznia 2027 przypada na 28 lutego, a potem znowu na 31 marca.
+
 ### Udział klas aktywów
 
 | Klasa | Wartość | Udział |
@@ -149,7 +174,6 @@ Składki ZUS wynoszą razem 36 523,44 zł, a zdrowotne 20 688,84 zł. W warianci
 
 - Dochód równy zero lub usunięty nie daje ujemnego podatku.
 - Pensja powyżej rocznego limitu składek emerytalnej i rentowej zatrzymuje te składki w trakcie roku.
-
 - Nadpłata większa niż saldo zamyka kredyt i nie tworzy ujemnego salda.
 - Oprocentowanie 0% nie powoduje dzielenia przez zero.
 - Kredyt w całości spłacony znika z sumy, ale zostaje w historii.
@@ -159,11 +183,11 @@ Składki ZUS wynoszą razem 36 523,44 zł, a zdrowotne 20 688,84 zł. W warianci
 
 ## Czego nie robimy w tej wersji
 
-Wydatki i budżet domowy, działalność gospodarcza i ulgi w podatku, symulacje „mam X PLN”, cele finansowe, kryptowaluty, import z banku, wydanie na Windows, porady inwestycyjne i podatkowe.
+Limity budżetu na kategorie i prognozy wydatków, działalność gospodarcza (Mati potrzebuje jej na późniejszym etapie), ulgi w podatku, symulacje „mam X PLN”, cele finansowe, kryptowaluty, import z banku, wydanie na Windows, porady inwestycyjne i podatkowe.
 
 ## Kiedy wersja jest gotowa
 
 - Wszystkie przykłady liczbowe przechodzą jako testy.
-- Test całej aplikacji dodaje aktywo i kredyt, włącza nadpłatę i sprawdza wynik na ekranie.
+- Test całej aplikacji dodaje aktywo, kredyt i wydatek, włącza nadpłatę i sprawdza wynik na ekranie.
 - Test dwóch kopii danych potwierdza, że zmiany łączą się bez strat.
 - Aplikacja otwiera się na macOS i działa bez internetu na zapisanych danych.

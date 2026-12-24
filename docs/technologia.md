@@ -4,7 +4,7 @@
 
 ## Aplikacja
 
-**Electron i TypeScript**, a do interfejsu React (propozycja). Obliczenia finansowe to osobny moduł w TypeScript, bez zależności od interfejsu.
+**Electron i TypeScript**, a interfejs w React. Obliczenia finansowe (`src/core`) nie zależą od interfejsu, a zapis danych (`src/storage`) nie zależy od Electrona.
 
 | | Electron | Tauri 2 |
 | --- | --- | --- |
@@ -22,15 +22,15 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 - Każdy komputer dopisuje zmiany do własnych, zaszyfrowanych plików w folderze Dysku Google. Nikt nie edytuje cudzego pliku.
 - Aplikacja łączy zmiany ze wszystkich plików w jeden stan. Gdy dwie osoby zmienią tę samą pozycję, pyta, którą wersję zachować.
 - Bez Dysku Google ten sam format działa w zwykłym folderze na komputerze.
-- Klucz szyfrowania powstaje ze wspólnego hasła. Hasła nie zapisujemy na dysku współdzielonym.
+- Dane szyfruje losowy klucz (AES-256-GCM), a ten klucz chroni wspólne hasło (scrypt). Hasła nigdzie nie zapisujemy.
 
 ## Wyceny
 
 | Aktywa | Źródło | Uwagi |
 | --- | --- | --- |
 | Waluty i złoto | [API NBP](https://api.nbp.pl/) | Oficjalne; dokumentacja nie wspomina o kluczu. Do 93 dni w jednym zapytaniu |
-| ETF-y i akcje | Do wyboru po próbie na prawdziwych tickerach | [Stooq wymaga klucza i ma limit dzienny](https://github.com/api-evangelist/stooq). [Podobny projekt](https://github.com/kacperpaluch/portfolio-tracker) używa Yahoo Finance bez klucza oraz EODHD i Alpha Vantage z kluczem |
-| Obligacje skarbowe | Obliczenia z warunków emisji | Oprocentowanie serii trzeba pobrać lub wpisać |
+| ETF-y i akcje | Na razie wpis ręczny; źródło do wyboru po próbie na prawdziwych tickerach | [Stooq wymaga klucza i ma limit dzienny](https://github.com/api-evangelist/stooq). [Podobny projekt](https://github.com/kacperpaluch/portfolio-tracker) używa Yahoo Finance bez klucza oraz EODHD i Alpha Vantage z kluczem |
+| Obligacje skarbowe | Obliczenia z warunków emisji | Oprocentowanie serii wpisuje użytkownik |
 | Konta, nieruchomości, samochody | Wpis ręczny | Aplikacja może przypominać o aktualizacji |
 
 Źródło notowań ma być wymienne. Gdy zawiedzie, aplikacja pokazuje ostatnią znaną cenę z datą. Przed wyborem trzeba sprawdzić regulamin dostawcy, bo projekt jest publiczny.

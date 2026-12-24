@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx install-electron --no
+      - run: npm run typecheck
+      - run: npm test
+      - run: xvfb-run -a npm run test:e2e
+
+  # Separate from the tests above, because GitHub can cancel a macOS job when it has no free machine.
+  macos:
+    # Intel, because arm64 machines were unavailable for hours. The app is the same source on both.
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx install-electron --no
+      - run: npm test
+      - run: npm run dist:mac
+        env:
+          # electron-builder skips signing in pull requests to protect certificates.
+          # This is an ad-hoc signature: there is no certificate or secret in this workflow.
+          CSC_FOR_PULL_REQUEST: 'true'
+      - name: Test the packaged app
+        run: |
+          app=$(ls -d dist/mac*/*.app)
+          codesign --verify --deep --strict "$app"
+          HAJS_APP="$app/Contents/MacOS/Hajs nie ucieka" npx playwright test --trace off

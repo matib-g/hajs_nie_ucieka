@@ -20,9 +20,13 @@ Uwagi do pierwszego szkicu, również z 23 grudnia 2026:
 
 > generalnie fajnie to wygląda i podoba mi się prostota tej aplikacji, ale wygląd aplikacji jest jednocześnie strasznie nudny. Brakuje mi takich smaczków, jakie są na przykład w aplikacji Claude - drobne rzeczy, które są po prostu fajne. Dodatkowo co do samej funkcjonalności to chciałbym, żeby można było wejść w każdą z pozycji i zobaczyć jak zmieniała się jej wartość w naszym portfelu, jakie transakcje na niej były itd. Dodałbym też jakąś wizualizację całego majątku z podziałem na klasy aktywów oraz ich procentowy udział w majątku. Powinny być też gdzieś uwzględnione stałe dochody (z pracy oraz innych działalności np wynajem mieszkań z opcją dodania jeszcze innych) oraz na tej podstawie wyliczany podatek dochodowy jaki zapłacimy
 
+Odpowiedź na drugi szkic, również z 23 grudnia 2026:
+
+> Teraz wygląd aplikacji jest świetny! podoba mi się jak to zrobiłeś. Jeśli chodzi o działalność gospodarczą to będzie taka opcja potrzebna, ale możemy ją dodać na późniejszym etapie, narazie umowa o pracę wystarczy. Przydała by się jeszcze sekcja w wydatkami, zawierająca przeszłe wydatki oraz możliwość planowania wydatków (jednorazowych i cyklicznych). Po tych zmianach możesz zacząć budować aplikację.
+
 ## 2. Decyzje z wywiadu
 
-Mati wybrał je 23 grudnia 2026, odpowiadając na pytania Claude. Sformułowania w tabeli są skrótem, nie cytatem.
+Mati podjął je 23 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
 
 | Temat | Decyzja |
 | --- | --- |
@@ -31,10 +35,11 @@ Mati wybrał je 23 grudnia 2026, odpowiadając na pytania Claude. Sformułowania
 | Współdzielenie | Jedno wspólne konto Google. Dysk Google jest widoczny jako zwykły folder, więc aplikacja nie loguje się do Google |
 | Widoczność danych | Wszyscy widzą wszystko, a dane chroni wspólne hasło |
 | Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
-| Pierwsza wersja | Majątek oraz kredyty z nadpłatą |
+| Pierwsza wersja | Majątek, kredyty z nadpłatą, stałe dochody z podatkiem oraz wydatki przeszłe i planowane |
+| Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
-| Poza pierwszą wersją | Kryptowaluty, budżet domowy, symulacje „mam X PLN”, cele finansowe |
+| Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity i prognozy budżetu, symulacje „mam X PLN”, cele finansowe |
 | Technologia | Electron i TypeScript |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
@@ -50,7 +55,8 @@ To interpretacje, nie słowa Matiego.
 - „Optymalizacje podatkowe”: aplikacja liczy skutki podatkowe każdego konta i pokazuje niewykorzystane limity. Nie udziela porad.
 - „Smaczki”: drobne animacje, żywy język i postać Grosika. Nigdy nie zasłaniają liczb ani nie spowalniają pracy.
 - „Podział na klasy aktywów”: udziały liczymy od sumy aktywów, bez odejmowania zobowiązań.
-- „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu. Budżet z wydatkami nadal czeka.
+- „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu.
+- „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie i prognozy z wcześniejszych okresów zostają na kolejną wersję.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
 
 ## 4. Propozycje Claude
@@ -60,7 +66,8 @@ To interpretacje, nie słowa Matiego.
 | Propozycja | Po co |
 | --- | --- |
 | Import wyciągów bankowych z CSV | Ręczne wpisywanie wydatków szybko zniechęca |
-| Reguły kategoryzacji i wydatki cykliczne | Mniej pracy co miesiąc i lepsze prognozy |
+| Raty z zobowiązań same trafiają do wydatków | Nie trzeba wpisywać ich dwa razy |
+| Reguły kategoryzacji wydatków | Mniej pracy co miesiąc i lepsze prognozy |
 | Wartości nominalne i realne, po inflacji | Wieloletnie symulacje bez inflacji wprowadzają w błąd |
 | Scenariusze ostrożny, bazowy i optymistyczny | Jedna liczba udaje pewność, której nie ma |
 | Widoczne założenia każdej symulacji | Użytkownik może je sprawdzić i zmienić |
@@ -73,5 +80,4 @@ To interpretacje, nie słowa Matiego.
 
 1. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
 2. **Zapomniane hasło:** zaszyfrowanych danych nie da się odzyskać. Propozycja: klucz odzyskiwania do wydrukowania przy pierwszym uruchomieniu.
-3. **Rodzaje dochodów:** czy w rodzinie jest działalność gospodarcza, umowa zlecenie albo umowa o dzieło. Propozycja: pierwsza wersja liczy umowę o pracę, najem prywatny i inne dochody według skali.
-4. **Specyfikacja pierwszej wersji:** `docs/specs/pierwsza-wersja.md` czeka na akceptację.
+3. **Notowania ETF-ów i akcji:** które źródło wybrać. Do tego czasu cenę wpisuje się ręcznie.

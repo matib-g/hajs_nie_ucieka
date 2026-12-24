@@ -1,0 +1,83 @@
+import { dayOf, type IsoDate, type IsoMonth } from '../core/dates';
+import type { Asset, Expense, Income } from '../core/model';
+
+const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+const MONTHS_GENITIVE = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+const monthIndex = (date: string) => Number(date.slice(5, 7)) - 1;
+
+const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
+
+/** Whole zlotys: 1 234 zł */
+export function zl(grosze: number): string {
+  const value = Math.round(grosze / 100);
+  return `${value < 0 ? '−' : ''}${group(String(Math.abs(value)))}\u00a0zł`;
+}
+
+/** Zlotys and grosze: 1 234,56 zł */
+export function zlGr(grosze: number): string {
+  const value = Math.abs(Math.round(grosze));
+  const cents = String(value % 100).padStart(2, '0');
+  return `${grosze < 0 ? '−' : ''}${group(String(Math.floor(value / 100)))},${cents}\u00a0zł`;
+}
+
+export const number = (value: number, digits = 6) =>
+  new Intl.NumberFormat('pl-PL', { maximumFractionDigits: digits }).format(value);
+
+export const percent = (value: number) => `${value.toFixed(1).replace('.', ',')}%`;
+
+/** Text for an amount field, so that it can be edited and parsed back. */
+export const toInput = (grosze: number) => (grosze % 100 === 0 ? String(grosze / 100) : (grosze / 100).toFixed(2).replace('.', ','));
+
+export const monthName = (month: IsoMonth) => MONTHS[monthIndex(month)]!;
+export const monthYear = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`;
+export const dayMonth = (date: IsoDate) => `${dayOf(date)} ${MONTHS_GENITIVE[monthIndex(date)]}`;
+export const longDate = (date: IsoDate) => `${dayMonth(date)} ${date.slice(0, 4)}`;
+
+/** Polish plural: 1 rata, 2 raty, 5 rat. */
+export function plural(count: number, one: string, few: string, many: string): string {
+  const last = count % 10;
+  const teen = count % 100 > 11 && count % 100 < 15;
+  return `${group(String(count))}\u00a0${count === 1 ? one : last > 1 && last < 5 && !teen ? few : many}`;
+}
+
+export function duration(months: number): string {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [
+    years ? plural(years, 'rok', 'lata', 'lat') : '',
+    rest ? plural(rest, 'miesiąc', 'miesiące', 'miesięcy') : '',
+  ]
+    .filter(Boolean)
+    .join(' i ');
+}
+
+export const CLASS_NAMES: Record<Asset['class'], string> = {
+  property: 'Nieruchomości',
+  fund: 'ETF-y i akcje',
+  account: 'Konta i lokaty',
+  car: 'Samochody',
+  bond: 'Obligacje',
+  gold: 'Złoto',
+};
+
+export const CATEGORY_NAMES: Record<Expense['category'], string> = {
+  home: 'Dom',
+  food: 'Jedzenie',
+  transport: 'Transport',
+  instalments: 'Raty',
+  fun: 'Przyjemności',
+  other: 'Inne',
+};
+
+export const REPEAT_NAMES: Record<Expense['every'], string> = {
+  0: 'jednorazowo',
+  1: 'co miesiąc',
+  3: 'co kwartał',
+  12: 'co rok',
+};
+
+export const INCOME_NAMES: Record<Income['kind'], string> = {
+  employment: 'Umowa o pracę, kwota brutto',
+  rental: 'Najem prywatny, ryczałt',
+  other: 'Inny dochód po kosztach, według skali',
+};
