@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { ENTITY_TYPES, mutationSchema, type EntityType, type Mutation, type Quote } from '../core/model';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../core/nbp';
 import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type Reply } from '../shared';
-import { WrongPasswordError } from '../storage/crypto';
-import { DamagedVaultError, hasVault, Repository, type State } from '../storage/repository';
+import { WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
+import { DamagedVaultError, hasRecoveryKey, hasVault, Repository, type State } from '../storage/repository';
 import { loadConfig, saveConfig, type Config } from './config';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
@@ -21,6 +21,7 @@ class NetworkError extends Error {}
 
 function errorCode(error: unknown): ErrorCode {
   if (error instanceof WrongPasswordError) return 'wrong-password';
+  if (error instanceof WrongRecoveryKeyError) return 'wrong-recovery-key';
   if (error instanceof DamagedVaultError) return 'damaged-vault';
   if (error instanceof LockedError) return 'locked';
   if (error instanceof NetworkError) return 'network';
@@ -46,7 +47,8 @@ function unlocked(): Repository {
 
 async function info(): Promise<Info> {
   const { folder, device } = config;
-  return { folder, device, hasVault: folder !== null && (await hasVault(folder).catch(() => false)) };
+  const check = (test: (path: string) => Promise<boolean>) => (folder === null ? false : test(folder).catch(() => false));
+  return { folder, device, hasVault: await check(hasVault), hasRecoveryKey: await check(hasRecoveryKey) };
 }
 
 async function chooseFolder(): Promise<Info> {
@@ -65,9 +67,24 @@ async function chooseFolder(): Promise<Info> {
   return info();
 }
 
-async function openVault(password: string, action: 'create' | 'unlock'): Promise<State> {
+function dataFolder(): string {
   if (!config.folder) throw new LockedError();
-  repository = await Repository[action](config.folder, config.device, password);
+  return config.folder;
+}
+
+async function create(password: string): Promise<{ state: State; recoveryKey: string }> {
+  const created = await Repository.create(dataFolder(), config.device, password);
+  repository = created.repository;
+  return { state: repository.state(), recoveryKey: created.recoveryKey };
+}
+
+async function unlock(password: string): Promise<State> {
+  repository = await Repository.unlock(dataFolder(), config.device, password);
+  return repository.state();
+}
+
+async function recover(recoveryKey: string, password: string): Promise<State> {
+  repository = await Repository.recover(dataFolder(), config.device, recoveryKey, password);
   return repository.state();
 }
 
@@ -96,6 +113,7 @@ async function refreshQuotes(): Promise<State> {
 }
 
 const password = z.string().min(1).max(1000);
+const newPassword = password.min(MIN_PASSWORD_LENGTH);
 const entityType = z.enum(ENTITY_TYPES as [EntityType, ...EntityType[]]);
 
 function handle(channel: string, listener: (...args: unknown[]) => unknown): void {
@@ -108,8 +126,10 @@ function handle(channel: string, listener: (...args: unknown[]) => unknown): voi
 function registerHandlers(): void {
   handle('info', info);
   handle('chooseFolder', chooseFolder);
-  handle('create', (value) => reply(async () => openVault(password.min(MIN_PASSWORD_LENGTH).parse(value), 'create')));
-  handle('unlock', (value) => reply(async () => openVault(password.parse(value), 'unlock')));
+  handle('create', (value) => reply(async () => create(newPassword.parse(value))));
+  handle('unlock', (value) => reply(async () => unlock(password.parse(value))));
+  handle('recover', (key, value) => reply(async () => recover(z.string().max(200).parse(key), newPassword.parse(value))));
+  handle('newRecoveryKey', (value) => reply(async () => unlocked().newRecoveryKey(password.parse(value))));
   handle('lock', () => {
     repository = null;
   });

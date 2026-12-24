@@ -13,6 +13,7 @@ declare global {
 
 export const ERROR_TEXT: Record<ErrorCode, string> = {
   'wrong-password': 'To hasło nie pasuje. Spróbuj jeszcze raz.',
+  'wrong-recovery-key': 'Ten klucz nie pasuje. Porównaj go z kartką. Jeśli utworzyliście później nowy klucz, stary już nie działa.',
   'damaged-vault': 'Plik vault.json jest uszkodzony. Przywróć jego wcześniejszą wersję, na przykład z historii Dysku Google.',
   locked: 'Dane są zablokowane. Otwórz aplikację ponownie i wpisz hasło.',
   folder: 'Nie mogę odczytać albo zapisać plików w folderze danych. Sprawdź, czy folder istnieje i czy masz do niego dostęp.',
@@ -33,6 +34,12 @@ interface Store {
   clearError(): void;
   chooseFolder(): Promise<void>;
   open(action: 'create' | 'unlock', password: string): Promise<boolean>;
+  recover(recoveryKey: string, password: string): Promise<boolean>;
+  /** Resolves to an error code, or null when the new key is on the screen. */
+  createRecoveryKey(password: string): Promise<ErrorCode | null>;
+  /** Set only until the user confirms that the key is written down. */
+  newRecoveryKey: string | null;
+  forgetRecoveryKey(): void;
   startDemo(): void;
   leave(): Promise<void>;
   /** Resolves to false when saving failed, so that forms can keep what was typed. */
@@ -54,7 +61,7 @@ export function useStore(): Store {
 export const newId = () => crypto.randomUUID();
 
 const EMPTY: State = { household: emptyHousehold(), conflicts: [], unreadable: [] };
-const NO_INFO: Info = { folder: null, hasVault: false, device: '' };
+const NO_INFO: Info = { folder: null, hasVault: false, hasRecoveryKey: false, device: '' };
 const RELOAD_EVERY = 30_000;
 
 function applyLocally(household: Household, mutations: Mutation[]): Household {
@@ -71,6 +78,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [info, setInfo] = useState(NO_INFO);
   const [state, setState] = useState(EMPTY);
   const [error, setError] = useState<ErrorCode | null>(null);
+  const [newRecoveryKey, setNewRecoveryKey] = useState<string | null>(null);
   const [today, setToday] = useState(() => currentDay());
 
   const accept = useCallback((reply: Reply<State>): boolean => {
@@ -109,6 +117,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       return accept(await window.hajs.save(mutations));
     };
+    const enter = async (reply: Reply<State>) => {
+      if (!accept(reply)) return false;
+      setInfo(await window.hajs.info());
+      setPhase('open');
+      return true;
+    };
     return {
       phase,
       info,
@@ -124,10 +138,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       open: async (action, password) => {
         setError(null);
-        const ok = accept(await window.hajs[action](password));
-        if (ok) setPhase('open');
-        return ok;
+        let reply: Reply<State>;
+        if (action === 'create') {
+          const created = await window.hajs.create(password);
+          if (created.ok) setNewRecoveryKey(created.value.recoveryKey);
+          reply = created.ok ? { ok: true, value: created.value.state } : created;
+        } else {
+          reply = await window.hajs.unlock(password);
+        }
+        return enter(reply);
       },
+      recover: async (recoveryKey, password) => {
+        setError(null);
+        return enter(await window.hajs.recover(recoveryKey, password));
+      },
+      createRecoveryKey: async (password) => {
+        const reply = await window.hajs.newRecoveryKey(password);
+        if (!reply.ok) return reply.error;
+        setNewRecoveryKey(reply.value);
+        setInfo(await window.hajs.info());
+        return null;
+      },
+      newRecoveryKey,
+      forgetRecoveryKey: () => setNewRecoveryKey(null),
       startDemo: () => {
         setError(null);
         setState({ ...EMPTY, household: demoHousehold(today) });
@@ -136,6 +169,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       leave: async () => {
         await window.hajs.lock();
         setState(EMPTY);
+        setNewRecoveryKey(null);
         setError(null);
         setInfo(await window.hajs.info());
         setPhase('closed');
@@ -153,7 +187,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return ok;
       },
     };
-  }, [phase, info, state, today, error, accept]);
+  }, [phase, info, state, today, error, newRecoveryKey, accept]);
 
   return <StoreContext value={store}>{children}</StoreContext>;
 }

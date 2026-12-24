@@ -1,6 +1,6 @@
 # Założenia aplikacji
 
-Stan na 23 grudnia 2026. Dokument rozdziela to, co napisał Mati, od tego, co dodał Claude.
+Stan na 24 grudnia 2026. Dokument rozdziela to, co napisał Mati, od tego, co dodał Claude.
 
 ## 1. Co napisał Mati
 
@@ -26,7 +26,7 @@ Odpowiedź na drugi szkic, również z 23 grudnia 2026:
 
 ## 2. Decyzje z wywiadu
 
-Mati podjął je 23 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
+Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
 
 | Temat | Decyzja |
 | --- | --- |
@@ -34,6 +34,7 @@ Mati podjął je 23 grudnia 2026, odpowiadając na pytania Claude i oceniając s
 | Kto wpisuje dane | Kilka osób, rzadko w tym samym czasie |
 | Współdzielenie | Jedno wspólne konto Google. Dysk Google jest widoczny jako zwykły folder, więc aplikacja nie loguje się do Google |
 | Widoczność danych | Wszyscy widzą wszystko, a dane chroni wspólne hasło |
+| Zapomniane hasło | Klucz odzyskiwania do wydrukowania. Kto ma klucz i pliki, otworzy dane bez hasła |
 | Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
 | Pierwsza wersja | Majątek, kredyty z nadpłatą, stałe dochody z podatkiem oraz wydatki przeszłe i planowane |
 | Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
@@ -79,5 +80,4 @@ To interpretacje, nie słowa Matiego.
 ## 5. Otwarte decyzje
 
 1. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
-2. **Zapomniane hasło:** zaszyfrowanych danych nie da się odzyskać. Propozycja: klucz odzyskiwania do wydrukowania przy pierwszym uruchomieniu.
-3. **Notowania ETF-ów i akcji:** które źródło wybrać. Do tego czasu cenę wpisuje się ręcznie.
+2. **Notowania ETF-ów i akcji:** które źródło wybrać. Do tego czasu cenę wpisuje się ręcznie.

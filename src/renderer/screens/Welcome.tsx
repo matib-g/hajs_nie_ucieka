@@ -1,26 +1,44 @@
 import { useState } from 'react';
+import { parseRecoveryKey } from '../../core/recoveryKey';
 import { MIN_PASSWORD_LENGTH } from '../../shared';
 import { GrosikFace, isNight } from '../components/Grosik';
 import { Hero } from '../components/Hero';
 import { TextField } from '../components/ui';
 import { ERROR_TEXT, useStore } from '../store';
 
+const TITLE = { unlock: 'Otwórz portfel', create: 'Ustal wspólne hasło', recover: 'Ustal nowe hasło' };
+const SUBMIT = { unlock: 'Otwórz', create: 'Utwórz portfel', recover: 'Zmień hasło i otwórz' };
+
 export function Welcome() {
-  const { info, error, chooseFolder, open, startDemo } = useStore();
+  const { info, error, clearError, chooseFolder, open, recover, startDemo } = useStore();
+  const [forgotten, setForgotten] = useState(false);
+  const [recoveryKey, setRecoveryKey] = useState('');
   const [password, setPassword] = useState('');
   const [repeated, setRepeated] = useState('');
-  const [problem, setProblem] = useState<{ field: 'password' | 'repeated'; text: string } | null>(null);
+  const [problem, setProblem] = useState<{ field: 'key' | 'password' | 'repeated'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const action = info.hasVault ? 'unlock' : 'create';
+  const action = !info.hasVault ? 'create' : forgotten && info.hasRecoveryKey ? 'recover' : 'unlock';
+  const setsPassword = action !== 'unlock';
+
+  const switchTo = (recovering: boolean) => {
+    setForgotten(recovering);
+    setPassword('');
+    setRepeated('');
+    setProblem(null);
+    clearError();
+  };
 
   const submit = async () => {
-    if (action === 'create' && password.length < MIN_PASSWORD_LENGTH) {
+    if (action === 'recover' && !parseRecoveryKey(recoveryKey)) {
+      return setProblem({ field: 'key', text: 'Klucz ma 32 znaki, w 8 grupach po 4. Sprawdź, czy niczego nie brakuje.' });
+    }
+    if (setsPassword && password.length < MIN_PASSWORD_LENGTH) {
       return setProblem({ field: 'password', text: `Hasło musi mieć co najmniej ${MIN_PASSWORD_LENGTH} znaków.` });
     }
-    if (action === 'create' && password !== repeated) return setProblem({ field: 'repeated', text: 'Hasła są różne.' });
+    if (setsPassword && password !== repeated) return setProblem({ field: 'repeated', text: 'Hasła są różne.' });
     setProblem(null);
     setBusy(true);
-    const ok = await open(action, password);
+    const ok = await (action === 'recover' ? recover(recoveryKey, password) : open(action, password));
     if (!ok) setBusy(false);
   };
 
@@ -63,17 +81,33 @@ export function Welcome() {
               if (!busy) void submit();
             }}
           >
-            <h2 className="serif">{action === 'unlock' ? 'Otwórz portfel' : 'Ustal wspólne hasło'}</h2>
+            <h2 className="serif">{TITLE[action]}</h2>
             <p style={{ overflowWrap: 'anywhere' }}>
               <span className="muted">Folder:</span> {info.folder}
             </p>
-            {action === 'create' && <p>Hasło szyfruje dane. Aplikacja go nie zapisuje, więc bez niego nikt nie odczyta plików, także Wy. Zapiszcie je w menedżerze haseł.</p>}
+            {action === 'create' && <p>Hasło szyfruje dane, a aplikacja go nie zapisuje. Za chwilę dostaniecie też klucz odzyskiwania na wypadek, gdybyście je zapomnieli.</p>}
+            {action === 'recover' && <p>Przepisz klucz z kartki. Nowe hasło będzie obowiązywać na wszystkich komputerach.</p>}
+            {action === 'recover' && (
+              <div className="fields">
+                <TextField
+                  label="Klucz odzyskiwania"
+                  autoFocus
+                  value={recoveryKey}
+                  error={problem?.field === 'key' ? problem.text : undefined}
+                  hint="Wielkość liter, spacje i myślniki nie mają znaczenia."
+                  onChange={(value) => {
+                    setRecoveryKey(value);
+                    setProblem(null);
+                  }}
+                />
+              </div>
+            )}
             <div className="fields">
               <TextField
                 key={action}
-                label="Hasło"
+                label={action === 'recover' ? 'Nowe hasło' : 'Hasło'}
                 type="password"
-                autoFocus
+                autoFocus={action !== 'recover'}
                 value={password}
                 error={problem?.field === 'password' ? problem.text : undefined}
                 onChange={(value) => {
@@ -81,17 +115,27 @@ export function Welcome() {
                   setProblem(null);
                 }}
               />
-              {action === 'create' && (
+              {setsPassword && (
                 <TextField label="Powtórz hasło" type="password" value={repeated} error={problem?.field === 'repeated' ? problem.text : undefined} onChange={setRepeated} />
               )}
             </div>
             <div className="row">
               <button className="button" disabled={busy || password === ''}>
-                {busy ? 'Otwieram…' : action === 'unlock' ? 'Otwórz' : 'Utwórz portfel'}
+                {busy ? 'Otwieram…' : SUBMIT[action]}
               </button>
               <button type="button" className="button quiet" onClick={() => void chooseFolder()}>
                 Inny folder
               </button>
+              {action === 'unlock' && info.hasRecoveryKey && (
+                <button type="button" className="button quiet" onClick={() => switchTo(true)}>
+                  Nie pamiętam hasła
+                </button>
+              )}
+              {action === 'recover' && (
+                <button type="button" className="button quiet" onClick={() => switchTo(false)}>
+                  Mam hasło
+                </button>
+              )}
             </div>
           </form>
         )}

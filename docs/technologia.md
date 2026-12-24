@@ -23,6 +23,7 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 - Aplikacja łączy zmiany ze wszystkich plików w jeden stan. Gdy dwie osoby zmienią tę samą pozycję, pyta, którą wersję zachować.
 - Bez Dysku Google ten sam format działa w zwykłym folderze na komputerze.
 - Dane szyfruje losowy klucz (AES-256-GCM), a ten klucz chroni wspólne hasło (scrypt). Hasła nigdzie nie zapisujemy.
+- Drugą kopię klucza danych chroni losowy, 160-bitowy klucz odzyskiwania. Nowe hasło lub nowy klucz zmienia tylko `vault.json`. Wcześniejsza kopia tego pliku, na przykład z historii Dysku Google, nadal otwiera się starym hasłem lub kluczem.
 
 ## Wyceny
 

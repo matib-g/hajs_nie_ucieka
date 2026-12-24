@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { amount, createWallet, goTo, test, unlockWallet } from './app';
+import { amount, createWallet, goTo, PASSWORD, test, unlockWallet } from './app';
 
 const inDays = (days: number) => {
   const date = new Date(Date.now() + days * 86_400_000);
@@ -115,6 +115,40 @@ test('two computers share a folder and settle a conflict', async ({ world }) => 
     await expect(page.getByRole('button', { name: 'Edytuj: Ania' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Porównaj' })).toBeHidden();
   }
+});
+
+test('the recovery key replaces a forgotten password', async ({ world }) => {
+  const { page } = await world.start();
+  const key = await createWallet(page);
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Dodaj osobę' }).click();
+  await page.getByLabel('Imię').fill('Anna');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('button', { name: 'Zablokuj' }).click();
+
+  await page.getByRole('button', { name: 'Nie pamiętam hasła' }).click();
+  await page.getByLabel('Klucz odzyskiwania').fill('za krótki');
+  await page.getByLabel('Nowe hasło').fill('nowe wspólne hasło');
+  await page.getByLabel('Powtórz hasło').fill('nowe wspólne hasło');
+  const submit = page.getByRole('button', { name: 'Zmień hasło i otwórz' });
+  await submit.click();
+  await expect(page.getByText('Klucz ma 32 znaki')).toBeVisible();
+  await page.getByLabel('Klucz odzyskiwania').fill(key.replaceAll('-', ' ').toLowerCase());
+  await submit.click();
+  await goTo(page, 'Ustawienia');
+  await expect(page.getByRole('button', { name: 'Edytuj: Anna' })).toBeVisible();
+
+  // A new key asks for the current password and is the only thing on paper.
+  await page.getByRole('button', { name: 'Nowy klucz odzyskiwania' }).click();
+  await page.getByLabel('Obecne hasło').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Utwórz klucz' }).click();
+  await expect(page.getByText('To hasło nie pasuje')).toBeVisible();
+  await page.getByLabel('Obecne hasło').fill('nowe wspólne hasło');
+  await page.getByRole('button', { name: 'Utwórz klucz' }).click();
+  expect(await page.getByTestId('recovery-key').innerText()).not.toBe(key);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.print-sheet')).toBeVisible();
+  await expect(page.locator('#root')).toBeHidden();
 });
 
 test('the demo opens every screen and writes nothing', async ({ world }) => {

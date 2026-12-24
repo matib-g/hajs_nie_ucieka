@@ -38,7 +38,7 @@ Pick a folder that Google Drive syncs, and open the same folder on the other com
 - Each computer only adds files to its own directory, so two people never overwrite each other's file.
 - The app merges the changes. If two people edit the same item, it asks which version to keep.
 - Files are encrypted with AES-256-GCM. The key is protected by the password through scrypt.
-- **There is no way to recover a forgotten password.**
+- A new wallet comes with a recovery key to print. It sets a new password if you forget the old one. Without the password and the key, nobody can read the data.
 
 The only network requests go to the public API of the National Bank of Poland, for exchange rates and the gold price. They name a currency or gold, never your amounts.
 

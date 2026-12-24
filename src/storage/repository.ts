@@ -4,13 +4,14 @@ import { join } from 'node:path';
 import type { EntityType, Household, Mutation } from '../core/model';
 import { mutationSchema } from '../core/model';
 import { ChangeLog, changeSchema, type Change, type Conflict } from './changes';
-import { createVault, open, seal, sealedSchema, unlockVault, vaultSchema } from './crypto';
+import { addRecoveryKey, createVault, open, recoverVault, seal, sealedSchema, unlockVault, vaultSchema, type Vault } from './crypto';
 
 /**
  * Folder layout, safe to keep in Google Drive:
- *   vault.json                       password-protected data key
+ *   vault.json                       data key, protected by the password and the recovery key
  *   changes/<device>/<number>.json   encrypted changes, written once
- * Each computer writes only to its own directory.
+ * Each computer writes changes only to its own directory. vault.json is rewritten
+ * only for a new password or recovery key, and always holds the same data key.
  */
 const VAULT = 'vault.json';
 const CHANGES = 'changes';
@@ -55,6 +56,21 @@ async function writeAtomically(directory: string, name: string, content: string)
   }
 }
 
+async function readVault(folder: string): Promise<Vault> {
+  const text = await readFile(join(folder, VAULT), 'utf8');
+  try {
+    return vaultSchema.parse(JSON.parse(text));
+  } catch {
+    throw new DamagedVaultError();
+  }
+}
+
+const toText = (vault: Vault) => JSON.stringify(vault, null, 2);
+
+export async function hasRecoveryKey(folder: string): Promise<boolean> {
+  return (await readVault(folder)).recovery !== undefined;
+}
+
 export async function hasVault(folder: string): Promise<boolean> {
   try {
     await readFile(join(folder, VAULT));
@@ -78,23 +94,35 @@ export class Repository {
     private readonly key: Buffer,
   ) {}
 
-  static async create(folder: string, device: string, password: string): Promise<Repository> {
-    const { vault, key } = await createVault(password);
-    await writeSynced(join(folder, VAULT), JSON.stringify(vault, null, 2));
-    return new Repository(folder, device, key);
+  static async create(folder: string, device: string, password: string): Promise<{ repository: Repository; recoveryKey: string }> {
+    const { vault, key, recoveryKey } = await createVault(password);
+    await writeSynced(join(folder, VAULT), toText(vault));
+    return { repository: new Repository(folder, device, key), recoveryKey };
   }
 
   static async unlock(folder: string, device: string, password: string): Promise<Repository> {
-    const text = await readFile(join(folder, VAULT), 'utf8');
-    let vault;
-    try {
-      vault = vaultSchema.parse(JSON.parse(text));
-    } catch {
-      throw new DamagedVaultError();
-    }
-    const repository = new Repository(folder, device, await unlockVault(vault, password));
+    const repository = new Repository(folder, device, await unlockVault(await readVault(folder), password));
     await repository.reload();
     return repository;
+  }
+
+  /** Opens the household with the recovery key and replaces the forgotten password. */
+  static async recover(folder: string, device: string, recoveryKey: string, password: string): Promise<Repository> {
+    const { vault, key } = await recoverVault(await readVault(folder), recoveryKey, password);
+    await writeAtomically(folder, VAULT, toText(vault));
+    const repository = new Repository(folder, device, key);
+    await repository.reload();
+    return repository;
+  }
+
+  /** Asks for the password again, so that an unattended app does not give the key away. */
+  newRecoveryKey(password: string): Promise<string> {
+    return this.enqueue(async () => {
+      const current = await readVault(this.folder);
+      const { vault, recoveryKey } = addRecoveryKey(current, await unlockVault(current, password));
+      await writeAtomically(this.folder, VAULT, toText(vault));
+      return recoveryKey;
+    });
   }
 
   /** Reads files that arrived since the last time and retries the unreadable ones. */
