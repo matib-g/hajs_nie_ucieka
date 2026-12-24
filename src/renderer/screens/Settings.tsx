@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Person } from '../../core/model';
 import { Hero } from '../components/Hero';
 import { Icon } from '../components/icons';
+import { MoveWallet } from '../components/MoveWallet';
 import { Dialog, TextField } from '../components/ui';
 import { FormDialog } from '../forms/FormDialog';
 import { useForm } from '../forms/useForm';
@@ -73,6 +74,7 @@ export function Settings() {
   const { data, info, phase, unreadable, leave } = useStore();
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
   const [creatingKey, setCreatingKey] = useState(false);
+  const [moving, setMoving] = useState(false);
   const demo = phase === 'demo';
   return (
     <div className="screen">
@@ -134,6 +136,11 @@ export function Settings() {
           )}
           <div className="row" style={{ marginTop: 16 }}>
             {!demo && (
+              <button type="button" className="button quiet" onClick={() => setMoving(true)}>
+                Przenieś portfel
+              </button>
+            )}
+            {!demo && (
               <button type="button" className={info.hasRecoveryKey ? 'button quiet' : 'button'} onClick={() => setCreatingKey(true)}>
                 {info.hasRecoveryKey ? 'Nowy klucz odzyskiwania' : 'Utwórz klucz odzyskiwania'}
               </button>
@@ -151,6 +158,7 @@ export function Settings() {
           <p style={{ marginTop: 10 }}>Ceny ETF-ów i akcji na razie wpisujecie ręcznie na ekranie aktywa.</p>
         </section>
       </div>
+      {moving && <MoveWallet onClose={() => setMoving(false)} />}
       {creatingKey && <NewKeyForm replaces={info.hasRecoveryKey} onClose={() => setCreatingKey(false)} />}
       {editing && <PersonForm {...(editing !== 'new' && { person: editing })} onClose={() => setEditing(null)} />}
     </div>

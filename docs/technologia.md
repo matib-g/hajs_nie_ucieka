@@ -22,6 +22,7 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 - Każdy komputer dopisuje zmiany do własnych, zaszyfrowanych plików w folderze Dysku Google. Nikt nie edytuje cudzego pliku.
 - Aplikacja łączy zmiany ze wszystkich plików w jeden stan. Gdy dwie osoby zmienią tę samą pozycję, pyta, którą wersję zachować.
 - Bez Dysku Google ten sam format działa w zwykłym folderze na komputerze.
+- Komputer, który przeniósł portfel do innego folderu, zostawia w swoim katalogu `changes/<komputer>/` zaszyfrowany plik `moved.json`. Zmiany są zbiorem, więc kopie z dwóch folderów łączą się tak samo jak pliki z dwóch komputerów (`docs/specs/przenoszenie-danych.md`).
 - Dane szyfruje losowy klucz (AES-256-GCM), a ten klucz chroni wspólne hasło (scrypt). Hasła nigdzie nie zapisujemy.
 - Drugą kopię klucza danych chroni losowy, 160-bitowy klucz odzyskiwania. Nowe hasło lub nowy klucz zmienia tylko `vault.json`. Wcześniejsza kopia tego pliku, na przykład z historii Dysku Google, nadal otwiera się starym hasłem lub kluczem.
 

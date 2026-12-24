@@ -46,6 +46,7 @@ Pick a folder that Google Drive syncs, and open the same folder on the other com
 
 - Each computer only adds files to its own directory, so two people never overwrite each other's file.
 - The app merges the changes. If two people edit the same item, it asks which version to keep.
+- "Move wallet" (*Przenieś portfel*) in the settings copies everything to another folder, for example from your disk to Google Drive or back, and checks the copy before switching. The old files stay, and other computers that use them learn about the move. Moving back joins the entries from both folders.
 - Files are encrypted with AES-256-GCM. The key is protected by the password through scrypt.
 - A new wallet comes with a recovery key to print. It sets a new password if you forget the old one. Without the password and the key, nobody can read the data.
 
