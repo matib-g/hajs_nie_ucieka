@@ -100,6 +100,31 @@ Przeczytane 24 grudnia 2026 w streszczeniach wyszukiwarki, bo strony ze źródł
 
 Źródła: [ZUS, składki społeczne 2026](https://www.zus.pl/baza-wiedzy/skladki-wskazniki-odsetki/skladki/wysokosc-skladek-na-ubezpieczenia-spoleczne), [ZUS, zdrowotna 2026](https://www.zus.pl/-/informacja-w-sprawie-podstawy-wymiaru-sk%C5%82adki-oraz-kwoty-sk%C5%82adki-na-ubezpieczenie-zdrowotne-w-2026-r.), [mizzox.com, składki 2027](https://mizzox.com/baza-wiedzy/skladki-zus-2027/), [taxkate.pl, zdrowotna 2027](https://taxkate.pl/baza-wiedzy/zus/skladka-zdrowotna/), [pit.pl, limit odliczenia 2027](https://www.pit.pl/aktualnosci/podatek-liniowy-limit-odliczenia-skladki-zdrowotnej-wzrosnie-do-151-tys-zl-ale-nie-wszyscy-skorzystaja), [taxmachine.pl, odliczanie składek](https://taxmachine.pl/podatki/skladki-zus), [biznesprosto.pl, etat i działalność](https://biznesprosto.pl/artykuly/etat-i-dzialalnosc-zbieg-zus-2026), [poradnikprzedsiebiorcy.pl, Mały ZUS Plus](https://poradnikprzedsiebiorcy.pl/-maly-zus-jak-rozliczac-skladki-od-dochodu), [poradnikprzedsiebiorcy.pl, wspólne rozliczenie](https://poradnikprzedsiebiorcy.pl/-wspolne-rozliczenie-malzonkow-opodatkowanych-liniowo-i-ryczaltem), [biznesprosto.pl, stawki ryczałtu](https://biznesprosto.pl/artykuly/ryczalt-stawki-2026), [infor.pl, weto](https://ksiegowosc.infor.pl/wiadomosci/7694942,podatki-2027-prezydent-nawrocki-wetuje-nie-bedzie-nowej-skali-podatkowej-pit-wyzszej-stawki-cit-i-nizszego-limitu-ryczaltu.html), [PAP, głosowanie nad wetem](https://biznes.pap.pl/wiadomosci/gospodarka/sejm-nie-bedzie-glosowac-w-biezacym-tygodniu-nad-odrzuceniem-weta-prezydenta).
 
+## Ulgi w podatku
+
+Przeczytane 24 grudnia 2026 w streszczeniach wyszukiwarki, bo strony ze źródłami były niedostępne ze środowiska Claude. Treści ustaw nie sprawdzono.
+
+| Zasada | 2026 | 2027 |
+| --- | --- | --- |
+| Ulga na dziecko, miesięcznie | 92,67 zł na pierwsze i drugie, 166,67 zł na trzecie, 225 zł na następne | Nie znaleziono zmian |
+| Dochód rodziców przy jednym dziecku | 112 000 zł małżeństwo lub samotny rodzic, 56 000 zł pozostali | Nie znaleziono zmian |
+| Zerowy PIT, wspólny limit przychodu | 85 528 zł na osobę | Nie znaleziono zmian. Był projekt 120 000 zł, bez potwierdzenia, że uchwalony |
+| Termomodernizacja | 53 000 zł na osobę | Nie znaleziono zmian |
+| Darowizny | 6% dochodu, a na ryczałcie przychodu | Nie znaleziono zmian |
+| Litr oddanej krwi, w limicie darowizn | 130 zł | 260 zł |
+| Internet | 760 zł, dwa kolejne lata | Tylko dla tych, którzy zaczęli w 2026 roku |
+
+- **Zmiany na 2027 rok** wprowadza ustawa z 22 października 2026, Dz.U. 2026 poz. 1541.
+- **Ulga na dzieci** przysługuje tylko przy dochodach na skali. Limit nie dotyczy dwojga i więcej dzieci ani dziecka z niepełnosprawnością. Do limitu wchodzi dochód ze skali, podatku liniowego i kapitałów, a ryczałt nie.
+- **Zwrot niewykorzystanej ulgi** jest ograniczony sumą składek społecznych i zdrowotnych, u małżonków łącznie, razem ze składkami od przychodów z zerowym PIT-em. Składek odliczonych przy podatku liniowym lub ryczałcie się nie liczy.
+- **Zerowy PIT dla młodych** obejmuje umowę o pracę i zlecenie do 26. urodzin. Pozostałe trzy obejmują też działalność na skali, podatku liniowym i ryczałcie.
+- **Koszty i składki przy zerowym PIT:** koszty pracownicze nie mogą być wyższe niż opodatkowana część pensji, a składek od zwolnionej pensji się nie odlicza. Przedsiębiorca z ulgą 4+ zalicza całość kosztów. Składki przedsiębiorcy są sporne: prezentacja KAS z 2022 roku wyklucza ich odliczenie, a interpretacja KIS z 17 października 2025 (0113-KDIPT2-1.4011.645.2025.1.DJD) pozwala odliczyć wszystkie. Aplikacja przyjmuje nowsze stanowisko.
+- **Rodzina 4+:** wystarczy mieć czworo dzieci w dowolnym momencie roku.
+- **Podatek liniowy:** z odliczeń w aplikacji działa tylko termomodernizacja. Źródła są tu częściowo sprzeczne, a większość wyklucza internet, rehabilitację i zwykłe darowizny.
+- **Założenie bez źródła:** przychodu z zerowym PIT-em nie wliczamy do limitu 112 000 zł.
+
+Źródła: [pit.pl, ulga na dzieci](https://www.pit.pl/ulga-prorodzinna/), [e-pity.pl, ulga na dzieci](https://www.e-pity.pl/ulgi-odliczenia/ulga-prorodzinna/), [poradnikprzedsiebiorcy.pl, dziecko z niepełnosprawnością](https://poradnikprzedsiebiorcy.pl/-ulga-prorodzinna-bez-limitu-dochodow-w-przypadku-niepelnosprawnych-dzieci), [podatkiprogramisty.pl, ryczałt a limit](https://podatkiprogramisty.pl/dodatkowa-korzysc-z-ryczaltu-czyli-ciekawostka-o-uldze-na-jedno-dziecko/), [infor.pl, zwrot ulgi](https://ksiegowosc.infor.pl/5605355,Ulga-na-dziecko-zwrot-niewykorzystanej-kwoty-ulgi.html), [podatki.gov.pl, ulga dla młodych](https://podatki.gov.pl/ulgi-i-odliczenia/ulga-dla-mlodych-pit), [ifirma.pl, objaśnienia dla młodych](https://www.ifirma.pl/blog/ulga-dla-mlodych-objasnienia-podatkowe-cz-2/), [poradnikprzedsiebiorcy.pl, 4+ i działalność](https://poradnikprzedsiebiorcy.pl/-ulga-dla-rodzin-4-a-dzialalnosc-gospodarcza), [rp.pl, koszty przy 4+](https://pro.rp.pl/podatki/art36732971-fiskus-pozytywnie-o-uldze-rodzinnej), [pitax.pl, PIT-28 i interpretacja o składkach](https://pomoc.pitax.pl/instrukcja-pit-28/), [gazetaprawna.pl, czwarte dziecko](https://www.gazetaprawna.pl/podatki/artykuly/10765653,ulga-dla-rodzin-4-sprawdz-czy-warunek-posiadania-minimum-czworki-dz.html), [infor.pl, ulga na powrót](https://ksiegowosc.infor.pl/podatki/pit/pit/zwolnienia/5402596,Ulga-na-powrot-kto-i-jak-moze-skorzystac-ze-zwolnienia-z-PIT.html), [infor.pl, seniorzy](https://www.infor.pl/prawo/nowosci-prawne/7265383,ulga-dla-pracujacych-seniorow-2026-jak-uzyskac-zwolnienie-z-pit.html), [pitax.pl, termomodernizacja](https://www.pitax.pl/wiedza/mniejsze-podatki/ulga-termomodernizacyjna/), [taxmachine.pl, ulgi przedsiębiorcy](https://taxmachine.pl/podatki/podatek-dochodowy/ulgi-przedsiebiorcy), [podatki.gov.pl, krew](https://podatki.gov.pl/ulgi-i-odliczenia/darowizny-na-krwiodawstwo-pit), [podatki.pro, zmiany od 2027](https://podatki.pro/aktualnosci/2026-12-ulgi-i-zwolnienia-od-2027), [podatekly.pl, koniec ulgi na internet](https://podatekly.pl/poradniki/ulga-na-internet-likwidacja-2027/).
+
 ## Najem prywatny
 
 - Ryczałt od przychodu, bez odliczania kosztów: 8,5% do 100 000 zł rocznie i 12,5% od nadwyżki.

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contributionLimit, okiTax } from '../src/core/retirement';
 import { calculateTax } from '../src/core/tax';
+import { NO_RELIEFS } from '../src/core/reliefs';
 import { taxRules } from '../src/core/taxRules';
 import { income, pln } from './helpers';
 
@@ -20,7 +21,7 @@ const contributions = [
 ];
 const rules = taxRules(2026)!;
 const run = (joint: boolean, deductIkze: boolean) =>
-  calculateTax({ people, incomes, contributions, rules, joint, deductIkze });
+  calculateTax({ people, incomes, contributions, reliefs: NO_RELIEFS, rules, joint, deductIkze });
 
 describe('tax for 2026, examples from docs/specs/pierwsza-wersja.md', () => {
   it.each([
@@ -47,7 +48,7 @@ describe('tax for 2026, examples from docs/specs/pierwsza-wersja.md', () => {
 
 describe('edge cases', () => {
   const single = (item: ReturnType<typeof income>) =>
-    calculateTax({ people: [people[0]!], incomes: [item], contributions: [], rules, joint: true, deductIkze: true });
+    calculateTax({ people: [people[0]!], incomes: [item], contributions: [], reliefs: NO_RELIEFS, rules, joint: true, deductIkze: true });
 
   it('never returns a negative tax', () => {
     expect(single(income({ monthly: 0 })).total).toBe(0);

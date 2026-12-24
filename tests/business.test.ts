@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { contributionBase, socialContributions } from '../src/core/business';
 import { incomeSchema, type Business, type Contribution, type Income } from '../src/core/model';
+import { NO_RELIEFS } from '../src/core/reliefs';
 import { contributionLimit } from '../src/core/retirement';
 import { calculateTax, monthlyNet } from '../src/core/tax';
 import { taxRules } from '../src/core/taxRules';
@@ -17,6 +18,7 @@ const run = (incomes: Income[], options: { year?: number; people?: (typeof anna)
     people: options.people ?? [anna],
     incomes,
     contributions: options.contributions ?? [],
+    reliefs: NO_RELIEFS,
     rules: taxRules(options.year ?? 2026)!,
     joint: options.joint ?? true,
     deductIkze: true,
@@ -59,7 +61,7 @@ describe('examples from docs/specs/dzialalnosc-gospodarcza.md', () => {
     expect(result.people[0]).toMatchObject({ businessContributions: 0, businessHealth: pln(5_072.9), taxBase: pln(189_967) });
     expect(result.total).toBe(pln(33_189));
     expect(result.net).toBe(pln(141_658.3));
-    expect(monthlyNet([anna], incomes, rules, '2026-05')).toBe(pln(11_804.86));
+    expect(monthlyNet([anna], incomes, NO_RELIEFS, rules, '2026-05')).toBe(pln(11_804.86));
   });
 
   it('counts only the months in which the business was active', () => {
@@ -112,7 +114,7 @@ describe('edge cases', () => {
     const result = run([business(1_000, 3_000)]);
     expect(result.total).toBe(0);
     expect(result.net).toBe(-pln(24_000 + 23_121.12 + 5_072.9));
-    expect(monthlyNet([anna], [business(0, 100)], rules, '2026-05')).toBeLessThan(-pln(100 + 1_926));
+    expect(monthlyNet([anna], [business(0, 100)], NO_RELIEFS, rules, '2026-05')).toBeLessThan(-pln(100 + 1_926));
   });
 
   it('does not lower the tax on a salary with a business loss', () => {

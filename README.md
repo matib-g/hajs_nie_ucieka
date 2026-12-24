@@ -18,6 +18,7 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 - **Simulation:** what an amount turns into after 1 to 30 years if it overpays a loan, buys a fund on IKE, IKZE or OKI, bonds or gold, or stays in savings. It counts taxes and costs, shows every assumption, and tells how fast a fund has to grow to beat the overpayment.
 - **Goals:** an amount and a date, for example for a holiday. The app says how much to put aside every month and whether the recent pace is enough. A goal counts its own deposits or follows the value of chosen assets.
 - **Income and tax:** employment, a one-person business, private rental and other income, with the yearly tax, joint filing and IKZE deductions. A business can use the tax scale, the linear tax or the lump sum, and the app counts its social and health contributions.
+- **Tax reliefs:** the child credit with its payout, the zero tax for the young, large families, people who moved back and working seniors, and deductions for home insulation, donations, rehabilitation and internet. The app says how much they save, and why one does not count.
 - **IKE, IKZE, OKI:** yearly limits, deposits and an estimate of the OKI tax.
 - **Demo:** a made-up family to click through. It saves nothing.
 
@@ -26,6 +27,8 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 ![Import of a made-up bank statement with suggested categories](docs/images/import.png)
 
 ![Yearly tax with a business next to two salaries and rental income](docs/images/income.png)
+
+![Tax reliefs for two children, home insulation and donations](docs/images/reliefs.png)
 
 ![Simulation that compares overpaying two loans, a fund on IKE and gold](docs/images/simulation.png)
 

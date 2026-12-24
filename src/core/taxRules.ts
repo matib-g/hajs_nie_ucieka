@@ -27,6 +27,25 @@ export interface TaxRules {
   ikzePayoutRate: number;
   oki: { exemption: number; savingsExemption: number; rate: number } | null;
   business: BusinessRules;
+  reliefs: ReliefRules;
+}
+
+export interface ReliefRules {
+  /** Monthly credit for the first, second, third and every further child. */
+  child: [number, number, number, number];
+  /** Yearly income of the parents above which one healthy child gives no credit. */
+  oneChildIncomeLimit: number;
+  /** Yearly revenue free of tax, shared by all reasons for the zero tax. */
+  zeroTaxLimit: number;
+  /** The most that can be deducted by one person. */
+  renovationLimit: number;
+  internetLimit: number;
+  /** Whether a person can deduct internet costs for the first time. */
+  internetOpen: boolean;
+  /** Donations up to this percent of yearly income. */
+  donationPercent: number;
+  /** What one donated litre of blood is worth. */
+  bloodPerLitre: number;
 }
 
 export interface BusinessRules {
@@ -101,6 +120,16 @@ const rules2026: TaxRules = {
     lumpHealthDeduction: 50,
     ikzeLimit: 16_956 * PLN,
   },
+  reliefs: {
+    child: [9_267, 9_267, 16_667, 22_500],
+    oneChildIncomeLimit: 112_000 * PLN,
+    zeroTaxLimit: 85_528 * PLN,
+    renovationLimit: 53_000 * PLN,
+    internetLimit: 760 * PLN,
+    internetOpen: true,
+    donationPercent: 6,
+    bloodPerLitre: 130 * PLN,
+  },
 };
 
 const RULES: TaxRules[] = [
@@ -121,6 +150,7 @@ const RULES: TaxRules[] = [
       linearHealthLimit: 15_100 * PLN,
       ikzeLimit: 1_805_940,
     },
+    reliefs: { ...rules2026.reliefs, internetOpen: false, bloodPerLitre: 260 * PLN },
   },
 ];
 

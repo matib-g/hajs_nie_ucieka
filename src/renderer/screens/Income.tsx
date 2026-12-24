@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react';
 import { yearOf } from '../../core/dates';
 import type { Household, Income as IncomeEntity, TaxSettings } from '../../core/model';
+import { NO_RELIEFS, type Reliefs } from '../../core/reliefs';
 import { calculateTax, type PersonTax } from '../../core/tax';
 import { TAX_YEARS, taxRules } from '../../core/taxRules';
 import type { Navigate } from '../App';
 import { SOCIAL_NAMES, taxFormName } from '../business';
 import { Hero } from '../components/Hero';
 import { Icon, INCOME_ICONS } from '../components/icons';
+import { ReliefsCard } from '../components/ReliefsCard';
 import { Switch } from '../components/ui';
 import { IncomeForm } from '../forms/IncomeForm';
 import { INCOME_NAMES, monthYear, percent, zl, zlGr } from '../format';
@@ -27,16 +29,17 @@ export function Income({ navigate }: { navigate: Navigate }) {
   const [editing, setEditing] = useState<IncomeEntity | 'new' | null>(null);
   const settings = taxSettings(data);
   const rules = taxRules(year)!;
-  const run = (joint: boolean, deductIkze: boolean) =>
-    calculateTax({ people: data.person, incomes: data.income, contributions: data.contribution, rules, joint, deductIkze });
+  const run = (joint: boolean, deductIkze: boolean, reliefs: Reliefs = data) =>
+    calculateTax({ people: data.person, incomes: data.income, contributions: data.contribution, reliefs, rules, joint, deductIkze });
   const tax = useMemo(() => run(settings.joint, settings.deductIkze), [data, rules, settings.joint, settings.deductIkze]);
   const couple = tax.jointScaleTax !== null;
-  const jointGain = couple ? tax.separateScaleTax - tax.jointScaleTax! : 0;
-  const ikzeGain = run(settings.joint, false).total - run(settings.joint, true).total;
+  const jointGain = couple ? run(true, settings.deductIkze).net - run(false, settings.deductIkze).net : 0;
+  const ikzeGain = run(settings.joint, true).net - run(settings.joint, false).net;
+  const reliefGain = tax.net - run(settings.joint, settings.deductIkze, NO_RELIEFS).net;
 
   const sum = (pick: (person: PersonTax) => number) => tax.people.reduce((total, person) => total + pick(person), 0);
   const earns = sum((person) => person.work + person.rental + person.businessRevenue + person.businessCosts) > 0;
-  const per100 = (value: number) => (tax.gross > 0 ? (value / tax.gross) * 100 : 0);
+  const per100 = (value: number) => (tax.gross > 0 ? (value / (tax.gross + tax.child.refund)) * 100 : 0);
   const parts = [
     { label: 'na rękę', value: tax.net, background: '#ffd25e', color: '#3a2500' },
     { label: 'podatek', value: tax.total, background: '#ffffff', color: '#14304d' },
@@ -53,9 +56,12 @@ export function Income({ navigate }: { navigate: Navigate }) {
   });
   /** Rows that make sense only for a business: left out when all of them are zero. */
   const some = (...items: ReturnType<typeof row>[]) => (items.every((item) => item.empty) ? [] : items);
+  /** An amount that belongs to the parents together. */
+  const shared = (label: string, value: number) => ({ label, strong: false, cells: tax.people.map(() => '–'), total: zl(value) });
   const joint = couple && settings.joint;
   const rows = [
     row('Praca i inne dochody, brutto', (person) => person.work),
+    ...some(row('Zwolnione z podatku, zerowy PIT', (person) => person.exempt)),
     row('Składki ZUS od pensji', (person) => person.socialContributions),
     row('Koszty uzyskania przychodu', (person) => person.costs),
     ...some(
@@ -65,6 +71,7 @@ export function Income({ navigate }: { navigate: Navigate }) {
     ),
     ...some(row('Odliczona składka zdrowotna', (person) => person.healthDeduction)),
     row('Odliczenie IKZE', (person) => person.ikzeDeduction),
+    ...some(row('Inne ulgi odliczone od dochodu', (person) => person.reliefDeduction)),
     row('Podstawa według skali', (person) => person.taxBase),
     {
       label: joint ? 'Podatek według skali, razem' : 'Podatek według skali',
@@ -72,6 +79,8 @@ export function Income({ navigate }: { navigate: Navigate }) {
       cells: tax.people.map((person) => (joint ? '–' : zl(person.scaleTax))),
       total: zl(tax.scaleTax),
     },
+    ...(tax.child.credit > 0 ? [shared('Ulga na dzieci', -tax.child.used)] : []),
+    ...(tax.child.refund > 0 ? [shared('Zwrot niewykorzystanej ulgi na dzieci', tax.child.refund)] : []),
     ...some(row('Podstawa podatku liniowego', (person) => person.linearBase), row('Podatek liniowy', (person) => person.linearTax, true)),
     ...some(row('Podstawa ryczałtu z działalności', (person) => person.lumpBase), row('Ryczałt z działalności', (person) => person.lumpTax, true)),
     row('Przychód z najmu', (person) => person.rental),
@@ -161,6 +170,8 @@ export function Income({ navigate }: { navigate: Navigate }) {
           ))}
       </section>
 
+      {data.person.length > 0 && <ReliefsCard tax={tax} rules={rules} gain={reliefGain} />}
+
       {earns && (
         <section className="card">
           <h2 className="serif" style={{ marginBottom: 14 }}>
@@ -217,7 +228,7 @@ export function Income({ navigate }: { navigate: Navigate }) {
         )}
         Skala {year}: {rules.lowerRate}% do {zl(rules.threshold)} i {rules.upperRate}% powyżej, kwota zmniejszająca podatek {zl(rules.taxReduction)} na osobę. Najem prywatny:{' '}
         {String(rules.rentalLowerRate).replace('.', ',')}% do {zl(rules.rentalThreshold)} i {String(rules.rentalUpperRate).replace('.', ',')}% powyżej. Zaliczki od pensji pobiera pracodawca. Od innych dochodów nie liczymy składek.
-        Bez ulg na dzieci i dla młodych. To szacunek, a nie porada podatkowa.
+        Ulgi liczymy z tego, co wpiszecie, i nie sprawdzamy, czy spełniacie wszystkie warunki. To szacunek, a nie porada podatkowa.
       </p>
       {editing && <IncomeForm {...(editing !== 'new' && { income: editing })} onClose={() => setEditing(null)} />}
     </div>

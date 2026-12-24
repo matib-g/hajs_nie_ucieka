@@ -42,7 +42,7 @@ export function socialContributions(base: number, sickness: boolean, rules: Busi
   };
 }
 
-type Form = Business['business']['tax']['form'];
+export type Form = Business['business']['tax']['form'];
 
 /** One person's businesses taxed in the same way, summed over a year. */
 class YearOfForm {
@@ -55,9 +55,14 @@ class YearOfForm {
   /** Revenue by lump sum rate. */
   readonly byRate = new Map<number, number>();
 
-  /** Income after costs and social contributions, never a loss. */
+  /** Income after costs and social contributions, never a loss. Health contributions depend on it. */
   get income(): number {
-    return Math.max(0, this.revenue - this.costs - this.labourFund - this.social);
+    return this.incomeWithout(0);
+  }
+
+  /** The same income when a part of the revenue is free of tax. Costs and contributions still count in full. */
+  incomeWithout(exempt: number): number {
+    return Math.max(0, this.revenue - exempt - this.costs - this.labourFund - this.social);
   }
 }
 
@@ -67,12 +72,18 @@ export interface BusinessYear {
   /** Social contributions together with the labour fund. */
   contributions: number;
   health: number;
+  /** The part of health contributions due from income taxed on the scale. */
+  scaleHealth: number;
   /** The part of health contributions that lowers the linear or lump sum tax. */
   healthDeduction: number;
   /** Income taxed on the scale together with a salary, and the contributions that lower it. */
   scaleIncome: number;
   scaleDeduction: number;
   linearIncome: number;
+  /** Linear income before health contributions. */
+  linearBeforeHealth: number;
+  /** Revenue in the lump sum form, before anything is taken off. */
+  lumpGross: number;
   /** Revenue taxed with the lump sum, after deductions. */
   lumpRevenue: number;
   /** Lump sum tax after deducting some more from that revenue. */
@@ -81,7 +92,10 @@ export interface BusinessYear {
   excludesJoint: boolean;
 }
 
-export function businessYear(incomes: Income[], rules: TaxRules): BusinessYear {
+const NOTHING_EXEMPT: Record<Form, number> = { scale: 0, linear: 0, lump: 0 };
+
+/** `exempt` is revenue free of tax in each form. It never changes the contributions. */
+export function businessYear(incomes: Income[], rules: TaxRules, exempt = NOTHING_EXEMPT): BusinessYear {
   const businesses = incomes.filter((income) => income.kind === 'business');
   const law = rules.business;
   const forms: Record<Form, YearOfForm> = { scale: new YearOfForm(), linear: new YearOfForm(), lump: new YearOfForm() };
@@ -111,9 +125,11 @@ export function businessYear(incomes: Income[], rules: TaxRules): BusinessYear {
   const linearHealth = Math.max(percentOf(linear.income, law.linearHealthRate), linear.minimumHealth);
   const lumpAfterSocial = Math.max(0, lump.revenue - lump.social);
   const lumpHealth = lump.activeMonths * law.lumpHealth.find((step) => lumpAfterSocial <= step.upTo)!.amount;
-  const linearDeduction = Math.min(linearHealth, law.linearHealthLimit, linear.income);
-  const lumpDeduction = Math.min(percentOf(lumpHealth, law.lumpHealthDeduction), lumpAfterSocial);
-  const lumpRevenue = lumpAfterSocial - lumpDeduction;
+  const linearBeforeHealth = linear.incomeWithout(exempt.linear);
+  const linearDeduction = Math.min(linearHealth, law.linearHealthLimit, linearBeforeHealth);
+  const lumpTaxed = Math.max(0, lumpAfterSocial - exempt.lump);
+  const lumpDeduction = Math.min(percentOf(lumpHealth, law.lumpHealthDeduction), lumpTaxed);
+  const lumpRevenue = lumpTaxed - lumpDeduction;
   const sum = (pick: (form: YearOfForm) => number) => pick(scale) + pick(linear) + pick(lump);
 
   return {
@@ -122,9 +138,12 @@ export function businessYear(incomes: Income[], rules: TaxRules): BusinessYear {
     contributions: sum((form) => form.social + form.labourFund),
     health: scaleHealth + linearHealth + lumpHealth,
     healthDeduction: linearDeduction + lumpDeduction,
-    scaleIncome: Math.max(0, scale.revenue - scale.costs - scale.labourFund),
+    scaleHealth,
+    scaleIncome: Math.max(0, scale.revenue - exempt.scale - scale.costs - scale.labourFund),
     scaleDeduction: scale.social,
-    linearIncome: linear.income - linearDeduction,
+    linearIncome: linearBeforeHealth - linearDeduction,
+    linearBeforeHealth,
+    lumpGross: lump.revenue,
     lumpRevenue,
     lumpTax(deduction) {
       const left = lump.revenue > 0 ? Math.max(0, lumpRevenue - deduction) / lump.revenue : 0;
