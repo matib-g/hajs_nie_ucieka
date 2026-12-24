@@ -14,11 +14,14 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 - **Debts:** mortgages, cash loans and leases with a full schedule. Sliders show how much interest an overpayment saves and when the loan ends.
 - **Expenses:** past months, planned one-off and recurring expenses, and a comparison with recent months. Loan instalments appear on their own.
 - **Monthly forecast:** what will be left or missing in a month, from take-home pay, planned expenses and typical everyday spending, with ways to use a surplus or cover a gap.
+- **Simulation:** what an amount turns into after 1 to 30 years if it overpays a loan, buys a fund on IKE, IKZE or OKI, bonds or gold, or stays in savings. It counts taxes and costs, shows every assumption, and tells how fast a fund has to grow to beat the overpayment.
 - **Income and tax:** employment, private rental and other income, with the yearly tax, joint filing and IKZE deductions.
 - **IKE, IKZE, OKI:** yearly limits, deposits and an estimate of the OKI tax.
 - **Demo:** a made-up family to click through. It saves nothing.
 
 ![Monthly forecast with a predicted shortfall and ways to cover it](docs/images/forecast.png)
+
+![Simulation that compares overpaying two loans, a fund on IKE and gold](docs/images/simulation.png)
 
 ![Overpayment calculator with sliders and two balance curves](docs/images/debts.png)
 
@@ -49,7 +52,8 @@ The only network requests go to the public API of the National Bank of Poland, f
 
 - Fund and share prices are typed in by hand.
 - Interest is calculated monthly, so a schedule can differ slightly from the bank's.
-- Business income, tax reliefs for children and young people, simulations and financial goals are not there yet.
+- Business income, tax reliefs for children and young people and financial goals are not there yet.
+- The simulation uses today's tax rules and constant yearly growth. It is not investment advice.
 - Tax results are estimates, not tax advice. Rates and their sources are in [docs/zasady-podatkowe.md](docs/zasady-podatkowe.md).
 
 ## Code

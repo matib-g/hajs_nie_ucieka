@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { followPointer } from './components/Grosik';
 import { Icon, type IconName } from './components/icons';
 import { Notices } from './components/Notices';
@@ -9,15 +9,19 @@ import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
 import { Income } from './screens/Income';
 import { Settings } from './screens/Settings';
+import { newScenario, Simulation, type Scenario } from './screens/Simulation';
 import { TaxAccounts } from './screens/TaxAccounts';
 import { Wealth } from './screens/Wealth';
 import { Welcome } from './screens/Welcome';
+import { amountText } from './format';
 import { useStore } from './store';
 
 export type Route =
   | { name: Section; id?: string }
-  | { name: 'asset' | 'debt'; id: string };
-type Section = 'wealth' | 'debts' | 'expenses' | 'income' | 'accounts' | 'settings';
+  | { name: 'asset' | 'debt'; id: string }
+  /** Opens the simulation with this amount. */
+  | { name: 'simulation'; amount: number };
+type Section = 'wealth' | 'debts' | 'expenses' | 'simulation' | 'income' | 'accounts' | 'settings';
 
 export type Navigate = (route: Route) => void;
 
@@ -25,6 +29,7 @@ const SECTIONS: { name: Section; label: string; icon: IconName; note: string }[]
   { name: 'wealth', label: 'Majątek', icon: 'chart', note: 'note-green' },
   { name: 'debts', label: 'Zobowiązania', icon: 'percent', note: 'note-violet' },
   { name: 'expenses', label: 'Wydatki', icon: 'receipt', note: 'note-red' },
+  { name: 'simulation', label: 'Symulacja', icon: 'race', note: 'note-indigo' },
   { name: 'income', label: 'Dochody i podatek', icon: 'briefcase', note: 'note-blue' },
   { name: 'accounts', label: 'IKE, IKZE, OKI', icon: 'shield', note: 'note-amber' },
   { name: 'settings', label: 'Ustawienia', icon: 'sliders', note: 'note-green' },
@@ -50,7 +55,7 @@ function useTheme(): [boolean, () => void] {
   return [dark, flip];
 }
 
-function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
+function Screen({ route, navigate, simulation }: { route: Route; navigate: Navigate; simulation: ReactNode }) {
   const { data } = useStore();
   switch (route.name) {
     case 'asset': {
@@ -69,6 +74,8 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
       return <Debts navigate={navigate} selected={route.id} />;
     case 'expenses':
       return <Expenses navigate={navigate} />;
+    case 'simulation':
+      return simulation;
     case 'income':
       return <Income navigate={navigate} />;
     case 'accounts':
@@ -83,6 +90,7 @@ function Screen({ route, navigate }: { route: Route; navigate: Navigate }) {
 export function App() {
   const { phase } = useStore();
   const [route, setRoute] = useState<Route>({ name: 'wealth' });
+  const [scenario, setScenario] = useState<Scenario>(newScenario);
   const [dark, flip] = useTheme();
   const section = sectionOf(route);
   const inside = phase === 'open' || phase === 'demo';
@@ -93,8 +101,15 @@ export function App() {
     void scrollTo(0, 0);
   }, [route]);
   useEffect(() => {
-    if (!inside) setRoute({ name: 'wealth' });
+    if (inside) return;
+    setRoute({ name: 'wealth' });
+    setScenario(newScenario());
   }, [inside]);
+
+  const navigate: Navigate = (next) => {
+    if ('amount' in next) setScenario((current) => ({ ...current, amount: amountText(next.amount) }));
+    setRoute(next);
+  };
 
   if (phase === 'loading') return <div className={theme} />;
   const footer = (
@@ -136,7 +151,7 @@ export function App() {
           <>
             <RecoveryKey />
             <Notices onSettings={() => setRoute({ name: 'settings' })} />
-            <Screen key={JSON.stringify(route)} route={route} navigate={setRoute} />
+            <Screen key={JSON.stringify(route)} route={route} navigate={navigate} simulation={<Simulation scenario={scenario} onChange={setScenario} />} />
           </>
         ) : (
           <Welcome />

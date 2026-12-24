@@ -28,6 +28,9 @@ export const percent = (value: number) => `${value.toFixed(1).replace('.', ',')}
 /** Text for an amount field, so that it can be edited and parsed back. */
 export const toInput = (grosze: number) => (grosze % 100 === 0 ? String(grosze / 100) : (grosze / 100).toFixed(2).replace('.', ','));
 
+/** An amount for a large field, with thousands separated: 50 000 or 123,45. */
+export const amountText = (grosze: number) => (grosze % 100 === 0 ? zl(grosze) : zlGr(grosze)).replace(/\u00a0zł$/, '');
+
 export const monthName = (month: IsoMonth) => MONTHS[monthIndex(month)]!;
 export const monthYear = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`;
 export const dayMonth = (date: IsoDate) => `${dayOf(date)} ${MONTHS_GENITIVE[monthIndex(date)]}`;

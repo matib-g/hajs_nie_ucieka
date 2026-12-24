@@ -44,8 +44,8 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
-| Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu, symulacje „mam X PLN”, cele finansowe |
-| Po pierwszej wersji | Prognoza nadwyżki lub niedoboru w miesiącu, opisana w `docs/specs/prognoza-budzetu.md` |
+| Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu |
+| Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe, import z banku. Mati potwierdził ją 24 grudnia |
 | Technologia | Electron i TypeScript |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
@@ -64,6 +64,7 @@ To interpretacje, nie słowa Matiego.
 - „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu.
 - „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie zostają na kolejną wersję.
 - „Prognozowana kwota nadwyżki”: dochód na rękę minus wydatki zapłacone, zaplanowane i typowe codzienne wydatki z wcześniejszych miesięcy. Aplikacja podpowiada możliwości, a decyzję podejmuje rodzina.
+- „Mam X PLN, co się stanie”: ile zostanie po wybranym czasie z każdej możliwości osobno, po podatkach i kosztach. Kwoty nie dzielimy między możliwości.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
 
 ## 4. Propozycje Claude
@@ -72,12 +73,11 @@ To interpretacje, nie słowa Matiego.
 
 | Propozycja | Po co |
 | --- | --- |
-| Import wyciągów bankowych z CSV | Ręczne wpisywanie wydatków szybko zniechęca |
 | Raty z zobowiązań same trafiają do wydatków | Nie trzeba wpisywać ich dwa razy |
 | Reguły kategoryzacji wydatków | Mniej pracy co miesiąc i lepsze prognozy |
-| Wartości nominalne i realne, po inflacji | Wieloletnie symulacje bez inflacji wprowadzają w błąd |
-| Scenariusze ostrożny, bazowy i optymistyczny | Jedna liczba udaje pewność, której nie ma |
-| Widoczne założenia każdej symulacji | Użytkownik może je sprawdzić i zmienić |
+| Wartości nominalne i realne, po inflacji | Wieloletnie symulacje bez inflacji wprowadzają w błąd. Są już w symulacji, do oceny |
+| Próg opłacalności zamiast scenariuszy | Mówi, jak szybko ETF musi rosnąć, żeby dogonić nadpłatę, i nie udaje pewności. Jest już w symulacji, do oceny |
+| Widoczne założenia każdej symulacji | Użytkownik może je sprawdzić i zmienić. Są już w symulacji, do oceny |
 | Poduszka finansowa w miesiącach wydatków | Prosty wskaźnik bezpieczeństwa |
 | Pozostały limit IKE, IKZE i zwolnienia OKI w danym roku | Podpowiada, co można jeszcze wykorzystać |
 | Eksport danych i kopia zapasowa | Użytkownik nie jest uwiązany do aplikacji |

@@ -38,6 +38,12 @@ export function scaleTax(base: number, rules: TaxRules): number {
   return Math.max(0, lower + upper - rules.taxReduction);
 }
 
+/** Scale tax of the whole household: everyone alone, or a couple filing jointly. */
+export function householdScaleTax(bases: number[], rules: TaxRules, joint: boolean): number {
+  if (joint && bases.length === 2) return roundToPln(2 * scaleTax(roundToPln((bases[0]! + bases[1]!) / 2), rules));
+  return bases.reduce((total, base) => total + roundToPln(scaleTax(base, rules)), 0);
+}
+
 /** An income counts for a whole month when it is active on any day of that month. */
 export function activeIn(income: Income, month: IsoMonth): boolean {
   return income.from <= dayInMonth(month, 31) && (income.to === null || income.to >= `${month}-01`);
@@ -121,10 +127,8 @@ export function calculateTax(input: {
   const sum = (pick: (person: PersonTax) => number) => people.reduce((total, person) => total + pick(person), 0);
 
   const separateScaleTax = sum((person) => person.scaleTax);
-  const jointScaleTax =
-    people.length === 2
-      ? roundToPln(2 * scaleTax(roundToPln(sum((person) => person.taxBase) / 2), rules))
-      : null;
+  const bases = people.map((person) => person.taxBase);
+  const jointScaleTax = people.length === 2 ? householdScaleTax(bases, rules, true) : null;
   const chosen = joint && jointScaleTax !== null ? jointScaleTax : separateScaleTax;
   const rentalTax = sum((person) => person.rentalTax);
   const total = chosen + rentalTax;

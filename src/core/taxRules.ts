@@ -21,6 +21,10 @@ export interface TaxRules {
   rentalUpperRate: number;
   ikeLimit: number;
   ikzeLimit: number;
+  /** Tax on interest and on profit from funds and shares held outside IKE, IKZE and OKI. */
+  capitalGainsRate: number;
+  /** Tax on the whole IKZE payout after the age of 65. */
+  ikzePayoutRate: number;
   oki: { exemption: number; savingsExemption: number; rate: number } | null;
 }
 
@@ -43,6 +47,8 @@ const rules2026: TaxRules = {
   rentalUpperRate: 12.5,
   ikeLimit: 28_260 * PLN,
   ikzeLimit: 11_304 * PLN,
+  capitalGainsRate: 19,
+  ikzePayoutRate: 10,
   oki: null,
 };
 

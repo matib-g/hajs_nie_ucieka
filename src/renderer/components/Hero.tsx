@@ -22,6 +22,7 @@ const PATTERNS = {
   accounts: rosette(14, 18, 8),
   income: rosette(7, 24, 10),
   expenses: rosette(11, 20, 9),
+  simulation: rosette(6, 30, 8),
 };
 
 export function Hero({ pattern, children }: { pattern: keyof typeof PATTERNS; children: ReactNode }) {
