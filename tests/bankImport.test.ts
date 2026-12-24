@@ -5,7 +5,7 @@ import { detectLayout, parseAmount, parseDate, readOperations, type Reading } fr
 import { decodeText, parseCsv, readTable } from '../src/core/import/table';
 import type { Expense, Household } from '../src/core/model';
 import { emptyHousehold } from '../src/core/model';
-import { expense, lease, pln } from './helpers';
+import { business, expense, lease, pln } from './helpers';
 
 // Every statement here is made up. The layouts follow docs/specs/import-z-banku.md, not real files.
 
@@ -123,6 +123,23 @@ describe('repeated operations', () => {
     expect(planFor(near, [expense({ date: '2026-08-10', every: 1 })])[0]!.status).toBe('similar');
     expect(planFor('2026-12-14;Internet;-103,00', [expense({ date: '2026-08-10', every: 1 })])[0]!.status).toBe('new');
     expect(planFor('2026-12-01;Internet;-100,00', [expense({ date: '2026-08-30', every: 1 })])[0]!.status).toBe('similar');
+  });
+});
+
+describe('contributions and taxes', () => {
+  const { operations } = read(`Data operacji;Odbiorca;Tytuł;Kwota
+2026-12-20;ZUS;Składki za listopad;-1 788,29
+2026-12-19;Urząd Skarbowy w Poznaniu;PIT-36L;-2 500,00
+2026-12-18;Zakład Ubezpieczeń Społecznych;Składka;-400,00
+2026-12-17;Pit Stop Myjnia;Mycie auta;-40,00`);
+  const statuses = (income: Household['income']) => planImport(operations, { ...emptyHousehold(), income }, TODAY).proposals.map((item) => item.status);
+
+  it('leaves them out, because the income is already lower by them', () => {
+    expect(statuses([business(20_000)])).toEqual(['tax', 'tax', 'tax', 'new']);
+  });
+
+  it('keeps them when the app has no income to take them off', () => {
+    expect(statuses([])).toEqual(['new', 'new', 'new', 'new']);
   });
 });
 

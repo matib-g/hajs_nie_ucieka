@@ -28,11 +28,14 @@ const match = (rules: [Category, RegExp][], text: string) => rules.find(([, patt
 const OWN_ACCOUNTS =
   /przelew (srodkow )?wlasn|(rachunek|konto) wlasn|miedzy (wlasnymi|swoimi)|na lokate|(zalozenie|otwarcie) lokaty|splata (karty|zadluzenia karty)|konto oszczednosciowe|autooszczedzanie|smart saver|to pocket|^exchange\b|\brevolut\b/;
 
+/** The app already takes these off the family's income. */
+const TAX_OFFICES = /\bzus\b|zaklad ubezpieczen spolecznych|urzad skarbowy|przelew podatkowy/;
+
 /** Names that differ only in digits, letter case, accents or punctuation are the same shop. */
 export const merchantKey = (name: string) => fold(name).replace(/[\d\p{P}\p{S}]+/gu, ' ').replace(/\s+/g, ' ').trim() || fold(name);
 
 /** `new`: added unless the user objects. The others are left out unless the user wants them. */
-export type Status = 'new' | 'similar' | 'own';
+export type Status = 'new' | 'similar' | 'own' | 'tax';
 
 export interface Proposal extends Operation {
   merchant: string;
@@ -82,7 +85,7 @@ function findRepeats(operations: Operation[], known: Map<IsoMonth, Occurrence[]>
   return repeats;
 }
 
-export function planImport(operations: Operation[], data: Pick<Household, 'expense' | 'liability' | 'paymentMark'>, today: IsoDate): ImportPlan {
+export function planImport(operations: Operation[], data: Pick<Household, 'expense' | 'income' | 'liability' | 'paymentMark'>, today: IsoDate): ImportPlan {
   const saved = new Set(data.expense.map((expense) => expense.id));
   const fresh = operations.filter((operation) => !saved.has(operation.id)).sort((a, b) => b.date.localeCompare(a.date));
   if (fresh.length === 0) return { proposals: [], known: operations.length };
@@ -98,6 +101,11 @@ export function planImport(operations: Operation[], data: Pick<Household, 'expen
   const learned = new Map(
     [...data.expense].sort((a, b) => a.date.localeCompare(b.date)).map((expense) => [merchantKey(expense.name), expense.category]),
   );
+  const statusOf = ({ name, note }: Operation): Status => {
+    if (OWN_ACCOUNTS.test(fold(note))) return 'own';
+    // Without any income in the app nothing was taken off, so the payment is an ordinary expense.
+    return data.income.length > 0 && TAX_OFFICES.test(fold(`${name} ${note}`)) ? 'tax' : 'new';
+  };
   const proposals = fresh.map((operation): Proposal => {
     const merchant = merchantKey(operation.name);
     const text = `${merchant} ${merchantKey(operation.note)}`;
@@ -108,7 +116,7 @@ export function planImport(operations: Operation[], data: Pick<Household, 'expen
       merchant,
       category: category ?? 'other',
       recognised: category !== undefined,
-      status: same ? 'similar' : OWN_ACCOUNTS.test(fold(operation.note)) ? 'own' : 'new',
+      status: same ? 'similar' : statusOf(operation),
       repeats: same,
     };
   });

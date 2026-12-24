@@ -212,7 +212,9 @@ function ProposalList(props: {
         const chosen = props.isChosen(item);
         const reason = item.repeats
           ? `Masz już: ${item.repeats.name}, ${dayMonth(item.repeats.date)}, ${zlGr(item.repeats.amount)}`
-          : item.status === 'own' && 'Wygląda na przelew między Waszymi kontami';
+          : item.status === 'own'
+            ? 'Wygląda na przelew między Waszymi kontami'
+            : item.status === 'tax' && 'Składki i podatki są już odjęte od Waszych dochodów';
         return (
           <div className={chosen ? 'line proposal' : 'line proposal left-out'} key={item.id}>
             <CoinCheck on={chosen} label={`Dodaj: ${item.name}, ${zlGr(item.amount)}`} onToggle={() => props.onToggle(item)} />

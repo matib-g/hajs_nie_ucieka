@@ -120,7 +120,7 @@ export function IncomeForm({ income, onClose }: { income?: Income; onClose(): vo
             <TextField
               label="Koszty miesięcznie"
               type="money"
-              hint={tax === 'lump' ? 'Nie obniżają ryczałtu, tylko kwotę na rękę.' : 'Bez VAT i bez składek ZUS.'}
+              hint={tax === 'lump' ? 'Nie obniżają ryczałtu, tylko kwotę na rękę. Nie powtarzaj ich w wydatkach.' : 'Bez VAT i składek ZUS. Nie powtarzaj ich w wydatkach.'}
               {...form.bind('costs')}
             />
           </div>

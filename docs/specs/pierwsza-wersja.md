@@ -67,7 +67,7 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 - Użytkownik włącza wspólne rozliczenie i odliczenie IKZE. Aplikacja pokazuje, ile każde z nich oszczędza.
 - Wynik to podatek za cały rok. Aplikacja wyjaśnia, że zaliczki od pensji pobiera pracodawca.
 - Dla innego dochodu nie liczymy składek i aplikacja to pisze.
-- Poza wyliczeniem zostają ulga na dzieci i ulga dla młodych. Działalność gospodarczą opisuje `dzialalnosc-gospodarcza.md`.
+- Ulgi opisuje `ulgi-podatkowe.md`, a działalność gospodarczą `dzialalnosc-gospodarcza.md`.
 
 ### Smaczki
 
@@ -187,7 +187,7 @@ Składki ZUS wynoszą razem 36 523,44 zł, a zdrowotne 20 688,84 zł. W warianci
 
 ## Czego nie robimy w tej wersji
 
-Limity budżetu na kategorie (później opisane w `limity-wydatkow.md`), działalność gospodarcza (Mati potrzebuje jej na późniejszym etapie), ulgi w podatku, symulacje „mam X PLN” (później opisane w `symulacja.md`), cele finansowe (później opisane w `cele-finansowe.md`), kryptowaluty, import z banku (później opisany w `import-z-banku.md`), wydanie na Windows, porady inwestycyjne i podatkowe.
+Limity budżetu na kategorie (później opisane w `limity-wydatkow.md`), działalność gospodarcza (później opisana w `dzialalnosc-gospodarcza.md`), ulgi w podatku (później opisane w `ulgi-podatkowe.md`), symulacje „mam X PLN” (później opisane w `symulacja.md`), cele finansowe (później opisane w `cele-finansowe.md`), kryptowaluty, import z banku (później opisany w `import-z-banku.md`), wydanie na Windows, porady inwestycyjne i podatkowe.
 
 ## Kiedy wersja jest gotowa
 

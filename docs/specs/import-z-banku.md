@@ -56,6 +56,7 @@ Każda operacja dostaje stały identyfikator z daty, kwoty i opisu z banku. Dwie
 | Wydatek cykliczny lub rata, kwota różna najwyżej o 2%, do 5 dni różnicy | Tak samo |
 | Operacja wczytana z innego pliku, ta sama data i kwota, inny opis | Tak samo |
 | Przelew między własnymi kontami, lokata, spłata karty, zasilenie Revoluta | Pokazuje odznaczony |
+| Przelew do ZUS albo urzędu skarbowego, gdy w aplikacji jest jakiś dochód | Pokazuje odznaczony, bo składki i podatek są już odjęte od dochodu |
 
 Jeden istniejący wydatek może pasować tylko do jednej operacji. Odznaczone operacje można dodać jednym kliknięciem.
 
@@ -87,6 +88,7 @@ Nowych jest 5, razem 184,37 + 96,00 + 54,90 + 2 × 12,50 = **360,27 zł**. Po za
 
 - Usunięty wydatek pojawi się znowu jako nowy, gdy ten sam okres zostanie wczytany jeszcze raz.
 - Jeśli rodzina wpisywała ręcznie sumę zakupów za cały miesiąc, import policzy je drugi raz. Aplikacja nie umie tego wykryć.
+- Koszty firmy płacone z domowego konta wyglądają jak zwykłe zakupy. Skoro są już wpisane przy działalności, trzeba je odznaczyć.
 - Dwie osoby mogą wczytać ten sam plik na dwóch komputerach. Wydatki się nie podwoją, a przy różnych kategoriach aplikacja zapyta, którą zachować.
 - Plik większy niż 20 MB jest odrzucany.
 
