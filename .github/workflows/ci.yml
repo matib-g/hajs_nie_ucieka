@@ -10,9 +10,8 @@ permissions:
 
 jobs:
   test:
-    # The first release targets macOS, so the tests run on it too.
-    runs-on: macos-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
         with:
@@ -25,7 +24,23 @@ jobs:
       - run: npx install-electron --no
       - run: npm run typecheck
       - run: npm test
-      - run: npm run test:e2e
+      - run: xvfb-run -a npm run test:e2e
+
+  # Separate from the tests above, because GitHub can cancel a macOS job when it has no free machine.
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx install-electron --no
+      - run: npm test
       - run: npm run dist:mac
       - name: Test the packaged app
         run: |
