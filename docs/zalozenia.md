@@ -48,6 +48,8 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe (`docs/specs/cele-finansowe.md`), import z banku (`docs/specs/import-z-banku.md`). Mati potwierdził ją 24 grudnia |
 | Banki w imporcie | „uwzględnij wszystkie popularne duże banki w polsce” |
 | Technologia | Electron i TypeScript |
+| Uruchamianie | Z ikony, bez terminala, tak żeby poradziła sobie osoba nietechniczna. Ikoną jest Grosik z aplikacji |
+| Wydania | Darmowe, na GitHubie, bez konta Apple. Instrukcja dla rodziny: `docs/instalacja.md` |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
 | Informacja o autorze | Na dole aplikacji widać, że stworzył ją Mateusz Nowicki-Gorol |

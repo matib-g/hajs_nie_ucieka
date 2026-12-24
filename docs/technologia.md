@@ -38,4 +38,10 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 
 ## Koszt wydania
 
-Bez podpisu macOS ostrzega przed aplikacją pobraną z internetu. Konto deweloperskie Apple, potrzebne do pełnego podpisu, [kosztuje 99 USD rocznie](https://v2.tauri.app/distribute/sign/macos/). Na początku można go nie kupować i budować aplikację na własnym komputerze.
+Bez podpisu macOS ostrzega przed aplikacją pobraną z internetu. Konto deweloperskie Apple, potrzebne do pełnego podpisu, [kosztuje 99 USD rocznie](https://v2.tauri.app/distribute/sign/macos/).
+
+24 grudnia 2026 Mati wybrał darmowe wydania na GitHubie zamiast konta Apple. Skutki:
+
+- Przy pierwszym otwarciu trzeba raz zezwolić na program w Ustawieniach systemowych. Kroki opisuje `docs/instalacja.md`.
+- Program nie aktualizuje się sam, bo [na macOS wymaga to podpisu](https://www.electronjs.org/docs/latest/tutorial/code-signing). Menu „Pobierz najnowszą wersję…” otwiera stronę wydania w przeglądarce, a sama aplikacja nadal łączy się tylko z NBP.
+- Jeden plik `.dmg` działa na Macach z procesorem Apple i Intel, więc nikt nie musi wybierać. Jest za to większy.

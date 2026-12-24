@@ -1,3 +1,5 @@
+<img src="build/icon.png" alt="App icon: Grosik, a smiling coin with legs" width="128">
+
 # Hajs nie ucieka
 
 A desktop app that shows a family where its money is: assets, debts, expenses, income and the tax on it. Everything stays on your own computer or in a folder you share, encrypted with a password.
@@ -31,7 +33,13 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 
 ![Overpayment calculator with sliders and two balance curves](docs/images/debts.png)
 
-## Run it
+## Install it
+
+Download the `.dmg` from the [latest release](https://github.com/matib-g/hajs_nie_ucieka/releases/latest) and drag Grosik to Applications. One file works on Apple silicon and Intel Macs.
+
+The app has no Apple developer certificate, so macOS asks for permission the first time. [Step-by-step instructions](docs/instalacja.md) (in Polish) cover that and updates.
+
+## Run it from source
 
 You need [Node.js](https://nodejs.org/) 22.12 or newer.
 
@@ -41,7 +49,9 @@ npm run dev        # start the app
 npm run dist:mac   # build a .dmg into dist/ (on a Mac)
 ```
 
-The build is not signed with an Apple developer certificate, so macOS warns about it when you copy it to another computer.
+`npm run dist:mac:universal` builds the file for both kinds of Macs. `npm run icon` redraws the app icon from the same component that draws Grosik in the app.
+
+To release a version, change `version` in `package.json` and start the CI workflow by hand on `main`. It tests the packaged app and drafts a GitHub release with it.
 
 ## How sharing works
 
