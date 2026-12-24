@@ -13,6 +13,8 @@ const api: Api = {
   save: (mutations) => ipcRenderer.invoke('save', mutations),
   resolve: (type, id, changeId) => ipcRenderer.invoke('resolve', type, id, changeId),
   refreshQuotes: () => ipcRenderer.invoke('refreshQuotes'),
+  move: (to) => ipcRenderer.invoke('move', to),
+  stay: () => ipcRenderer.invoke('stay'),
 };
 
 contextBridge.exposeInMainWorld('hajs', api);

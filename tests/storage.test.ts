@@ -1,10 +1,10 @@
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { savedOn } from '../src/core/goals';
 import type { Mutation, Person } from '../src/core/model';
-import { DamagedVaultError, hasRecoveryKey, hasVault, Repository } from '../src/storage/repository';
+import { DamagedVaultError, hasRecoveryKey, hasVault, OtherHouseholdError, Repository, SameFolderError } from '../src/storage/repository';
 import { WrongPasswordError, WrongRecoveryKeyError } from '../src/storage/crypto';
 import { goal, goalEntry, pln } from './helpers';
 
@@ -197,6 +197,131 @@ describe('damaged files', () => {
     const { laptop } = await twoComputers();
     await cp(join(folder, 'changes/mac/00000001.json'), join(folder, 'changes/mac/00000009.json'));
     expect((await laptop.reload()).unreadable).toEqual(['mac/00000009.json']);
+  });
+});
+
+describe('moving to another folder', () => {
+  let drive: string;
+  beforeEach(async () => {
+    drive = await mkdtemp(join(tmpdir(), 'hajs-drive-'));
+  });
+  afterEach(() => rm(drive, { recursive: true, force: true }));
+
+  const people = async (repository: Repository) => names((await repository.reload()).household.person);
+
+  it('follows the example from the specification', async () => {
+    const { repository: local, recoveryKey } = await Repository.create(folder, 'mac', PASSWORD);
+    await local.save([person('1', 'Anna')]);
+    const { repository: shared, joined } = await local.copyTo(drive);
+    await local.markMoved('drive', drive);
+    expect(joined).toBe(false);
+    const laptop = await Repository.unlock(drive, 'laptop', PASSWORD);
+    await laptop.save([person('2', 'Piotr')]);
+    expect(await people(shared)).toEqual(['Anna', 'Piotr']);
+
+    // The old folder is joined with the shared one on the way back.
+    const back = await shared.copyTo(folder);
+    await shared.markMoved('computer', folder);
+    expect(back.joined).toBe(true);
+    expect(back.repository.state().moves).toEqual([]);
+    await back.repository.save([person('3', 'Zosia')]);
+    expect(await people(laptop)).toEqual(['Anna', 'Piotr']);
+    expect(laptop.state().moves).toMatchObject([{ device: 'mac', to: 'computer' }]);
+    await laptop.save([person('4', 'Ola')]);
+    expect(await people(back.repository)).toEqual(['Anna', 'Piotr', 'Zosia']);
+
+    const again = await back.repository.copyTo(drive);
+    expect(await people(again.repository)).toEqual(['Anna', 'Ola', 'Piotr', 'Zosia']);
+    expect(await people(laptop)).toEqual(['Anna', 'Ola', 'Piotr', 'Zosia']);
+    expect(laptop.state()).toMatchObject({ moves: [], conflicts: [], unreadable: [] });
+    await expect(Repository.recover(drive, 'x', recoveryKey, 'nowe wspólne hasło')).resolves.toBeDefined();
+  });
+
+  it('leaves the old folder untouched and copies files as they are', async () => {
+    const { mac } = await twoComputers();
+    const damaged = join(folder, 'changes/laptop/00000001.json');
+    await mkdir(join(folder, 'changes/laptop'));
+    await writeFile(damaged, 'uszkodzony');
+    const vault = await readFile(join(folder, 'vault.json'), 'utf8');
+    // For example a vault with fields that this version does not know.
+    const newer = JSON.stringify({ ...JSON.parse(vault), hint: 'nowe pole' });
+    await writeFile(join(folder, 'vault.json'), newer);
+    const { repository } = await mac.copyTo(drive);
+    expect(repository.state().unreadable).toEqual(['laptop/00000001.json']);
+    for (const path of ['vault.json', 'changes/mac/00000001.json', 'changes/laptop/00000001.json']) {
+      expect(await readFile(join(drive, path), 'utf8')).toBe(await readFile(join(folder, path), 'utf8'));
+    }
+    expect(await people(mac)).toEqual(['Anna']);
+  });
+
+  it('keeps both files when one computer used the same number in two folders', async () => {
+    const { mac } = await twoComputers();
+    const { repository: moved } = await mac.copyTo(drive);
+    await mac.save([person('2', 'Piotr'), person('1', 'Ania')]);
+    await moved.save([person('3', 'Zosia'), person('1', 'Hania')]);
+    const { repository } = await mac.copyTo(drive);
+    const { household, conflicts } = repository.state();
+    expect(household.person).toHaveLength(3);
+    expect(conflicts.map(({ id, versions }) => [id, versions.length])).toEqual([['1', 2]]);
+  });
+
+  it('joins folders after the password changed in one of them', async () => {
+    const { mac, recoveryKey } = await twoComputers();
+    await mac.copyTo(drive);
+    await Repository.recover(drive, 'laptop', recoveryKey, 'nowe wspólne hasło');
+    await mac.save([person('2', 'Piotr')]);
+    expect((await mac.copyTo(drive)).joined).toBe(true);
+    expect(await people(await Repository.unlock(drive, 'x', 'nowe wspólne hasło'))).toEqual(['Anna', 'Piotr']);
+  });
+
+  it('makes its own directory among other files', async () => {
+    const { mac } = await twoComputers();
+    await writeFile(join(drive, 'zdjęcie.jpg'), '');
+    const first = await mac.copyTo(drive);
+    expect(basename(first.folder)).toBe('Hajs nie ucieka');
+    expect((await readdir(drive)).sort()).toEqual(['Hajs nie ucieka', 'zdjęcie.jpg']);
+    const second = await mac.copyTo(drive);
+    expect(second).toMatchObject({ folder: first.folder, joined: true });
+    await expect(second.repository.copyTo(drive)).rejects.toBeInstanceOf(SameFolderError);
+  });
+
+  it('refuses the current folder, its insides and another household', async () => {
+    const { mac } = await twoComputers();
+    await expect(mac.copyTo(folder)).rejects.toBeInstanceOf(SameFolderError);
+    await expect(mac.copyTo(join(folder, 'changes'))).rejects.toBeInstanceOf(SameFolderError);
+    const { repository: other } = await Repository.create(drive, 'mac', PASSWORD);
+    await expect(mac.copyTo(drive)).rejects.toBeInstanceOf(OtherHouseholdError);
+    await other.save([person('9', 'Ktoś inny')]);
+    await expect(mac.copyTo(drive)).rejects.toBeInstanceOf(OtherHouseholdError);
+    // Without its vault, which Google Drive may still be downloading.
+    await rm(join(drive, 'vault.json'));
+    await expect(mac.copyTo(drive)).rejects.toBeInstanceOf(OtherHouseholdError);
+    expect(await readdir(join(drive, 'changes/mac'))).toEqual(['00000001.json']);
+  });
+
+  it('finishes a move that was interrupted', async () => {
+    const { mac } = await twoComputers();
+    await mac.save([person('2', 'Piotr')]);
+    // A directory cannot be read as a file, just like a file that is not downloaded yet.
+    const blocked = join(folder, 'changes/mac/00000003.json');
+    await mkdir(blocked);
+    await expect(mac.copyTo(drive)).rejects.toThrow('EISDIR');
+    expect(await hasVault(drive)).toBe(false);
+    await rm(blocked, { recursive: true });
+    const { repository, joined } = await mac.copyTo(drive);
+    expect(joined).toBe(false);
+    expect(await people(repository)).toEqual(['Anna', 'Piotr']);
+    expect((await readdir(join(drive, 'changes/mac'))).sort()).toEqual(['00000001.json', '00000002.json']);
+  });
+
+  it('tells the others who left until that computer comes back', async () => {
+    const { mac, laptop } = await twoComputers();
+    await mac.markMoved('drive', join(drive, 'Rodzina'));
+    expect((await laptop.reload()).moves).toMatchObject([{ device: 'mac', to: 'drive', folder: 'Rodzina' }]);
+    const note = await readFile(join(folder, 'changes/mac/moved.json'), 'utf8');
+    expect(note).not.toContain('Rodzina');
+    expect((await mac.stay()).moves).toEqual([]);
+    expect((await laptop.reload()).moves).toEqual([]);
   });
 });
 

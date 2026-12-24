@@ -2,8 +2,8 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { today as currentDay } from '../core/dates';
 import { demoHousehold } from '../core/demo';
 import { emptyHousehold, type AnyEntity, type EntityOf, type EntityType, type Household, type Mutation } from '../core/model';
-import type { Api, ErrorCode, Info, Reply } from '../shared';
-import type { State } from '../storage/repository';
+import type { Api, ErrorCode, Info, MoveResult, Reply } from '../shared';
+import type { Place, State } from '../storage/repository';
 
 declare global {
   interface Window {
@@ -15,6 +15,8 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   'wrong-password': 'To hasło nie pasuje. Spróbuj jeszcze raz.',
   'wrong-recovery-key': 'Ten klucz nie pasuje. Porównaj go z kartką. Jeśli utworzyliście później nowy klucz, stary już nie działa.',
   'damaged-vault': 'Plik vault.json jest uszkodzony. Przywróć jego wcześniejszą wersję, na przykład z historii Dysku Google.',
+  'same-folder': 'Portfel już jest w tym folderze. Wybierz inny.',
+  'other-household': 'W tym folderze jest już inny portfel. Wybierz inny folder.',
   locked: 'Dane są zablokowane. Otwórz aplikację ponownie i wpisz hasło.',
   folder: 'Nie mogę odczytać albo zapisać plików w folderze danych. Sprawdź, czy folder istnieje i czy masz do niego dostęp.',
   network: 'Nie udało się pobrać wszystkich notowań. Zostają ostatnie znane ceny.',
@@ -29,6 +31,8 @@ interface Store {
   data: Household;
   conflicts: State['conflicts'];
   unreadable: string[];
+  /** Computers that left this folder. */
+  moves: State['moves'];
   today: string;
   error: ErrorCode | null;
   clearError(): void;
@@ -48,6 +52,9 @@ interface Store {
   remove(type: EntityType, id: string): Promise<boolean>;
   resolve(type: EntityType, id: string, changeId: string): Promise<boolean>;
   refreshQuotes(): Promise<boolean>;
+  /** The value is null when the user closed the folder picker. */
+  move(to: Place): Promise<Reply<MoveResult | null>>;
+  stay(): Promise<boolean>;
 }
 
 const StoreContext = createContext<Store | null>(null);
@@ -60,7 +67,7 @@ export function useStore(): Store {
 
 export const newId = () => crypto.randomUUID();
 
-const EMPTY: State = { household: emptyHousehold(), conflicts: [], unreadable: [] };
+const EMPTY: State = { household: emptyHousehold(), conflicts: [], unreadable: [], moves: [] };
 const NO_INFO: Info = { folder: null, hasVault: false, hasRecoveryKey: false, device: '' };
 const RELOAD_EVERY = 30_000;
 
@@ -129,6 +136,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       data: state.household,
       conflicts: state.conflicts,
       unreadable: state.unreadable,
+      moves: state.moves,
       today,
       error,
       clearError: () => setError(null),
@@ -186,6 +194,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!ok) accept(await window.hajs.reload());
         return ok;
       },
+      move: async (to) => {
+        const reply = await window.hajs.move(to);
+        if (reply.ok && reply.value) {
+          setState(reply.value.state);
+          setInfo(await window.hajs.info());
+        }
+        return reply;
+      },
+      stay: async () => accept(await window.hajs.stay()),
     };
   }, [phase, info, state, today, error, newRecoveryKey, accept]);
 

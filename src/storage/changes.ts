@@ -57,6 +57,11 @@ export class ChangeLog {
     for (const parent of change.parents) this.replaced.add(parent);
   }
 
+  /** Changes that another log does not have yet. */
+  missingFrom(other: ChangeLog): Change[] {
+    return [...this.changes.values()].filter((change) => !other.changes.has(change.changeId));
+  }
+
   /** Versions of an entity that no other change has replaced. */
   heads(type: EntityType, id: string): Change[] {
     const all = this.byEntity.get(keyOf({ type, id })) ?? [];

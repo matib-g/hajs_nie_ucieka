@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
-import { amount, createWallet, goTo, PASSWORD, test, unlockWallet } from './app';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { amount, createWallet, goTo, PASSWORD, pickFolder, test, unlockWallet } from './app';
 
 const inDays = (days: number) => {
   const date = new Date(Date.now() + days * 86_400_000);
@@ -290,6 +292,58 @@ test('two computers share a folder and settle a conflict', async ({ world }) => 
   for (const { page } of [mac, laptop]) {
     await expect(page.getByRole('button', { name: 'Edytuj: Ania' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Porównaj' })).toBeHidden();
+  }
+});
+
+test('a wallet moves to another folder and back without losing entries', async ({ world }) => {
+  const mac = await world.start('mac');
+  await createWallet(mac.page);
+  const laptop = await world.start('laptop');
+  await unlockWallet(laptop.page);
+  const addPerson = async (page: typeof mac.page, name: string) => {
+    await goTo(page, 'Ustawienia');
+    await page.getByRole('button', { name: 'Dodaj osobę' }).click();
+    await page.getByLabel('Imię').fill(name);
+    await page.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  };
+  const sync = (page: typeof mac.page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await addPerson(mac.page, 'Anna');
+
+  const dialog = mac.page.getByRole('dialog');
+  await mac.page.getByRole('button', { name: 'Przenieś portfel' }).click();
+  await dialog.getByRole('button', { name: 'Na ten komputer' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('Portfel już jest w tym folderze');
+  const local = join(world.folder, '..', 'local');
+  await mkdir(local);
+  await pickFolder(mac.app, local);
+  await dialog.getByRole('button', { name: 'Na ten komputer' }).click();
+  await expect(dialog.getByRole('heading')).toHaveText('Portfel przeniesiony');
+  await dialog.getByRole('button', { name: 'Gotowe' }).click();
+  await addPerson(mac.page, 'Zosia');
+
+  // The other computer learns about it and keeps working in the shared folder.
+  await sync(laptop.page);
+  const notice = laptop.page.locator('.notice', { hasText: 'przeniósł portfel na swój dysk' });
+  await notice.getByRole('button', { name: 'Zostaję tutaj' }).click();
+  await expect(notice).toBeHidden();
+  await addPerson(laptop.page, 'Piotr');
+  await expect(laptop.page.getByRole('button', { name: 'Edytuj: Zosia' })).toBeHidden();
+
+  // The new folder is remembered after a restart.
+  await mac.app.close();
+  const again = await world.start('mac');
+  await unlockWallet(again.page);
+  await goTo(again.page, 'Ustawienia');
+  await expect(again.page.getByRole('button', { name: 'Edytuj: Zosia' })).toBeVisible();
+  await again.page.getByRole('button', { name: 'Przenieś portfel' }).click();
+  await again.page.getByRole('button', { name: 'Na Dysk Google' }).click();
+  await expect(again.page.getByText('połączyłem wpisy z obu miejsc')).toBeVisible();
+  await again.page.getByRole('button', { name: 'Gotowe' }).click();
+  await sync(laptop.page);
+  for (const { page } of [again, laptop]) {
+    for (const name of ['Anna', 'Piotr', 'Zosia']) await expect(page.getByRole('button', { name: `Edytuj: ${name}` })).toBeVisible();
+    await expect(page.locator('.notice')).toHaveCount(0);
   }
 });
 
