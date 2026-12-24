@@ -28,7 +28,8 @@ jobs:
 
   # Separate from the tests above, because GitHub can cancel a macOS job when it has no free machine.
   macos:
-    runs-on: macos-latest
+    # Intel, because arm64 machines were unavailable for hours. The app is the same source on both.
+    runs-on: macos-26-intel
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
