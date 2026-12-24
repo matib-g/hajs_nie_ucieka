@@ -87,3 +87,6 @@ export const INCOME_NAMES: Record<Income['kind'], string> = {
   rental: 'Najem prywatny, ryczałt',
   other: 'Inny dochód po kosztach, według skali',
 };
+
+/** The system asks for less motion, so nothing should wait for an animation. */
+export const prefersStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

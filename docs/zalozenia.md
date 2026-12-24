@@ -38,6 +38,13 @@ Z kolejnej listy uwag, 24 grudnia 2026:
 
 > możliwość migracji danych z dysku lokalnego na google drive i odwrotnie
 
+Uwagi po pierwszym wydaniu, 24 grudnia 2026:
+
+> * w zakładce "Majątek" jest grosik a przy nim dymek "Spokojnie, nigdzie nie uciekam." jak się kliknie w grosika to ucieka i po chwili wraca. Dymek powinien pojawać się dopiero jak grosik wraca.
+> * w zakładce symulacja od razu widzimy je wyniki. Przycisk "puść wyścig" jest super, tylko wynik wyścigu znamy już wcześniej - powinien być nieznany i dopiero po uruchomieni powinniśmy znać wyniki.
+>
+> Dodatkowo chciałbym mieć możliwość dodawania konkretnych akcji, nie tylko etf-ów. Czy to już jest możliwe, czy trzeba coś dodać do aplikacji?
+
 ## 2. Decyzje z wywiadu
 
 Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.

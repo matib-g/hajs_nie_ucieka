@@ -56,11 +56,20 @@ Nikt nie zna przyszłych cen, więc każdą wartość widać i można ją zmieni
 
 ## Co widać na ekranie
 
-1. **Nagłówek:** kwota, okres od 1 do 30 lat i możliwość, z której zostaje najwięcej, z wartością w dzisiejszych pieniądzach.
-2. **Wyścig:** każda możliwość ma swój tor. Szara część to włożona kwota, a kolorowa to zysk. „Puść wyścig” odtwarza kolejne lata w niecałe dwie sekundy, a Grosik biegnie z prowadzącym.
+1. **Nagłówek:** kwota, okres od 1 do 30 lat, a po wyścigu możliwość, z której zostaje najwięcej, z wartością w dzisiejszych pieniądzach.
+2. **Wyścig:** każda możliwość ma swój tor. Szara część to włożona kwota, a kolorowa to zysk. „Puść wyścig” odtwarza kolejne lata w niecałe dwie sekundy, a Grosik biegnie z prowadzącym. Tory mają stałą kolejność, żeby nie zdradzała zwycięzcy.
 3. **Kiedy ryzyko się opłaca:** jak szybko ETF albo złoto muszą rosnąć, żeby dogonić najlepszą z możliwości o przewidywalnym wyniku (nadpłata, obligacje, konto).
 4. **Skąd te kwoty:** zysk, zwrot podatku, podatki i koszty oraz wynik.
 5. **Założenia:** wszystkie wartości z tabeli wyżej.
+
+### Wynik dopiero na mecie
+
+24 grudnia 2026 Mati napisał o wyścigu: „wynik wyścigu znamy już wcześniej - powinien być nieznany i dopiero po uruchomieni powinniśmy znać wyniki”. Dlatego:
+
+- Przed wyścigiem nagłówek i tory pokazują „?”, monety stoją na starcie, a sekcji 3 i 4 nie ma. Szerokość pasków, kolejność torów ani podpowiedzi niczego nie zdradzają.
+- Nagłówek oraz sekcje 3 i 4 podają wynik, gdy wyścig dobiegnie końca.
+- Zmiana kwoty, okresu, możliwości, założeń albo danych, która zmienia wynik, wymaga nowego wyścigu. Powrót do wartości, których wynik już był na mecie jako ostatni, pokazuje go od razu.
+- Kto ma w systemie wyłączone animacje, widzi wynik od razu po kliknięciu.
 
 Prognoza na ekranie „Wydatki” przy nadwyżce otwiera symulację z kwotą tej nadwyżki. Kwota i założenia zostają do zamknięcia aplikacji i nie trafiają do zapisanych danych.
 

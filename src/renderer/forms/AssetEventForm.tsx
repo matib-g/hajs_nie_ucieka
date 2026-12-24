@@ -36,7 +36,7 @@ export function AssetEventForm({ asset, event, onClose }: { asset: Asset; event?
   const unitBased = (asset.class === 'fund' || asset.class === 'gold' || asset.class === 'bond') && kind !== 'price';
   const amountLabel =
     kind === 'price'
-      ? `Cena jednej jednostki w ${asset.currency}`
+      ? `Cena za sztukę w ${asset.currency}`
       : kind === 'value'
         ? 'Wartość w PLN'
         : kind === 'buy'
@@ -76,7 +76,7 @@ export function AssetEventForm({ asset, event, onClose }: { asset: Asset; event?
         <TextField label="Data" type="date" {...form.bind('date')} />
       </div>
       <div className="fields">
-        {unitBased && <TextField label={asset.class === 'gold' ? 'Gramy' : 'Liczba jednostek'} type="money" {...form.bind('units')} />}
+        {unitBased && <TextField label={asset.class === 'gold' ? 'Gramy' : 'Liczba sztuk'} type="money" {...form.bind('units')} />}
         <TextField label={amountLabel} type="money" {...form.bind('amount')} />
       </div>
     </FormDialog>

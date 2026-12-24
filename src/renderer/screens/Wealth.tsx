@@ -11,7 +11,7 @@ import { LineChart } from '../components/LineChart';
 import { Position, Segmented } from '../components/ui';
 import { AssetForm } from '../forms/AssetForm';
 import { LiabilityForm } from '../forms/LiabilityForm';
-import { dayMonth, longDate, percent, zl, zlGr } from '../format';
+import { dayMonth, longDate, percent, prefersStill, zl, zlGr } from '../format';
 import type { Navigate } from '../App';
 import { useStore } from '../store';
 
@@ -86,22 +86,27 @@ function RefreshButton() {
   );
 }
 
-function TalkingGrosik({ lines }: { lines: string[] }) {
+const ESCAPE_TIME = 1900;
+
+/** Grosik runs away when clicked and has something to say only once he is back. */
+function TalkingGrosik({ greeting, lines }: { greeting: string | null; lines: string[] }) {
   const [line, setLine] = useState(-1);
   const [running, setRunning] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const asleep = isNight() && line < 0;
+  const speech = running ? null : line >= 0 ? lines[line % lines.length] : asleep ? 'Ciii, śpię. Hajs jest na miejscu.' : greeting;
   const poke = () => {
     if (running) return;
-    setRunning(true);
     setLine((current) => current + 1);
+    if (prefersStill()) return;
+    setRunning(true);
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setRunning(false), 1900);
+    timer.current = setTimeout(() => setRunning(false), ESCAPE_TIME);
   };
   return (
     <div className="row" style={{ flexWrap: 'nowrap' }}>
-      <div className="bubble" aria-live="polite">
-        {asleep ? 'Ciii, śpię. Hajs jest na miejscu.' : lines[Math.max(0, line) % lines.length]}
+      <div className="speech" aria-live="polite">
+        {speech && <div className="bubble">{speech}</div>}
       </div>
       <button type="button" className={running ? 'grosik running' : 'grosik'} aria-label="Zagadaj do Grosika" onClick={poke}>
         <span className="breathe">
@@ -152,8 +157,9 @@ export function Wealth({ navigate }: { navigate: Navigate }) {
   const empty = data.asset.length === 0 && data.liability.length === 0;
   const step = now.net >= 100_000_000 ? 10_000_000 : now.net >= 10_000_000 ? 5_000_000 : 1_000_000;
   const target = (Math.floor(now.net / step) + 1) * step;
+  const welcome = 'Cześć, jestem Grosik. Dodaj pierwsze aktywo, a policzę resztę.';
   const lines = empty
-    ? ['Cześć, jestem Grosik. Dodaj pierwsze aktywo, a policzę resztę.']
+    ? [welcome]
     : [
         'Spokojnie, nigdzie nie uciekam.',
         `Do ${zl(target)} brakuje ${zl(target - now.net)}.`,
@@ -180,7 +186,7 @@ export function Wealth({ navigate }: { navigate: Navigate }) {
               </div>
             )}
           </div>
-          <TalkingGrosik lines={lines} />
+          <TalkingGrosik greeting={empty ? welcome : null} lines={lines} />
         </div>
       </Hero>
 
@@ -207,7 +213,7 @@ export function Wealth({ navigate }: { navigate: Navigate }) {
             <h2 className="serif">Mamy</h2>
             <h2 className="serif">{zl(now.assets)}</h2>
           </div>
-          {assets.length === 0 && <p className="empty">Tu pojawią się konta, ETF-y, obligacje, złoto, nieruchomości i samochody.</p>}
+          {assets.length === 0 && <p className="empty">Tu pojawią się konta, ETF-y, akcje, obligacje, złoto, nieruchomości i samochody.</p>}
           {assets.map(({ asset, events, before, value }) => (
             <Position
               key={asset.id}

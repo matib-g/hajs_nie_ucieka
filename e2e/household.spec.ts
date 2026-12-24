@@ -127,7 +127,32 @@ test('the demo compares what one amount can turn into', async ({ world }) => {
   const lanes = page.getByTestId('lane');
   // Overpaying both loans, a fund on IKE and gold are compared first.
   await expect(lanes).toHaveCount(4);
-  await expect(page.getByTestId('break-even-ike')).toHaveText(/%$/);
+
+  // Nothing on the screen tells the result before the finish line.
+  const race = page.getByRole('region', { name: 'Wyścig' });
+  const run = race.getByRole('button', { name: 'Puść wyścig' });
+  const breakEven = page.getByTestId('break-even-ike');
+  const hero = page.locator('.hero');
+  for (const lane of await lanes.all()) await expect(lane).toHaveText(/\?$/);
+  await expect(page.locator('.lane-gain, .lane-stake, .lane-runner .grosik, .lane-track[title]')).toHaveCount(0);
+  await expect(hero).toContainText('okaże się na mecie');
+  await expect(breakEven).toBeHidden();
+  await expect(page.getByRole('table')).toBeHidden();
+  await run.click();
+  await expect(race.getByRole('heading')).toHaveText(/^Po \d+\s(roku|latach)$/);
+  await expect(hero).toContainText('okaże się na mecie');
+  await expect(breakEven).toHaveText(/%$/);
+  await expect(race.getByRole('heading')).toHaveText(/^Na mecie po 10\slatach$/);
+  await expect(hero).not.toContainText('?');
+  await expect(page.getByRole('table')).toBeVisible();
+
+  // The result stays known on the way back, and a new assumption needs a new race.
+  await goTo(page, 'Wydatki');
+  await goTo(page, 'Symulacja');
+  await expect(breakEven).toBeVisible();
+  await page.getByLabel('Wzrost ETF-u, % rocznie').fill('9');
+  await expect(breakEven).toBeHidden();
+  await expect(run).toBeEnabled();
 
   const options = page.getByRole('group', { name: 'Możliwości' });
   for (const name of ['Nadpłata: Kredyt hipoteczny', 'Nadpłata: Kredyt gotówkowy', 'ETF na IKE', 'Złoto']) {
@@ -135,13 +160,17 @@ test('the demo compares what one amount can turn into', async ({ world }) => {
   }
   await expect(page.getByText('Zaznacz niżej choć jedną możliwość.')).toBeVisible();
   await options.getByRole('button', { name: 'Obligacje skarbowe' }).click();
-  await expect(lanes).toHaveText(new RegExp(amount('75 470 zł')));
+  await expect(lanes).not.toContainText('zł');
+  await run.click();
+  await expect(lanes).toHaveText(new RegExp(`${amount('75 470 zł')}$`));
+  await expect(race.getByRole('button', { name: 'Puść jeszcze raz' })).toBeEnabled();
 
   await page.getByLabel('Kwota w złotych').fill('100000');
   await page.getByLabel('Obligacje skarbowe, % rocznie').fill('dużo');
   await expect(page.getByText('Popraw założenia na dole strony, a policzę wynik.')).toBeVisible();
   await page.getByLabel('Obligacje skarbowe, % rocznie').fill('0');
-  await expect(lanes).toHaveText(new RegExp(amount('100 000 zł')));
+  await run.click();
+  await expect(lanes).toHaveText(new RegExp(`${amount('100 000 zł')}$`));
 
   // What was typed waits while another screen is open, and a surplus brings its own amount.
   await goTo(page, 'Wydatki');
@@ -152,6 +181,38 @@ test('the demo compares what one amount can turn into', async ({ world }) => {
   await page.getByRole('button', { name: 'Otwórz symulację z tą kwotą' }).click();
   const typed = await page.getByLabel('Kwota w złotych').inputValue();
   expect(Math.abs(Number(typed.replace(/\s/g, '')) - Number(surplus.replace(/\s|zł/g, '')))).toBeLessThanOrEqual(1);
+});
+
+test('Grosik speaks only after he comes back', async ({ world }) => {
+  const { page } = await world.start();
+  // Noon, because he sleeps at night and says so.
+  await page.clock.setFixedTime(new Date(new Date().setHours(12, 0, 0, 0)));
+  await createWallet(page);
+  const bubble = page.locator('.speech');
+  // An empty wallet starts with a hint.
+  await expect(bubble).toContainText('Dodaj pierwsze aktywo');
+  await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
+  await page.getByLabel('Nazwa', { exact: true }).fill('Konto');
+  await page.getByLabel('Wartość w PLN').fill('5000');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('net-worth')).toHaveText(amount('5 000 zł'));
+  await expect(bubble).toBeEmpty();
+
+  const grosik = page.getByRole('button', { name: 'Zagadaj do Grosika' });
+  await grosik.click();
+  await expect(grosik).toHaveClass(/running/);
+  await expect(bubble).toBeEmpty();
+  // The header must not scroll after him, even when he gets the focus on the run.
+  await grosik.evaluate((button) => {
+    button.blur();
+    button.focus();
+  });
+  expect(await page.locator('.hero').evaluate((hero) => hero.scrollLeft)).toBe(0);
+  await expect(bubble).toHaveText('Spokojnie, nigdzie nie uciekam.');
+  await expect(grosik).not.toHaveClass(/running/);
+  await grosik.click({ force: true });
+  await expect(bubble).toBeEmpty();
+  await expect(bubble).toHaveText(/brakuje/);
 });
 
 test('a family saves for a goal, finishes it and opens it again', async ({ world }) => {

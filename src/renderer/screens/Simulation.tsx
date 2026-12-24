@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { yearOf } from '../../core/dates';
 import { parseDecimal, parseMoney } from '../../core/money';
 import { breakEven, DEFAULT_ASSUMPTIONS, inTodaysMoney, isSteady, MAX_YEARS, simulate, simulationOptions, type Assumptions, type Kind, type Option, type Outcome } from '../../core/simulation';
@@ -6,7 +6,7 @@ import { GrosikFace } from '../components/Grosik';
 import { Hero, Stats } from '../components/Hero';
 import { Icon, type IconName } from '../components/icons';
 import { Switch, TextField } from '../components/ui';
-import { amountText, number, plural, zl } from '../format';
+import { amountText, number, plural, prefersStill, zl } from '../format';
 import { useStore } from '../store';
 
 type Rate = Exclude<keyof Assumptions, 'okiExempt'>;
@@ -19,6 +19,8 @@ export interface Scenario {
   selected: string[] | null;
   rates: Record<Rate, string>;
   okiExempt: boolean;
+  /** The results already seen at the finish line. Any other result waits for its own race. */
+  finished: string | null;
 }
 
 const RATES: { key: Rate; label: string; hint: string; min: number; max: number }[] = [
@@ -38,6 +40,7 @@ export const newScenario = (): Scenario => ({
   selected: null,
   rates: defaultRates(),
   okiExempt: DEFAULT_ASSUMPTIONS.okiExempt,
+  finished: null,
 });
 
 const NAMES: Record<Exclude<Kind, 'loan'>, string> = {
@@ -78,29 +81,51 @@ interface Result extends Outcome {
 
 const RACE_TIME = 1800;
 
-function Race({ years, amount, results, valueAt }: { years: number; amount: number; results: Result[]; valueAt(key: string, year: number): number }) {
-  /** The year being replayed, or null when the race is over. */
+interface RaceProps {
+  years: number;
+  amount: number;
+  /** In a fixed order, so that the lanes do not give the winner away. */
+  results: Result[];
+  valueAt(key: string, year: number): number;
+  /** Whether the results are already known. */
+  finished: boolean;
+  onFinish(): void;
+}
+
+function Race({ years, amount, results, valueAt, finished, onFinish }: RaceProps) {
+  /** The year being shown, or null when nobody is running. */
   const [year, setYear] = useState<number | null>(null);
   useEffect(() => {
     if (year === null) return;
-    const timer = setTimeout(() => setYear(year < years ? year + 1 : null), RACE_TIME / (years + 1));
+    const timer = setTimeout(() => {
+      setYear(year < years ? year + 1 : null);
+      if (year === years) onFinish();
+    }, RACE_TIME / (years + 1));
     return () => clearTimeout(timer);
-  }, [year, years]);
+  }, [year, years, onFinish]);
 
   const racing = year !== null;
+  const waiting = !racing && !finished;
+  const still = prefersStill();
+  const card = useRef<HTMLElement>(null);
+  const start = () => {
+    if (still) return onFinish();
+    // The button can be visible while the lanes are still below the window.
+    card.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setYear(0);
+  };
   const lanes = results.map((result) => ({ ...result, now: racing ? valueAt(result.key, year) : result.value }));
   const longest = Math.max(amount, ...results.map((result) => result.value));
   const leader = lanes.reduce((best, lane) => (lane.now > best.now ? lane : best), lanes[0]!);
   const width = (value: number) => `${(Math.max(0, value) / longest) * 100}%`;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   return (
-    <section className="card" aria-label="Wyścig">
+    <section className="card" aria-label="Wyścig" ref={card}>
       <div className="card-head">
-        <h2 className="serif">{racing ? (year === 0 ? 'Gotowi, do startu' : `Po ${plural(year, 'roku', 'latach', 'latach')}`) : `Wyścig po ${plural(years, 'roku', 'latach', 'latach')}`}</h2>
-        {!still && (
-          <button type="button" className="button" disabled={racing} onClick={() => setYear(0)}>
-            Puść wyścig
+        <h2 className="serif">{waiting ? 'Gotowi do startu' : year === 0 ? 'Start!' : `${racing ? 'Po' : 'Na mecie po'} ${plural(year ?? years, 'roku', 'latach', 'latach')}`}</h2>
+        {(waiting || !still) && (
+          <button type="button" className="button" disabled={racing} onClick={start}>
+            {finished ? 'Puść jeszcze raz' : 'Puść wyścig'}
           </button>
         )}
       </div>
@@ -123,12 +148,12 @@ function Race({ years, amount, results, valueAt }: { years: number; amount: numb
                 <Icon name={ICONS[lane.option.kind]} />
                 <span>{lane.name}</span>
               </span>
-              <span className="lane-track" title={`${lane.name}: ${zl(lane.now)}, ${lane.now >= amount ? 'zysk' : 'strata'} ${zl(Math.abs(lane.now - amount))}`}>
+              <span className="lane-track" title={waiting ? undefined : `${lane.name}: ${zl(lane.now)}, ${lane.now >= amount ? 'zysk' : 'strata'} ${zl(Math.abs(lane.now - amount))}`}>
                 <span className="lane-room">
-                  <span className={gain > 0 ? 'lane-stake' : 'lane-stake alone'} style={{ width: width(Math.min(amount, lane.now)) }} />
-                  {gain > 0 && <span className="lane-gain" style={{ width: width(gain) }} />}
-                  <span className="lane-runner" style={{ left: width(lane.now) }}>
-                    {lane.key === leader.key ? (
+                  {!waiting && <span className={gain > 0 ? 'lane-stake' : 'lane-stake alone'} style={{ width: width(Math.min(amount, lane.now)) }} />}
+                  {!waiting && gain > 0 && <span className="lane-gain" style={{ width: width(gain) }} />}
+                  <span className="lane-runner" style={{ left: waiting ? 0 : width(lane.now) }}>
+                    {!waiting && lane.key === leader.key ? (
                       <span className={racing ? 'grosik racing' : 'grosik hopping'} key={String(racing)}>
                         <GrosikFace />
                       </span>
@@ -138,7 +163,7 @@ function Race({ years, amount, results, valueAt }: { years: number; amount: numb
                   </span>
                 </span>
               </span>
-              <strong className="lane-value">{zl(lane.now)}</strong>
+              <strong className="lane-value">{waiting ? '?' : zl(lane.now)}</strong>
             </div>
           );
         })}
@@ -164,12 +189,13 @@ export function Simulation({ scenario, onChange }: { scenario: Scenario; onChang
   }, [rates, okiExempt]);
   const simulation = useMemo(() => (amount && assumptions ? simulate(data, today, amount, assumptions) : null), [data, today, amount, assumptions]);
 
-  const results: Result[] = simulation
-    ? options
-        .filter((option) => selected.includes(option.key))
-        .map((option) => ({ ...simulation.run(option.key, years), option, name: nameOf(option) }))
-        .sort((a, b) => b.value - a.value)
+  const lanes: Result[] = simulation
+    ? options.filter((option) => selected.includes(option.key)).map((option) => ({ ...simulation.run(option.key, years), option, name: nameOf(option) }))
     : [];
+  const results = lanes.toSorted((a, b) => b.value - a.value);
+  const outcome = JSON.stringify([amount, years, assumptions, lanes.map(({ key, value }) => [key, value])]);
+  const finished = scenario.finished === outcome;
+  const finish = useCallback(() => onChange((current) => ({ ...current, finished: outcome })), [onChange, outcome]);
   const best = results[0];
   const steady = results.find((result) => isSteady(result.option.kind));
   const risky = results.filter((result) => !isSteady(result.option.kind));
@@ -237,11 +263,19 @@ export function Simulation({ scenario, onChange }: { scenario: Scenario; onChang
         <div aria-live="polite">
           {best && assumptions ? (
             <Stats
-              items={[
-                { label: 'Najwięcej zostaje', value: zl(best.value), note: best.name },
-                { label: best.value >= amount! ? 'Zysk po podatkach i kosztach' : 'Strata', value: zl(Math.abs(best.value - amount!)), note: `po ${plural(years, 'roku', 'latach', 'latach')}` },
-                { label: 'W dzisiejszych pieniądzach', value: zl(inTodaysMoney(best.value, assumptions.inflation, years)), note: `przy inflacji ${number(assumptions.inflation)}%` },
-              ]}
+              items={
+                finished
+                  ? [
+                      { label: 'Najwięcej zostaje', value: zl(best.value), note: best.name },
+                      { label: best.value >= amount! ? 'Zysk po podatkach i kosztach' : 'Strata', value: zl(Math.abs(best.value - amount!)), note: `po ${plural(years, 'roku', 'latach', 'latach')}` },
+                      { label: 'W dzisiejszych pieniądzach', value: zl(inTodaysMoney(best.value, assumptions.inflation, years)), note: `przy inflacji ${number(assumptions.inflation)}%` },
+                    ]
+                  : [
+                      { label: 'Najwięcej zostaje', value: '?', note: 'okaże się na mecie' },
+                      { label: 'Zysk po podatkach i kosztach', value: '?', note: `po ${plural(years, 'roku', 'latach', 'latach')}` },
+                      { label: 'W dzisiejszych pieniądzach', value: '?', note: `przy inflacji ${number(assumptions.inflation)}%` },
+                    ]
+              }
             />
           ) : (
             <div className="hero-note">
@@ -271,9 +305,18 @@ export function Simulation({ scenario, onChange }: { scenario: Scenario; onChang
       </section>
 
       {simulation && best && (
+        <Race
+          key={outcome}
+          years={years}
+          amount={amount!}
+          results={lanes}
+          valueAt={(key, year) => simulation.run(key, year).value}
+          finished={finished}
+          onFinish={finish}
+        />
+      )}
+      {simulation && best && finished && (
         <>
-          <Race key={`${years}-${amount}`} years={years} amount={amount!} results={results} valueAt={(key, year) => simulation.run(key, year).value} />
-
           <section className="card soft">
             <h2 className="serif" style={{ marginBottom: 8 }}>
               Kiedy ryzyko się opłaca
@@ -355,7 +398,7 @@ export function Simulation({ scenario, onChange }: { scenario: Scenario; onChang
           </button>
         </div>
         <p className="muted" style={{ marginBottom: 16 }}>
-          Nikt nie zna przyszłych cen. To punkt wyjścia, więc wpisz własne wartości i zobacz, co się zmieni.
+          Nikt nie zna przyszłych cen. To punkt wyjścia, więc wpisz własne wartości i puść wyścig.
         </p>
         <div className="assumptions">
           {RATES.map((rate) => (

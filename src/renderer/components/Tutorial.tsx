@@ -20,7 +20,7 @@ const STEPS: Step[] = [
     note: 'note-green',
     pattern: 'wealth',
     points: [
-      { icon: 'wallet', lead: 'Wpiszcie, co macie i co spłacacie.', text: 'Konta, mieszkanie, ETF-y, kredyty. Zobaczycie majątek netto i to, jak się zmienia.' },
+      { icon: 'wallet', lead: 'Wpiszcie, co macie i co spłacacie.', text: 'Konta, mieszkanie, ETF-y, akcje, kredyty. Zobaczycie majątek netto i to, jak się zmienia.' },
       { icon: 'receipt', lead: 'Dodajcie dochody i wydatki.', text: 'Wydatki wczytacie też z wyciągu z banku. Aplikacja powie, czy w miesiącu coś zostanie.' },
       { icon: 'jar', lead: 'Zaplanujcie resztę.', text: 'W menu czekają cele, nadpłata kredytu i symulacja, co zrobić z większą kwotą.' },
     ],
@@ -32,7 +32,7 @@ const STEPS: Step[] = [
     pattern: 'income',
     points: [
       { icon: 'home', lead: 'Aplikacja nigdzie nie wysyła Waszych danych.', text: 'Nie ma konta ani serwera. Pliki leżą w folderze, który sami wybieracie.' },
-      { icon: 'chart', lead: 'Internet służy tylko do notowań.', text: 'Aplikacja pyta NBP o kursy i złoto, a jeśli zechcecie, Yahoo albo EODHD o ceny ETF-ów. Nie wysyła kwot ani liczby jednostek.' },
+      { icon: 'chart', lead: 'Internet służy tylko do notowań.', text: 'Aplikacja pyta NBP o kursy i złoto, a jeśli zechcecie, Yahoo albo EODHD o ceny ETF-ów i akcji. Nie wysyła kwot ani liczby sztuk.' },
       { icon: 'people', lead: 'Rodzina może mieć wspólny folder.', text: 'Na Dysku Google jego program wysyła pliki do Google i na Wasze komputery.' },
     ],
   },
