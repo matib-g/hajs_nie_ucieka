@@ -74,3 +74,6 @@ export type ErrorCode =
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
 export const MIN_PASSWORD_LENGTH = 10;
+
+/** The author's profile, linked in the footer. The only address the window may open, always in the browser. */
+export const AUTHOR_PAGE = 'https://www.linkedin.com/in/mateusz-bulanda-gorol/';

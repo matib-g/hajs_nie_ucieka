@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { IsoMonth } from '../core/dates';
+import { AUTHOR_PAGE } from '../shared';
 import { followPointer } from './components/Grosik';
 import { Icon, type IconName } from './components/icons';
 import { Notices } from './components/Notices';
@@ -169,7 +170,12 @@ export function App() {
     <footer className="footer">
       <span className="author">
         <span className="coin" aria-hidden="true" />
-        Stworzył Mateusz Nowicki-Gorol
+        <span>
+          Stworzył{' '}
+          <a href={AUTHOR_PAGE} target="_blank" rel="noreferrer" title="Otwórz profil na LinkedInie">
+            Mateusz Nowicki-Gorol
+          </a>
+        </span>
       </span>
       <span>Hajs nie ucieka, licencja MIT</span>
     </footer>

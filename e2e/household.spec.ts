@@ -1,12 +1,27 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
+import { AUTHOR_PAGE } from '../src/shared';
 import { amount, createWallet, goTo, PASSWORD, pickFolder, test, unlockWallet } from './app';
 
 const inDays = (days: number) => {
   const date = new Date(Date.now() + days * 86_400_000);
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
 };
+
+test('the name in the footer opens the profile of the author in the browser, and nothing else opens', async ({ world }) => {
+  const { app, page } = await world.start();
+  await app.evaluate(({ shell }) => {
+    const opened: string[] = [];
+    Object.assign(globalThis, { opened });
+    shell.openExternal = (url) => Promise.resolve(void opened.push(url));
+  });
+  await page.evaluate(() => void window.open('https://example.com/'));
+  await page.getByRole('link', { name: 'Mateusz Nowicki-Gorol' }).click();
+  const opened = () => app.evaluate(() => (globalThis as unknown as { opened: string[] }).opened);
+  await expect.poll(opened).toEqual([AUTHOR_PAGE]);
+  expect(app.windows()).toHaveLength(1);
+});
 
 test('a family adds an asset, a loan and expenses, and sees them after a restart', async ({ world }) => {
   const { app, page } = await world.start();

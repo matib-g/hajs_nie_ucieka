@@ -16,7 +16,7 @@ Rodzina otwiera program i w kilka sekund wie, ile ma, ile jest winna i czy mają
 6. **Konta podatkowe:** wpłaty i pozostały limit IKE i IKZE dla każdej osoby, szacowany podatek od OKI.
 7. **Ustawienia:** folder danych, klucz odzyskiwania, osoby, źródła notowań.
 
-Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
+Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”. Imię i nazwisko to link do profilu autora na LinkedInie. Otwiera się w przeglądarce, a okno aplikacji nie może otworzyć żadnego innego adresu.
 
 ## Zasady działania
 
