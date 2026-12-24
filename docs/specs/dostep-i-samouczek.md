@@ -33,7 +33,7 @@ Klucza danych nie trzymamy w pęku kluczy macOS. Portfel otwierałby się wtedy 
 
 Cztery krótkie kroki w oknie, które pojawia się przy pierwszym otwarciu aplikacji na danym komputerze:
 
-1. **Cześć, jestem Grosik:** co pokazuje aplikacja i od czego zacząć.
+1. **Cześć, jestem Grosik:** co pokazuje aplikacja i od czego zacząć. Zapowiada przewodnik, który po utworzeniu portfela pomaga wszystko wpisać (`przewodnik.md`).
 2. **Dane zostają u Was:** nie ma konta ani serwera. Aplikacja łączy się tylko z NBP po kursy i cenę złota oraz, gdy ktoś to włączy, z Yahoo albo EODHD po ceny ETF-ów i akcji (`notowania.md`). Nie wysyła kwot ani liczby jednostek. Dane w folderze Dysku Google przesyła do Google program Dysku, a nie aplikacja.
 3. **Hasło i klucz:** hasła nikt nie przypomni, klucz odzyskiwania można wydrukować zawsze po zalogowaniu, a bez hasła dane nie są chronione.
 4. **Dobrze wiedzieć:** ceny ETF-ów i akcji wpisuje się ręcznie albo włącza ich pobieranie, podatki i prognozy są szacunkiem, a demo pozwala poćwiczyć na zmyślonej rodzinie.

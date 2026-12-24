@@ -11,13 +11,14 @@ import { useForm } from './useForm';
 
 const showPercent = (value: number) => String(value).replace('.', ',');
 
-export function LiabilityForm(props: { liability?: Liability; onClose(): void; onRemoved?(): void }) {
-  const { liability, onClose, onRemoved } = props;
+/** `start` adds a debt of a kind that was already chosen. */
+export function LiabilityForm(props: { liability?: Liability; start?: { kind: Liability['kind']; title: string }; onClose(): void; onRemoved?(): void }) {
+  const { liability, start, onClose, onRemoved } = props;
   const { data, today } = useStore();
   const loan = liability && liability.kind !== 'lease' ? liability.loan : null;
   const lease = liability?.kind === 'lease' ? liability.lease : null;
   const form = useForm({
-    kind: liability?.kind ?? ('mortgage' as Liability['kind']),
+    kind: liability?.kind ?? start?.kind ?? ('mortgage' as Liability['kind']),
     name: liability?.name ?? '',
     firstPayment: liability?.firstPayment ?? shiftMonths(today, 1),
     principal: loan ? toInput(loan.principal) : '',
@@ -71,7 +72,7 @@ export function LiabilityForm(props: { liability?: Liability; onClose(): void; o
 
   return (
     <FormDialog
-      title={liability ? 'Edytuj zobowiązanie' : 'Dodaj zobowiązanie'}
+      title={liability ? 'Edytuj zobowiązanie' : (start?.title ?? 'Dodaj zobowiązanie')}
       build={build}
       onClose={onClose}
       {...(onRemoved && { onRemoved })}
@@ -89,7 +90,7 @@ export function LiabilityForm(props: { liability?: Liability; onClose(): void; o
       }
     >
       <div className="fields">
-        {!liability && (
+        {!liability && !start && (
           <SelectField
             label="Rodzaj"
             {...form.bind('kind')}

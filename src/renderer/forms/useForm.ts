@@ -68,7 +68,8 @@ export function useForm<T extends Record<string, string>>(initial: T) {
     values,
     set,
     /** Props for a field component. */
-    bind: <K extends keyof T>(key: K) => ({
+    bind: <K extends keyof T & string>(key: K) => ({
+      name: key,
       value: values[key],
       error: errors[key],
       onChange: (value: T[K]) => set(key, value),

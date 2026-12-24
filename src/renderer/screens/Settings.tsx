@@ -5,37 +5,10 @@ import { Icon } from '../components/icons';
 import { MarketSource } from '../components/MarketSource';
 import { MoveWallet } from '../components/MoveWallet';
 import { Dialog, TextField } from '../components/ui';
-import { FormDialog } from '../forms/FormDialog';
 import { newPasswordProblem, type PasswordProblem } from '../forms/newPassword';
-import { useForm } from '../forms/useForm';
+import { PersonForm } from '../forms/PersonForm';
 import { plural } from '../format';
-import { ERROR_TEXT, newId, useStore } from '../store';
-
-function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
-  const { data } = useStore();
-  const form = useForm({ name: person?.name ?? '' });
-  const used =
-    person &&
-    (data.asset.some((item) => item.personId === person.id) ||
-      data.income.some((item) => item.personId === person.id) ||
-      [...data.contribution, ...data.zeroTax, ...data.deduction].some((item) => item.personId === person.id) ||
-      data.child.some((child) => child.parentIds.includes(person.id)));
-  return (
-    <FormDialog
-      title={person ? 'Edytuj osobę' : 'Dodaj osobę'}
-      onClose={onClose}
-      build={() =>
-        form.read((read) => {
-          const id = person?.id ?? newId();
-          return [{ type: 'person' as const, id, data: { id, name: read.text('name') } }];
-        })
-      }
-      remove={person && !used ? { label: 'Usuń', confirm: 'Na pewno usunąć?', mutations: () => [{ type: 'person', id: person.id, data: null }] } : undefined}
-    >
-      <TextField label="Imię" autoFocus {...(used && { hint: 'Tej osoby nie można usunąć, bo ma swoje aktywa, dochody, wpłaty albo ulgi.' })} {...form.bind('name')} />
-    </FormDialog>
-  );
-}
+import { ERROR_TEXT, useStore } from '../store';
 
 /** `unknown`: there is a key on paper, but the wallet cannot show it. */
 function NewKeyForm({ replaces, unknown, onClose }: { replaces: boolean; unknown: boolean; onClose(): void }) {
@@ -127,7 +100,7 @@ function SetPasswordForm({ onClose }: { onClose(): void }) {
   );
 }
 
-export function Settings({ onTutorial }: { onTutorial(): void }) {
+export function Settings({ onTutorial, onGuide }: { onTutorial(): void; onGuide: (() => void) | undefined }) {
   const { data, info, phase, unreadable, leave, showRecoveryKey } = useStore();
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
   const [creatingKey, setCreatingKey] = useState<'new' | 'unknown' | null>(null);
@@ -230,8 +203,11 @@ export function Settings({ onTutorial }: { onTutorial(): void }) {
           <h2 className="serif" style={{ marginBottom: 10 }}>
             Pomoc
           </h2>
-          <p>Cztery krótkie kroki: od czego zacząć, gdzie są dane i jak działa klucz odzyskiwania.</p>
+          <p>Grosik przejdzie z Wami krok po kroku przez wpisywanie wszystkiego, co macie. Samouczek przypomni, gdzie są dane i jak działa klucz odzyskiwania.</p>
           <div className="row" style={{ marginTop: 16 }}>
+            <button type="button" className="button" disabled={!onGuide} onClick={onGuide}>
+              Wpisuj z Grosikiem
+            </button>
             <button type="button" className="button quiet" onClick={onTutorial}>
               Pokaż samouczek
             </button>

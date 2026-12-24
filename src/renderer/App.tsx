@@ -5,6 +5,8 @@ import { Icon, type IconName } from './components/icons';
 import { Notices } from './components/Notices';
 import { RecoveryKey } from './components/RecoveryKey';
 import { Tutorial } from './components/Tutorial';
+import { Guide, GuideReminder } from './guide/Guide';
+import { readProgress, screenOf, writeProgress, type GuideProgress } from './guide/steps';
 import { AssetDetail } from './screens/AssetDetail';
 import { BankImport } from './screens/BankImport';
 import { DebtDetail } from './screens/DebtDetail';
@@ -55,6 +57,7 @@ function sectionOf(route: Route): Section {
 const THEME_KEY = 'theme';
 /** Remembered by this computer only, once the tutorial is finished or skipped. */
 const TUTORIAL_KEY = 'tutorial';
+const GUIDE_KEY = 'guide';
 
 function useTheme(): [boolean, () => void] {
   const [dark, setDark] = useState(() => {
@@ -68,7 +71,16 @@ function useTheme(): [boolean, () => void] {
   return [dark, flip];
 }
 
-function Screen({ route, navigate, simulation, onTutorial }: { route: Route; navigate: Navigate; simulation: ReactNode; onTutorial(): void }) {
+interface ScreenProps {
+  route: Route;
+  navigate: Navigate;
+  simulation: ReactNode;
+  onTutorial(): void;
+  /** Missing while the guide is already open. */
+  onGuide: (() => void) | undefined;
+}
+
+function Screen({ route, navigate, simulation, onTutorial, onGuide }: ScreenProps) {
   const { data } = useStore();
   switch (route.name) {
     case 'asset': {
@@ -102,17 +114,18 @@ function Screen({ route, navigate, simulation, onTutorial }: { route: Route; nav
     case 'accounts':
       return <TaxAccounts navigate={navigate} />;
     case 'settings':
-      return <Settings onTutorial={onTutorial} />;
+      return <Settings onTutorial={onTutorial} onGuide={onGuide} />;
   }
   // Also where an entry deleted on another computer leads back to.
-  return <Wealth navigate={navigate} />;
+  return <Wealth navigate={navigate} onGuide={onGuide} />;
 }
 
 export function App() {
-  const { phase } = useStore();
+  const { phase, data } = useStore();
   const [route, setRoute] = useState<Route>({ name: 'wealth' });
   const [scenario, setScenario] = useState<Scenario>(newScenario);
   const [tutorial, setTutorial] = useState(() => localStorage.getItem(TUTORIAL_KEY) === null);
+  const [guide, setGuide] = useState<GuideProgress | null>(null);
   const [dark, flip] = useTheme();
   const section = sectionOf(route);
   const inside = phase === 'open' || phase === 'demo';
@@ -127,6 +140,24 @@ export function App() {
     setRoute({ name: 'wealth' });
     setScenario(newScenario());
   }, [inside]);
+  useEffect(() => {
+    // A demo has its own guide, which leaves no trace. A new wallet starts with Grosik asking what to enter.
+    const saved = phase === 'open' ? readProgress(localStorage.getItem(GUIDE_KEY)) : null;
+    const empty = data.asset.length + data.liability.length + data.income.length + data.expense.length + data.person.length === 0;
+    setGuide(saved ?? (phase === 'open' && empty ? { step: 'start', state: 'active' } : null));
+    // Only opening a wallet matters, not what is entered later.
+  }, [phase]);
+
+  const changeGuide = (next: GuideProgress) => {
+    setGuide(next);
+    if (phase === 'open') localStorage.setItem(GUIDE_KEY, writeProgress(next));
+  };
+  const openGuide = () => {
+    const step = guide?.step ?? 'start';
+    changeGuide({ step, state: 'active' });
+    navigate({ name: screenOf(step) });
+  };
+  const guiding = guide?.state === 'active';
 
   const navigate: Navigate = (next) => {
     if ('amount' in next) setScenario((current) => ({ ...current, amount: amountText(next.amount) }));
@@ -158,6 +189,7 @@ export function App() {
                 </button>
               ))}
             </div>
+            {guide?.state === 'paused' && <GuideReminder step={guide.step} onResume={openGuide} />}
             <button type="button" className="menu-item outlined" onClick={flip}>
               <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -179,7 +211,9 @@ export function App() {
               navigate={navigate}
               simulation={<Simulation scenario={scenario} onChange={setScenario} />}
               onTutorial={() => setTutorial(true)}
+              onGuide={guiding ? undefined : openGuide}
             />
+            {guiding && <Guide step={guide.step} onChange={changeGuide} navigate={navigate} />}
           </>
         ) : (
           <Welcome />

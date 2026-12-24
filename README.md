@@ -24,6 +24,7 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 - **Tax reliefs:** the child credit with its payout, the zero tax for the young, large families, people who moved back and working seniors, and deductions for home insulation, donations, rehabilitation and internet. The app says how much they save, and why one does not count.
 - **IKE, IKZE, OKI:** yearly limits, deposits and an estimate of the OKI tax.
 - **Tutorial:** four short steps on the first start: what to enter, where the data is and how to get back in after losing the password.
+- **Guided start:** in an empty wallet Grosik the coin leads through eight steps, from people and accounts to loans and bills. He opens the right form, says where to find each number, and waits in the menu when interrupted.
 - **Demo:** a made-up family to click through. It saves nothing.
 
 ![Monthly forecast with a predicted shortfall and ways to cover it](docs/images/forecast.png)
@@ -41,6 +42,8 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 ![Goals shown as jars that fill up with coins](docs/images/goals.png)
 
 ![First step of the tutorial, told by Grosik the coin](docs/images/tutorial.png)
+
+![Grosik the coin asks what to add next, with one account already entered](docs/images/guide.png)
 
 ![Overpayment calculator with sliders and two balance curves](docs/images/debts.png)
 

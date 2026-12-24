@@ -43,6 +43,7 @@ export function CoinCheck({ on, label, onToggle }: { on: boolean; label: string;
 
 interface FieldProps {
   label: string;
+  name?: string;
   value: string;
   onChange(value: string): void;
   error?: string | undefined;
@@ -67,17 +68,22 @@ function Labelled(props: Omit<FieldProps, 'value' | 'onChange'> & { children(id:
 }
 
 export function TextField(props: FieldProps & { type?: 'text' | 'date' | 'password' | 'money'; autoFocus?: boolean }) {
-  const { type = 'text', value, onChange, autoFocus, ...rest } = props;
+  const { type = 'text', name, value, onChange, autoFocus, ...rest } = props;
   return (
     <Labelled {...rest}>
       {(id, describedBy) => (
         <input
           id={id}
+          name={name}
           className="control"
           type={type === 'money' ? 'text' : type}
           inputMode={type === 'money' ? 'decimal' : undefined}
           value={value}
           autoFocus={autoFocus}
+          // React only calls focus(), which does nothing in a dialog that is not open yet. The dialog looks for the attribute.
+          ref={(input) => {
+            if (autoFocus) input?.setAttribute('autofocus', '');
+          }}
           aria-invalid={props.error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}
@@ -92,12 +98,13 @@ export function SelectField<T extends string>(props: Omit<FieldProps, 'value' | 
   options: { value: T; label: string }[];
   onChange(value: T): void;
 }) {
-  const { value, options, onChange, ...rest } = props;
+  const { name, value, options, onChange, ...rest } = props;
   return (
     <Labelled {...rest}>
       {(id, describedBy) => (
         <select
           id={id}
+          name={name}
           className="control"
           value={value}
           aria-invalid={props.error ? true : undefined}

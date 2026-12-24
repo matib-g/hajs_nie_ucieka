@@ -305,7 +305,37 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .dark .tutorial-points .tile { color: var(--ink); }
 .tutorial-progress { display: flex; gap: 8px; }
 .tutorial-progress .coin { transition: background-color 0.3s, box-shadow 0.3s; }
-.tutorial-progress .empty-coin { background: transparent; box-shadow: inset 0 0 0 2px var(--mut); }
+
+/* The guide stays in view at the bottom of the window. */
+.guide { position: sticky; bottom: 16px; z-index: 5; display: flex; align-items: flex-end; gap: 20px; padding: 16px 22px 18px; border: 1px solid var(--accent); border-radius: 22px; background: var(--card); box-shadow: 0 10px 40px #0d15123d; }
+.guide > .grosik { width: 120px; }
+.guide > .away { visibility: hidden; }
+.guide-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.guide h2 { margin-bottom: 4px; font-size: 26px; line-height: 1.2; overflow-wrap: anywhere; }
+.guide-head { min-height: 32px; }
+.guide-head .link { min-height: 32px; font-weight: 500; }
+.guide-progress { display: flex; flex-wrap: wrap; align-items: center; margin-left: -7px; }
+.guide-progress button { width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; }
+.guide-progress button .coin { transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1), background-color 0.3s; }
+.guide-progress button:hover .coin, .guide-progress [aria-current] .coin { transform: scale(1.35); }
+.guide-progress .small { margin-left: 10px; }
+.empty-coin { background: transparent; box-shadow: inset 0 0 0 2px var(--mut); }
+.guide-entries { display: flex; flex-wrap: wrap; gap: 8px; max-height: 92px; overflow-y: auto; }
+.guide-entries.all { max-height: none; }
+.guide-entry { min-height: 40px; padding: 4px 14px 4px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--soft); display: flex; align-items: center; gap: 8px; font-size: 14px; text-align: left; }
+.guide-entry:hover { border-color: var(--accent); }
+.guide-entry svg { flex: none; }
+.guide-buttons { gap: 10px; margin-top: 4px; }
+.guide-buttons .button { display: flex; align-items: center; gap: 8px; }
+.guide-move { display: flex; gap: 10px; margin-left: auto; }
+.form-tip { display: flex; align-items: center; gap: 12px; min-height: 84px; }
+.form-tip .grosik { width: 64px; }
+.form-tip .bubble { max-width: none; border-radius: 16px 16px 16px 4px; background: var(--soft); color: var(--ink); }
+@media (max-width: 700px) {
+  .guide { padding: 12px 14px 14px; }
+  .guide > .grosik { display: none; }
+  .guide h2 { font-size: 21px; }
+}
 
 /* Grosik, the coin */
 .grosik { flex: none; width: 112px; padding: 0; border: 0; background: transparent; }
