@@ -43,7 +43,7 @@ Symbol pozycji i dzień, od którego brakuje cen, a przy wyszukiwaniu wpisany te
 ## Jak to działa
 
 1. W Ustawieniach wybiera się źródło. EODHD prosi o klucz, który można potem zmienić.
-2. Przy dodawaniu lub edycji ETF-u wpisuje się nazwę, symbol albo ISIN i wybiera giełdę z listy. Lista pokazuje ostatnią cenę, żeby było widać, czy to właściwa pozycja.
+2. Przy dodawaniu lub edycji ETF-u wpisuje się nazwę, symbol albo ISIN i wybiera giełdę z listy. Lista pokazuje ostatnią cenę, żeby było widać, czy to właściwa pozycja. Akcje pojedynczych spółek dodaje się tak samo. Jeśli nazwa aktywa jest pusta, aplikacja wpisuje nazwę z giełdy.
 3. Ceny pobierają się od razu po połączeniu z giełdą, po otwarciu portfela i raz każdego nowego dnia. Przycisk „Odśwież notowania” robi to samo na życzenie, razem z kursami NBP.
 4. Cenę zawsze można wpisać ręcznie, także przy włączonym źródle.
 

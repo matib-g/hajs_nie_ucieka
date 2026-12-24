@@ -1,6 +1,8 @@
 import { expect, type ElectronApplication, type Page } from '@playwright/test';
 import { amount, createWallet, goTo, test, unlockWallet } from './app';
 
+const SEARCH = 'Nazwa spółki lub ETF-u, symbol albo ISIN';
+
 /** Answers like EODHD, Yahoo and NBP with made-up prices, and returns the addresses the app asked for. */
 async function fakeInternet(app: ElectronApplication): Promise<() => Promise<string[]>> {
   await app.evaluate(({ net }) => {
@@ -13,11 +15,14 @@ async function fakeInternet(app: ElectronApplication): Promise<() => Promise<str
         return Promise.resolve(Response.json({ rates: [{ effectiveDate: day(20), mid: 4 }, { effectiveDate: day(1), mid: 4.25 }] }));
       }
       if (url.hostname === 'query1.finance.yahoo.com') {
+        if (url.searchParams.get('q') === 'zmyślona spółka') {
+          return Promise.resolve(Response.json({ quotes: [{ symbol: 'ZMS.WA', quoteType: 'EQUITY', longname: 'Zmyślona Spółka S.A.' }] }));
+        }
         if (url.pathname.endsWith('/search')) {
           return Promise.resolve(Response.json({ quotes: [{ symbol: 'ZMYS.DE', quoteType: 'ETF', longname: 'Zmyślony ETF Świat' }] }));
         }
         const noon = (ago: number) => Date.parse(`${day(ago)}T12:00:00Z`) / 1000;
-        const meta = { currency: 'EUR', gmtoffset: 3600, regularMarketPrice: 120, regularMarketTime: noon(1) };
+        const meta = { currency: url.pathname.endsWith('.WA') ? 'PLN' : 'EUR', gmtoffset: 3600, regularMarketPrice: 120, regularMarketTime: noon(1) };
         const row = { meta, timestamp: [noon(5), noon(1)], indicators: { quote: [{ close: [110, 120] }] } };
         return Promise.resolve(Response.json({ chart: { result: [row], error: null } }));
       }
@@ -41,14 +46,14 @@ async function addFund(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Rodzaj').selectOption('ETF-y i akcje');
   await dialog.getByLabel('Nazwa', { exact: true }).fill('ETF na emeryturę');
-  await dialog.getByLabel('Liczba jednostek').fill('10');
+  await dialog.getByLabel('Liczba sztuk').fill('10');
   await dialog.getByLabel('Zapłacona kwota w PLN').fill('4000');
   await dialog.getByLabel('Data zakupu').fill('2026-01-10');
 }
 
 async function connect(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nazwa, symbol lub ISIN').fill('zmyślony');
+  await dialog.getByLabel(SEARCH).fill('zmyślony');
   await dialog.getByRole('button', { name: 'Szukaj' }).click();
   // A listing in Swedish crowns is left out, because the app has no exchange rate for it.
   await expect(dialog.getByRole('button', { name: /Zmyślony ETF Świat/ })).toHaveCount(1);
@@ -68,7 +73,7 @@ test('prices can be typed in without any account, or come from Yahoo', async ({ 
   const fund = page.getByRole('button', { name: /ETF na emeryturę/ });
   await fund.click();
   await page.getByRole('button', { name: 'Dodaj wpis' }).click();
-  await page.getByLabel('Cena jednej jednostki w PLN').fill('450');
+  await page.getByLabel('Cena za sztukę w PLN').fill('450');
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await goTo(page, 'Majątek');
   await expect(page.getByTestId('net-worth')).toHaveText(amount('4 500 zł'));
@@ -84,6 +89,22 @@ test('prices can be typed in without any account, or come from Yahoo', async ({ 
   // The second fund is worth 10 units at 120 EUR and 4.25 PLN for a euro.
   await expect(page.getByTestId('net-worth')).toHaveText(amount('9 600 zł'));
   expect((await asked()).join(' ')).not.toMatch(/4000|2026-01-10|emerytur|eodhd/);
+
+  // A single company works the same way, and its name does not have to be typed twice.
+  await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Rodzaj').selectOption('ETF-y i akcje');
+  await dialog.getByLabel(SEARCH).fill('zmyślona spółka');
+  await dialog.getByRole('button', { name: 'Szukaj' }).click();
+  await dialog.getByRole('button', { name: /ZMS\.WAR/ }).click();
+  await expect(dialog.getByLabel('Nazwa', { exact: true })).toHaveValue('Zmyślona Spółka S.A.');
+  await expect(dialog.getByLabel('Waluta ręcznej ceny')).toHaveValue('PLN');
+  await dialog.getByLabel('Liczba sztuk').fill('5');
+  await dialog.getByLabel('Zapłacona kwota w PLN').fill('500');
+  await dialog.getByLabel('Data zakupu').fill('2026-01-10');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  // Another 5 shares at 120 PLN.
+  await expect(page.getByTestId('net-worth')).toHaveText(amount('10 200 zł'));
 });
 
 test('EODHD prices stay on the computer with the key', async ({ world }) => {
@@ -97,8 +118,8 @@ test('EODHD prices stay on the computer with the key', async ({ world }) => {
   await page.getByRole('button', { name: 'Zapisz klucz' }).click();
   await addFund(page);
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nazwa, symbol lub ISIN').fill('zmyślony');
-  await dialog.getByLabel('Nazwa, symbol lub ISIN').press('Enter');
+  await dialog.getByLabel(SEARCH).fill('zmyślony');
+  await dialog.getByLabel(SEARCH).press('Enter');
   await expect(dialog.getByText('EODHD nie przyjmuje Waszego klucza')).toBeVisible();
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
 

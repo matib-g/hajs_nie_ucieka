@@ -34,7 +34,7 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 | Typ aktywa | Skąd wartość |
 | --- | --- |
 | Konto, lokata | Saldo wpisane ręcznie, odsetki lokaty według oprocentowania |
-| ETF, akcje | Liczba jednostek × cena × kurs NBP |
+| ETF, akcje | Liczba sztuk × cena × kurs NBP |
 | Obligacje skarbowe | Wartość nominalna i odsetki narosłe do dziś |
 | Złoto | Gramy czystego złota × cena NBP. Cena w skupie może być inna |
 | Nieruchomość, samochód | Wycena wpisana ręcznie |
@@ -72,7 +72,7 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 ### Smaczki
 
 - Każdy dział ma kolor i giloszowy wzór jak na banknocie.
-- Grosik wodzi oczami za kursorem, śpi od 22 do 6, a kliknięty próbuje uciec, wraca i mówi coś przydatnego o majątku.
+- Grosik wodzi oczami za kursorem, śpi od 22 do 6, a kliknięty próbuje uciec. Dymek pojawia się dopiero, gdy wróci, i mówi coś przydatnego o majątku. Bez kliknięcia Grosik odzywa się tylko w pustym portfelu i przez sen.
 - Przy nadpłacie Grosik biegnie po osi spłaty do nowej daty końca.
 - Odświeżanie notowań ma żartobliwe komunikaty, a wykres zaznacza okrągłe progi majątku.
 - Animacje trwają najwyżej około dwóch sekund, nie blokują pracy i znikają przy systemowym ograniczeniu ruchu.

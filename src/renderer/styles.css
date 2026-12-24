@@ -92,7 +92,8 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 }
 
 /* Banknote header */
-.hero { position: relative; overflow: hidden; border-radius: 22px; background: var(--note); color: #fff; padding: 28px clamp(18px, 3vw, 36px); }
+/* Clipped, not hidden: a hidden overflow can still scroll sideways after Grosik when he runs away. */
+.hero { position: relative; overflow: clip; border-radius: 22px; background: var(--note); color: #fff; padding: 28px clamp(18px, 3vw, 36px); }
 .hero > .guilloche { position: absolute; right: -90px; top: -130px; width: 560px; height: 560px; pointer-events: none; animation: spin 160s linear infinite; transform-origin: 50% 50%; }
 .hero > .hero-body { position: relative; }
 .hero h1 { font-size: 18px; font-weight: 600; }
@@ -316,7 +317,8 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .grosik.running .leg { animation: step 0.22s linear infinite; transform-box: fill-box; transform-origin: top; }
 .grosik.running .leg.other { animation-name: step-other; }
 .grosik.hopping { animation: hop 0.7s ease-out; }
-.bubble { max-width: 240px; padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: #fff; color: #14231c; font-size: 15px; font-weight: 500; }
+.speech { width: 240px; display: flex; justify-content: flex-end; }
+.bubble { max-width: 240px; animation: pop 0.25s ease-out; padding: 12px 16px; border-radius: 16px 16px 4px 16px; background: #fff; color: #14231c; font-size: 15px; font-weight: 500; }
 .race { position: relative; height: 128px; margin: 10px 46px 0 0; }
 .race .track { position: absolute; left: 0; right: 0; bottom: 30px; height: 6px; border-radius: 3px; background: #ffffff45; }
 .race .done { right: auto; background: #f4bb35; transition: width 0.6s cubic-bezier(0.3, 1.3, 0.5, 1); }
@@ -339,6 +341,7 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 @keyframes step { 50% { transform: rotate(38deg); } }
 @keyframes step-other { 50% { transform: rotate(-38deg); } }
 @keyframes escape { 0% { transform: none; } 42% { transform: translateX(420px); } 50% { transform: translateX(420px) scaleX(-1); } 94% { transform: translateX(0) scaleX(-1); } 100% { transform: none; } }
+@keyframes pop { from { transform: scale(0.8); opacity: 0; } }
 @keyframes drop { from { transform: translateY(-90px); opacity: 0; } }
 @keyframes hop { 30% { transform: translateY(-16px) rotate(-6deg); } 60% { transform: none; } 80% { transform: translateY(-6px); } }
 

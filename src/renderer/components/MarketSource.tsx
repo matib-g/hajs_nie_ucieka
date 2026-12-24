@@ -44,7 +44,7 @@ export function MarketSource() {
         ))}
       </fieldset>
       {market.source !== 'none' && (
-        <p className="small muted">Ceny pobierają się raz dziennie. Źródło widzi symbole, o które pyta aplikacja, ale nie kwoty ani liczbę jednostek.</p>
+        <p className="small muted">Ceny pobierają się raz dziennie. Źródło widzi symbole, o które pyta aplikacja, ale nie kwoty ani liczbę sztuk.</p>
       )}
       {phase === 'demo' && <p className="small muted">W demo ceny są zmyślone. Źródło wybierzecie we własnym portfelu.</p>}
       {market.hasKey && market.source === 'eodhd' && (

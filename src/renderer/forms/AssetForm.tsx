@@ -9,7 +9,7 @@ import { ListingPicker } from './ListingPicker';
 import { useForm } from './useForm';
 
 const isUnitBased = (name: Asset['class']) => name === 'fund' || name === 'gold' || name === 'bond';
-const UNIT_LABEL = { fund: 'Liczba jednostek', gold: 'Gramy czystego złota', bond: 'Liczba obligacji' } as const;
+const UNIT_LABEL = { fund: 'Liczba sztuk', gold: 'Gramy czystego złota', bond: 'Liczba obligacji' } as const;
 
 export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClose(): void; onRemoved?(): void }) {
   const { data, today, refreshQuotes } = useStore();
@@ -29,8 +29,9 @@ export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClos
   const kind = form.values.class;
   const canUseAccount = kind === 'fund' || kind === 'bond' || kind === 'account';
 
-  const pickListing = (picked: Listing | null) => {
+  const pickListing = (picked: Listing | null, name = '') => {
     setListing(picked);
+    if (!form.values.name.trim()) form.set('name', name.slice(0, 120));
     // Typed prices keep their own currency, so it only changes while there are none.
     const typed = data.assetEvent.some((event) => event.assetId === asset?.id && event.kind === 'price');
     if (picked && !typed) form.set('currency', picked.currency === 'GBX' ? 'GBP' : picked.currency);

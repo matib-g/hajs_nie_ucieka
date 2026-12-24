@@ -13,8 +13,8 @@ const unitOf = (listing: Listing) => (listing.currency === 'GBX' ? 'pensów' : l
 const priceText = (found: FoundListing) =>
   found.price === null ? unitOf(found) : `${number(found.price, 4)} ${unitOf(found)}${found.date ? `, ${dayMonth(found.date)}` : ''}`;
 
-/** Connects a fund or a share with its price on an exchange. */
-export function ListingPicker({ value, onChange }: { value: Listing | null; onChange(listing: Listing | null): void }) {
+/** Connects a fund or a share with its price on an exchange. Tells its name too, when it was found by searching. */
+export function ListingPicker({ value, onChange }: { value: Listing | null; onChange(listing: Listing | null, name?: string): void }) {
   const { market, phase, searchListings } = useStore();
   const labelId = useId();
   const [text, setText] = useState('');
@@ -71,7 +71,7 @@ export function ListingPicker({ value, onChange }: { value: Listing | null; onCh
           void search();
         }}
       >
-        <TextField label="Nazwa, symbol lub ISIN" className="wide" value={text} onChange={setText} />
+        <TextField label="Nazwa spółki lub ETF-u, symbol albo ISIN" className="wide" value={text} onChange={setText} />
         <button type="button" className="button quiet" disabled={busy} onClick={() => void search()}>
           {busy ? 'Szukam…' : 'Szukaj'}
         </button>
@@ -83,7 +83,7 @@ export function ListingPicker({ value, onChange }: { value: Listing | null; onCh
       {found && found.length > 0 && (
         <div className="found">
           {found.map((item) => (
-            <button key={item.symbol} type="button" className="position" onClick={() => onChange({ symbol: item.symbol, currency: item.currency })}>
+            <button key={item.symbol} type="button" className="position" onClick={() => onChange({ symbol: item.symbol, currency: item.currency }, item.name)}>
               <span className="grow">
                 <span className="line-title">{item.name}</span>
                 <span className="line-note">{item.symbol}</span>
