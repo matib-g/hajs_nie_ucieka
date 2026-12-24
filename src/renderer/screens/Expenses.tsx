@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { addMonths, monthOf, yearOf } from '../../core/dates';
 import { byCategory, endExpense, markId, nextDate, recentAverage, summariseMonths, type Occurrence } from '../../core/expenses';
+import { forecastMonths } from '../../core/forecast';
 import { instalmentsOf } from '../../core/loans';
 import type { Expense } from '../../core/model';
-import { activeIn, calculateTax } from '../../core/tax';
-import { taxRules } from '../../core/taxRules';
 import type { Navigate } from '../App';
+import { balanceLabel, Forecast } from '../components/Forecast';
 import { Hero, Stats } from '../components/Hero';
 import { Icon } from '../components/icons';
 import { SelectField, TextField } from '../components/ui';
@@ -13,7 +13,6 @@ import { CATEGORY_OPTIONS, ExpenseForm, REPEAT_OPTIONS } from '../forms/ExpenseF
 import { useForm } from '../forms/useForm';
 import { CATEGORY_NAMES, dayMonth, longDate, monthName, monthYear, REPEAT_NAMES, zl, zlGr } from '../format';
 import { newId, useStore } from '../store';
-import { taxSettings } from './Income';
 
 const WINDOW = 12;
 
@@ -97,17 +96,10 @@ export function Expenses({ navigate }: { navigate: Navigate }) {
   const months = useMemo(() => summariseMonths(data, Array.from({ length: WINDOW }, (_, index) => addMonths(first, index)), today), [data, first, today]);
   const current = useMemo(() => months.find((item) => item.month === month) ?? summariseMonths(data, [month], today)[0]!, [months, data, month, today]);
   const average = useMemo(() => recentAverage(data, today), [data, today]);
-  const netIncome = useMemo(() => {
-    const rules = taxRules(yearOf(month));
-    if (!rules || !data.income.some((income) => activeIn(income, month))) return null;
-    const { joint, deductIkze } = taxSettings(data);
-    const tax = calculateTax({ people: data.person, incomes: data.income, contributions: data.contribution, rules, joint, deductIkze });
-    return tax.net / 12;
-  }, [data, month]);
+  const forecast = useMemo(() => forecastMonths(data, [month], today)[0]!, [data, month, today]);
 
   const top = Math.max(1, ...months.map((item) => item.total));
   const difference = average === null ? null : current.total - average;
-  const left = netIncome === null ? null : netIncome - current.total;
   const categories = byCategory(current.occurrences);
   const recurring = [
     ...data.liability.flatMap((liability) => {
@@ -148,7 +140,7 @@ export function Expenses({ navigate }: { navigate: Navigate }) {
             items={[
               { label: 'Zapłacone', value: zl(current.paid) },
               { label: 'Zaplanowane', value: zl(current.planned) },
-              ...(left === null ? [] : [{ label: left >= 0 ? 'Zostaje z dochodów' : 'Brakuje do dochodów', value: zl(Math.abs(left)), note: 'średni miesięczny dochód na rękę minus wydatki' }]),
+              ...(forecast.balance === null ? [] : [{ label: balanceLabel(forecast, today), value: zl(Math.abs(forecast.balance)), note: 'szczegóły niżej, w prognozie' }]),
             ]}
           />
         </div>
@@ -196,6 +188,8 @@ export function Expenses({ navigate }: { navigate: Navigate }) {
           </div>
         </div>
       </section>
+
+      <Forecast forecast={forecast} summary={current} navigate={navigate} onMonth={show} onEdit={open} />
 
       <AddExpense onAdded={(expense) => show(monthOf(expense.date))} />
 

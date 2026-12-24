@@ -156,5 +156,6 @@ export function demoHousehold(today: IsoDate): Household {
   spend('Kolacja z przyjaciółmi', 'fun', 350, month(0, 31));
   spend('Nowa pralka', 'home', 2_300, month(1, 16));
   spend('Narty', 'fun', 4_200, month(2, 6));
+  spend('Remont łazienki', 'home', 9_800, month(4, 12));
   return data;
 }

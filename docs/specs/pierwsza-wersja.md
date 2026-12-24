@@ -57,7 +57,7 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 - Zakończenie wydatku cyklicznego usuwa przyszłe wystąpienia i zostawia historię.
 - Raty kredytów i leasingu pojawiają się w wydatkach same, na podstawie zobowiązań, więc nie trzeba ich wpisywać drugi raz.
 - Miesiąc porównujemy ze średnią z trzech wcześniejszych pełnych miesięcy, w których był choć jeden wydatek.
-- „Zostaje z dochodów” to miesięczny dochód na rękę minus wydatki zapłacone i zaplanowane w tym miesiącu.
+- Nadwyżkę lub niedobór miesiąca opisuje `prognoza-budzetu.md`.
 
 ### Dochody i podatek
 
@@ -186,7 +186,7 @@ Składki ZUS wynoszą razem 36 523,44 zł, a zdrowotne 20 688,84 zł. W warianci
 
 ## Czego nie robimy w tej wersji
 
-Limity budżetu na kategorie i prognozy wydatków, działalność gospodarcza (Mati potrzebuje jej na późniejszym etapie), ulgi w podatku, symulacje „mam X PLN”, cele finansowe, kryptowaluty, import z banku, wydanie na Windows, porady inwestycyjne i podatkowe.
+Limity budżetu na kategorie, działalność gospodarcza (Mati potrzebuje jej na późniejszym etapie), ulgi w podatku, symulacje „mam X PLN”, cele finansowe, kryptowaluty, import z banku, wydanie na Windows, porady inwestycyjne i podatkowe.
 
 ## Kiedy wersja jest gotowa
 

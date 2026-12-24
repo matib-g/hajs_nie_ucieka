@@ -13,9 +13,12 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 - **Net worth:** accounts, funds and shares, treasury bonds, gold, property and cars, with a chart over time and a breakdown by asset class. Every position opens to its own history and transactions.
 - **Debts:** mortgages, cash loans and leases with a full schedule. Sliders show how much interest an overpayment saves and when the loan ends.
 - **Expenses:** past months, planned one-off and recurring expenses, and a comparison with recent months. Loan instalments appear on their own.
+- **Monthly forecast:** what will be left or missing in a month, from take-home pay, planned expenses and typical everyday spending, with ways to use a surplus or cover a gap.
 - **Income and tax:** employment, private rental and other income, with the yearly tax, joint filing and IKZE deductions.
 - **IKE, IKZE, OKI:** yearly limits, deposits and an estimate of the OKI tax.
 - **Demo:** a made-up family to click through. It saves nothing.
+
+![Monthly forecast with a predicted shortfall and ways to cover it](docs/images/forecast.png)
 
 ![Overpayment calculator with sliders and two balance curves](docs/images/debts.png)
 
@@ -65,7 +68,7 @@ npm test
 npm run test:e2e
 ```
 
-The project is built with Claude Code from a written [specification](docs/specs/pierwsza-wersja.md). Its numeric examples are unit tests. Documents in `docs` are in Polish.
+The project is built with Claude Code from written [specifications](docs/specs). Their numeric examples are unit tests. Documents in `docs` are in Polish.
 
 ## License
 
