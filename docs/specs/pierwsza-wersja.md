@@ -67,7 +67,7 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 - Użytkownik włącza wspólne rozliczenie i odliczenie IKZE. Aplikacja pokazuje, ile każde z nich oszczędza.
 - Wynik to podatek za cały rok. Aplikacja wyjaśnia, że zaliczki od pensji pobiera pracodawca.
 - Dla innego dochodu nie liczymy składek i aplikacja to pisze.
-- Poza wyliczeniem zostają ulga na dzieci, ulga dla młodych i działalność gospodarcza.
+- Poza wyliczeniem zostają ulga na dzieci i ulga dla młodych. Działalność gospodarczą opisuje `dzialalnosc-gospodarcza.md`.
 
 ### Smaczki
 

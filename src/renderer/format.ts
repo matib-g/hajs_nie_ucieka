@@ -83,6 +83,7 @@ export const REPEAT_NAMES: Record<Expense['every'], string> = {
 
 export const INCOME_NAMES: Record<Income['kind'], string> = {
   employment: 'Umowa o pracę, kwota brutto',
+  business: 'Działalność gospodarcza',
   rental: 'Najem prywatny, ryczałt',
   other: 'Inny dochód po kosztach, według skali',
 };

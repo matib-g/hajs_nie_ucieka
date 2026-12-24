@@ -79,6 +79,25 @@ test('an income gives the yearly tax', async ({ world }) => {
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await page.getByRole('group', { name: 'Rok podatkowy' }).getByRole('button', { name: '2026' }).click();
   await expect(page.getByTestId('tax-total')).toHaveText(amount('6 229 zł'));
+
+  // The salary is above the minimum wage, so only the health contribution is due.
+  await page.getByRole('button', { name: 'Dodaj dochód' }).click();
+  await page.getByLabel('Nazwa').fill('Studio graficzne');
+  await page.getByLabel('Rodzaj').selectOption({ label: 'Działalność gospodarcza' });
+  await expect(page.getByText(/wystarczy sama zdrowotna/)).toBeVisible();
+  await page.getByLabel('Składki ZUS').selectOption({ label: 'Tylko zdrowotna: etat albo ulga na start' });
+  await page.getByLabel('Przychód miesięcznie').fill('20 000');
+  await page.getByLabel('Koszty miesięcznie').fill('4000');
+  await page.getByLabel('Forma opodatkowania').selectOption({ label: 'Ryczałt od przychodu' });
+  await page.getByLabel('Od kiedy').fill('2026-01-01');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('34 431 zł'));
+
+  await page.getByRole('button', { name: /^Studio graficzne/ }).click();
+  await expect(page.getByLabel('Koszty miesięcznie')).toHaveValue('4000');
+  await page.getByLabel('Forma opodatkowania').selectOption({ label: 'Podatek liniowy, 19%' });
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('40 921 zł'));
 });
 
 test('the demo forecasts a surplus and a shortfall that a smaller expense closes', async ({ world }) => {

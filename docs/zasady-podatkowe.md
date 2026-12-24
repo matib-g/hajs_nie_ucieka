@@ -76,6 +76,30 @@ Składki emerytalną i rentową płaci się do rocznego limitu podstawy: 282 600
 
 Źródło: [rocketjobs.pl](https://rocketjobs.pl/blog/skladki-zus-2026-i-2027-ile-placi-pracownik-i-firma).
 
+## Działalność gospodarcza
+
+Przeczytane 24 grudnia 2026 w streszczeniach wyszukiwarki, bo strony ze źródłami były niedostępne ze środowiska Claude. Treści ustaw i obwieszczeń nie sprawdzono.
+
+| Zasada | 2026 | 2027 |
+| --- | --- | --- |
+| Płaca minimalna | 4 806 zł | 4 950 zł |
+| Pełna podstawa składek, 60% prognozowanego wynagrodzenia | 5 652 zł | 6 019,80 zł |
+| Preferencyjna podstawa, 30% płacy minimalnej | 1 441,80 zł | 1 485 zł |
+| Minimalna zdrowotna na skali i podatku liniowym | 314,96 zł za styczeń, potem 432,54 zł | 432,54 zł za styczeń, potem 445,50 zł |
+| Limit odliczenia zdrowotnej na podatku liniowym | 14 100 zł | 15 100 zł |
+| Zdrowotna na ryczałcie: do 60 000 zł, do 300 000 zł i powyżej | 498,35 zł, 830,58 zł i 1 495,04 zł | Nieznana. GUS poda wynagrodzenie za IV kwartał w styczniu 2027, a do tego czasu aplikacja używa kwot z 2026 i to pisze |
+
+- **Składki społeczne:** emerytalna 19,52%, rentowa 8%, wypadkowa 1,67% i dobrowolna chorobowa 2,45%. Do tego Fundusz Pracy 2,45%, gdy podstawa wynosi co najmniej tyle co płaca minimalna.
+- **Ulgi w składkach:** ulga na start to 6 miesięcy bez składek społecznych, potem 24 miesiące składek preferencyjnych. Mały ZUS Plus to połowa średniego miesięcznego dochodu z poprzedniego roku, przez 36 miesięcy w każdych 60 i przy przychodzie do 120 000 zł.
+- **Etat i działalność:** przy pensji co najmniej minimalnej z działalności płaci się tylko składkę zdrowotną.
+- **Składka zdrowotna:** 9% dochodu na skali, bez odliczenia. 4,9% na podatku liniowym, z odliczeniem do limitu. Na ryczałcie 9% od 60%, 100% albo 180% przeciętnego wynagrodzenia, a od przychodu odlicza się połowę zapłaconej składki.
+- **Fundusz Pracy** jest kosztem na skali i podatku liniowym. Na ryczałcie się go nie odlicza.
+- **Podatek liniowy:** 19%. Podatek liniowy i ryczałt z działalności wykluczają wspólne rozliczenie małżonków, a najem prywatny nie.
+- **Stawki ryczałtu:** 2%, 3%, 5,5%, 8,5%, 10%, 12%, 14%, 15% i 17%. O stawce decyduje rodzaj usługi według PKWiU, a opisy w formularzu to tylko przykłady.
+- **Weto z 27 listopada 2026** objęło też niższy limit przychodów dla ryczałtu, więc zostaje 2 mln euro. Według dostępnych wiadomości Sejm nie głosował jeszcze nad odrzuceniem weta. Gdyby je odrzucił, trzeba zmienić skalę na 2027 rok.
+
+Źródła: [ZUS, składki społeczne 2026](https://www.zus.pl/baza-wiedzy/skladki-wskazniki-odsetki/skladki/wysokosc-skladek-na-ubezpieczenia-spoleczne), [ZUS, zdrowotna 2026](https://www.zus.pl/-/informacja-w-sprawie-podstawy-wymiaru-sk%C5%82adki-oraz-kwoty-sk%C5%82adki-na-ubezpieczenie-zdrowotne-w-2026-r.), [mizzox.com, składki 2027](https://mizzox.com/baza-wiedzy/skladki-zus-2027/), [taxkate.pl, zdrowotna 2027](https://taxkate.pl/baza-wiedzy/zus/skladka-zdrowotna/), [pit.pl, limit odliczenia 2027](https://www.pit.pl/aktualnosci/podatek-liniowy-limit-odliczenia-skladki-zdrowotnej-wzrosnie-do-151-tys-zl-ale-nie-wszyscy-skorzystaja), [taxmachine.pl, odliczanie składek](https://taxmachine.pl/podatki/skladki-zus), [biznesprosto.pl, etat i działalność](https://biznesprosto.pl/artykuly/etat-i-dzialalnosc-zbieg-zus-2026), [poradnikprzedsiebiorcy.pl, Mały ZUS Plus](https://poradnikprzedsiebiorcy.pl/-maly-zus-jak-rozliczac-skladki-od-dochodu), [poradnikprzedsiebiorcy.pl, wspólne rozliczenie](https://poradnikprzedsiebiorcy.pl/-wspolne-rozliczenie-malzonkow-opodatkowanych-liniowo-i-ryczaltem), [biznesprosto.pl, stawki ryczałtu](https://biznesprosto.pl/artykuly/ryczalt-stawki-2026), [infor.pl, weto](https://ksiegowosc.infor.pl/wiadomosci/7694942,podatki-2027-prezydent-nawrocki-wetuje-nie-bedzie-nowej-skali-podatkowej-pit-wyzszej-stawki-cit-i-nizszego-limitu-ryczaltu.html), [PAP, głosowanie nad wetem](https://biznes.pap.pl/wiadomosci/gospodarka/sejm-nie-bedzie-glosowac-w-biezacym-tygodniu-nad-odrzuceniem-weta-prezydenta).
+
 ## Najem prywatny
 
 - Ryczałt od przychodu, bez odliczania kosztów: 8,5% do 100 000 zł rocznie i 12,5% od nadwyżki.

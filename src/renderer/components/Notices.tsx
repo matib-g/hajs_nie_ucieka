@@ -5,6 +5,7 @@ import { CATEGORY_NAMES, longDate, plural, zlGr } from '../format';
 import { ERROR_TEXT, useStore } from '../store';
 import { MoveNotices } from './MoveWallet';
 import { Dialog } from './ui';
+import { describeBusiness, type BusinessTerms } from '../business';
 
 const TYPE_NAMES: Record<EntityType, string> = {
   person: 'Osoba',
@@ -42,6 +43,7 @@ function differences(conflict: Conflict, data: AnyEntity): string[] {
       if (typeof value === 'boolean') return `${label}: ${value ? 'tak' : 'nie'}`;
       if (key === 'assetIds') return `${label}: ${(value as string[]).length}`;
       if (key === 'listing') return `${label}: ${(value as Listing).symbol}`;
+      if (key === 'business') return `warunki działalności: ${describeBusiness(value as BusinessTerms)}`;
       if (typeof value === 'object') return describeTerms(label, value);
       return `${label}: ${String(value)}`;
     });

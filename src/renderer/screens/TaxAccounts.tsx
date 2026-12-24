@@ -25,7 +25,7 @@ export function TaxAccounts({ navigate }: { navigate: Navigate }) {
     (['IKE', 'IKZE'] as const).map((account) => ({
       key: `${person.id}-${account}`,
       name: `${account}, ${person.name}`,
-      ...contributionLimit(data.contribution, person.id, account, rules),
+      ...contributionLimit(data, person.id, account, rules),
     })),
   );
   const left = limits.reduce((sum, limit) => sum + limit.left, 0);
