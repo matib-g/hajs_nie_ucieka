@@ -1,24 +1,26 @@
 import { useState } from 'react';
 import { parseRecoveryKey } from '../../core/recoveryKey';
-import { MIN_PASSWORD_LENGTH } from '../../shared';
 import { GrosikFace, isNight } from '../components/Grosik';
 import { Hero } from '../components/Hero';
-import { TextField } from '../components/ui';
+import { Segmented, TextField } from '../components/ui';
+import { newPasswordProblem, type PasswordProblem } from '../forms/newPassword';
 import { ERROR_TEXT, useStore } from '../store';
 
-const TITLE = { unlock: 'Otwórz portfel', create: 'Ustal wspólne hasło', recover: 'Ustal nowe hasło' };
+const TITLE = { unlock: 'Otwórz portfel', create: 'Jak otwierać portfel?', recover: 'Ustal nowe hasło' };
 const SUBMIT = { unlock: 'Otwórz', create: 'Utwórz portfel', recover: 'Zmień hasło i otwórz' };
 
 export function Welcome() {
   const { info, error, clearError, chooseFolder, open, recover, startDemo } = useStore();
   const [forgotten, setForgotten] = useState(false);
   const [recoveryKey, setRecoveryKey] = useState('');
+  const [protection, setProtection] = useState<'password' | 'none'>('password');
   const [password, setPassword] = useState('');
   const [repeated, setRepeated] = useState('');
-  const [problem, setProblem] = useState<{ field: 'key' | 'password' | 'repeated'; text: string } | null>(null);
+  const [problem, setProblem] = useState<PasswordProblem | { field: 'key'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const action = !info.hasVault ? 'create' : forgotten && info.hasRecoveryKey ? 'recover' : 'unlock';
-  const setsPassword = action !== 'unlock';
+  const usesPassword = action === 'create' ? protection === 'password' : !info.withoutPassword;
+  const setsPassword = usesPassword && action !== 'unlock';
 
   const switchTo = (recovering: boolean) => {
     setForgotten(recovering);
@@ -32,13 +34,11 @@ export function Welcome() {
     if (action === 'recover' && !parseRecoveryKey(recoveryKey)) {
       return setProblem({ field: 'key', text: 'Klucz ma 32 znaki, w 8 grupach po 4. Sprawdź, czy niczego nie brakuje.' });
     }
-    if (setsPassword && password.length < MIN_PASSWORD_LENGTH) {
-      return setProblem({ field: 'password', text: `Hasło musi mieć co najmniej ${MIN_PASSWORD_LENGTH} znaków.` });
-    }
-    if (setsPassword && password !== repeated) return setProblem({ field: 'repeated', text: 'Hasła są różne.' });
+    const wrong = setsPassword ? newPasswordProblem(password, repeated) : null;
+    if (wrong) return setProblem(wrong);
     setProblem(null);
     setBusy(true);
-    const ok = await (action === 'recover' ? recover(recoveryKey, password) : open(action, password));
+    const ok = await (action === 'recover' ? recover(recoveryKey, password) : open(action, usesPassword ? password : null));
     if (!ok) setBusy(false);
   };
 
@@ -64,7 +64,7 @@ export function Welcome() {
         {info.folder === null ? (
           <>
             <h2 className="serif">Gdzie trzymać dane?</h2>
-            <p>Wybierz folder na komputerze albo wspólny folder w Dysku Google. Pliki będą zaszyfrowane.</p>
+            <p>Wybierz folder na komputerze albo wspólny folder w Dysku Google. W następnym kroku zdecydujecie, czy chronić go hasłem.</p>
             <div>
               <button type="button" className="button" onClick={() => void chooseFolder()}>
                 Wybierz folder
@@ -85,7 +85,30 @@ export function Welcome() {
             <p style={{ overflowWrap: 'anywhere' }}>
               <span className="muted">Folder:</span> {info.folder}
             </p>
-            {action === 'create' && <p>Hasło szyfruje dane, a aplikacja go nie zapisuje. Za chwilę dostaniecie też klucz odzyskiwania na wypadek, gdybyście je zapomnieli.</p>}
+            {action === 'create' && (
+              <>
+                <Segmented
+                  label="Ochrona portfela"
+                  value={protection}
+                  options={[
+                    { value: 'password', label: 'Z hasłem' },
+                    { value: 'none', label: 'Bez hasła' },
+                  ]}
+                  onChange={(value) => {
+                    setProtection(value);
+                    setProblem(null);
+                  }}
+                />
+                {protection === 'password' ? (
+                  <p>Wspólne hasło szyfruje dane, a aplikacja go nie zapisuje. Za chwilę dostaniecie też klucz odzyskiwania na wypadek, gdybyście je zapomnieli.</p>
+                ) : (
+                  <p>
+                    Aplikacja otworzy się od razu, bez logowania. <strong>Dane nie będą chronione:</strong> przeczyta je każdy, kto ma dostęp do tego komputera lub folderu, a na Dysku Google także do Waszego konta Google. Hasło możecie ustalić później w Ustawieniach.
+                  </p>
+                )}
+              </>
+            )}
+            {action === 'unlock' && info.withoutPassword && <p>Ten portfel nie ma hasła.</p>}
             {action === 'recover' && <p>Przepisz klucz z kartki. Nowe hasło będzie obowiązywać na wszystkich komputerach.</p>}
             {action === 'recover' && (
               <div className="fields">
@@ -102,25 +125,27 @@ export function Welcome() {
                 />
               </div>
             )}
-            <div className="fields">
-              <TextField
-                key={action}
-                label={action === 'recover' ? 'Nowe hasło' : 'Hasło'}
-                type="password"
-                autoFocus={action !== 'recover'}
-                value={password}
-                error={problem?.field === 'password' ? problem.text : undefined}
-                onChange={(value) => {
-                  setPassword(value);
-                  setProblem(null);
-                }}
-              />
-              {setsPassword && (
-                <TextField label="Powtórz hasło" type="password" value={repeated} error={problem?.field === 'repeated' ? problem.text : undefined} onChange={setRepeated} />
-              )}
-            </div>
+            {usesPassword && (
+              <div className="fields">
+                <TextField
+                  key={action}
+                  label={action === 'recover' ? 'Nowe hasło' : 'Hasło'}
+                  type="password"
+                  autoFocus={action !== 'recover'}
+                  value={password}
+                  error={problem?.field === 'password' ? problem.text : undefined}
+                  onChange={(value) => {
+                    setPassword(value);
+                    setProblem(null);
+                  }}
+                />
+                {setsPassword && (
+                  <TextField label="Powtórz hasło" type="password" value={repeated} error={problem?.field === 'repeated' ? problem.text : undefined} onChange={setRepeated} />
+                )}
+              </div>
+            )}
             <div className="row">
-              <button className="button" disabled={busy || password === ''}>
+              <button className="button" disabled={busy || (usesPassword && password === '')}>
                 {busy ? 'Otwieram…' : SUBMIT[action]}
               </button>
               <button type="button" className="button quiet" onClick={() => void chooseFolder()}>

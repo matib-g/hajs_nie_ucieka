@@ -6,11 +6,17 @@ export interface Api {
   info(): Promise<Info>;
   /** Opens the system folder picker. The path never comes from the window. */
   chooseFolder(): Promise<Info>;
-  create(password: string): Promise<Reply<{ state: State; recoveryKey: string }>>;
-  unlock(password: string): Promise<Reply<State>>;
+  /** Null creates a wallet without a password, which has no recovery key. */
+  create(password: string | null): Promise<Reply<{ state: State; recoveryKey: string | null }>>;
+  /** Null opens a wallet that has no password. */
+  unlock(password: string | null): Promise<Reply<State>>;
   /** Sets a new password with the help of the recovery key. */
   recover(recoveryKey: string, password: string): Promise<Reply<State>>;
+  /** Null when the wallet was made by a version that did not keep its key. */
+  recoveryKey(): Promise<Reply<string | null>>;
   newRecoveryKey(password: string): Promise<Reply<string>>;
+  /** Protects a wallet that had no password. Returns its recovery key. */
+  setPassword(password: string): Promise<Reply<string>>;
   lock(): Promise<void>;
   reload(): Promise<Reply<State>>;
   save(mutations: Mutation[]): Promise<Reply<State>>;
@@ -34,11 +40,13 @@ export interface Info {
   folder: string | null;
   hasVault: boolean;
   hasRecoveryKey: boolean;
+  withoutPassword: boolean;
   device: string;
 }
 
 export type ErrorCode =
   | 'wrong-password'
+  | 'password-set'
   | 'wrong-recovery-key'
   | 'damaged-vault'
   | 'same-folder'

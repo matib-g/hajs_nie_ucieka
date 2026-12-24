@@ -25,6 +25,8 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 - Komputer, który przeniósł portfel do innego folderu, zostawia w swoim katalogu `changes/<komputer>/` zaszyfrowany plik `moved.json`. Zmiany są zbiorem, więc kopie z dwóch folderów łączą się tak samo jak pliki z dwóch komputerów (`docs/specs/przenoszenie-danych.md`).
 - Dane szyfruje losowy klucz (AES-256-GCM), a ten klucz chroni wspólne hasło (scrypt). Hasła nigdzie nie zapisujemy.
 - Drugą kopię klucza danych chroni losowy, 160-bitowy klucz odzyskiwania. Nowe hasło lub nowy klucz zmienia tylko `vault.json`. Wcześniejsza kopia tego pliku, na przykład z historii Dysku Google, nadal otwiera się starym hasłem lub kluczem.
+- Klucz odzyskiwania leży w `vault.json` zaszyfrowany kluczem danych, więc otwarty portfel może go wydrukować ponownie.
+- Rodzina może wybrać portfel bez hasła. Klucz danych leży wtedy w `vault.json` wprost i szyfrowanie niczego nie chroni. Szczegóły są w `docs/specs/dostep-i-samouczek.md`.
 
 ## Wyceny
 

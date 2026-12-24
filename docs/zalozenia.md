@@ -28,6 +28,12 @@ Po przetestowaniu pierwszej wersji, 24 grudnia 2026:
 
 > potestowałem aplikację i bardzo mi się podoba. Przyszło mi do głowy, że przydałaby się taka funkcjonalność, że na podstawie dochodów oraz planowanych i prognozowanych wydatków powinna pojawiać się prognozowana kwota nadwyżki (lub, że braknie budżetu) poto, żeby albo te pieniądze gdzieś zainwestować, albo obniżyć planowane wydatki lub dołożyć pieniędzy do budżetu na dany miesiac z oszczędności.
 
+Pomysły na łatwiejszy start i dostęp, również z 24 grudnia 2026 (fragment wiadomości):
+
+> * kod do odzyskiwania konta powinien być możliwy do wydrukowania zawsze, gdy użytkownik jest zalogowany w aplikacji - po dłuższym czasie może się zgubić
+> * powinna być opcja używania aplikacji bez logowania - jeśli użytkownik tak wybierze na początku
+> * przy pierwszym otwarciu powinien wyświetlać się prostu i krótki samouczek, jak koszystać z aplikacji z informacjami, że dane nigdzie nie są wysyłane itd oraz że kod do odzyskiwania konta można wydrukować z aplikacji zawsze po zalogowaniu oraz inne niezbędne informacje
+
 Z kolejnej listy uwag, 24 grudnia 2026:
 
 > możliwość migracji danych z dysku lokalnego na google drive i odwrotnie
@@ -41,8 +47,9 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Forma | Program na komputerze z własnym oknem. Teraz macOS, później możliwy Windows dla znajomych |
 | Kto wpisuje dane | Kilka osób, rzadko w tym samym czasie |
 | Współdzielenie | Jedno wspólne konto Google. Dysk Google jest widoczny jako zwykły folder, więc aplikacja nie loguje się do Google |
-| Widoczność danych | Wszyscy widzą wszystko, a dane chroni wspólne hasło |
-| Zapomniane hasło | Klucz odzyskiwania do wydrukowania. Kto ma klucz i pliki, otworzy dane bez hasła |
+| Widoczność danych | Wszyscy widzą wszystko, a dane chroni wspólne hasło. Na początku można wybrać portfel bez hasła |
+| Zapomniane hasło | Klucz odzyskiwania do wydrukowania, zawsze po zalogowaniu. Kto ma klucz i pliki, otworzy dane bez hasła |
+| Pierwsze otwarcie | Krótki samouczek: jak zacząć, gdzie są dane i jak wydrukować klucz (`docs/specs/dostep-i-samouczek.md`) |
 | Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
 | Pierwsza wersja | Majątek, kredyty z nadpłatą, stałe dochody z podatkiem oraz wydatki przeszłe i planowane |
 | Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
@@ -61,6 +68,8 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 To interpretacje, nie słowa Matiego.
 
 - „W pełni lokalnie”: bez własnego serwera i bez konta w aplikacji. Do internetu trafiają tylko zapytania o notowania, bez kwot i liczby jednostek.
+- „Bez logowania”: aplikacja otwiera portfel sama, a dane nie są chronione. Aplikacja mówi to przed wyborem.
+- „Dane nigdzie nie są wysyłane”: aplikacja ich nie wysyła. Folder Dysku Google synchronizuje program Google, więc samouczek o tym wspomina.
 - „Póki co”: wersja z serwerem jest możliwa później, ale nie projektujemy pod nią na zapas.
 - „Zmiana wartości do dnia dzisiejszego”: historia wycen każdego składnika oraz wykres wartości majątku netto.
 - „Optymalizacje podatkowe”: aplikacja liczy skutki podatkowe każdego konta i pokazuje niewykorzystane limity. Nie udziela porad.

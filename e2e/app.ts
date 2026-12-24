@@ -12,8 +12,8 @@ interface Computer {
 
 export interface World {
   folder: string;
-  /** Starts the app as a separate computer with its own settings. */
-  start(name?: string): Promise<Computer>;
+  /** Starts the app as a separate computer with its own settings. Its first start skips the tutorial. */
+  start(name?: string, options?: { tutorial: 'keep' }): Promise<Computer>;
 }
 
 export const test = base.extend<{ world: World }>({
@@ -22,9 +22,10 @@ export const test = base.extend<{ world: World }>({
     const folder = join(root, 'shared');
     await mkdir(folder);
     const apps: ElectronApplication[] = [];
+    const started = new Set<string>();
     await use({
       folder,
-      async start(name = 'mac') {
+      async start(name = 'mac', options) {
         const args = [`--user-data-dir=${join(root, name)}`, '.'];
         // Chromium's sandbox needs privileges that CI containers do not have.
         if (process.platform === 'linux') args.unshift('--no-sandbox');
@@ -34,6 +35,8 @@ export const test = base.extend<{ world: World }>({
         apps.push(app);
         const page = await app.firstWindow();
         await pickFolder(app, folder);
+        if (!started.has(name) && !options) await page.getByRole('button', { name: 'Pomiń' }).click();
+        started.add(name);
         return { app, page };
       },
     });
@@ -54,7 +57,7 @@ export async function createWallet(page: Page): Promise<string> {
   await page.getByLabel('Hasło', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Powtórz hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Utwórz portfel' }).click();
-  const recoveryKey = await page.getByTestId('recovery-key').innerText();
+  const recoveryKey = (await page.getByTestId('recovery-key').textContent())!;
   await page.getByRole('button', { name: 'Mam zapisany klucz' }).click();
   await expect(page.getByRole('heading', { name: 'Majątek netto' })).toBeVisible();
   return recoveryKey;
