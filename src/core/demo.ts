@@ -22,6 +22,10 @@ export function demoHousehold(today: IsoDate): Household {
 
   data.person.push({ id: 'anna', name: 'Anna' }, { id: 'piotr', name: 'Piotr' });
   data.taxSettings.push({ id: 'tax', joint: true, deductIkze: true });
+  const child = (id: string, name: string, birthDate: IsoDate) =>
+    data.child.push({ id, name, birthDate, parentIds: ['anna', 'piotr'], studyUntil: null, disabled: false });
+  child('zosia', 'Zosia', dayInMonth(addMonths(thisMonth, -113), 14));
+  child('stas', 'Staś', dayInMonth(addMonths(thisMonth, -62), 3));
 
   const base = { account: 'regular', personId: null, currency: 'PLN', okiKind: 'investment', bondRates: [], listing: null } as const;
   data.asset.push(

@@ -18,7 +18,8 @@ function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
     person &&
     (data.asset.some((item) => item.personId === person.id) ||
       data.income.some((item) => item.personId === person.id) ||
-      data.contribution.some((item) => item.personId === person.id));
+      [...data.contribution, ...data.zeroTax, ...data.deduction].some((item) => item.personId === person.id) ||
+      data.child.some((child) => child.parentIds.includes(person.id)));
   return (
     <FormDialog
       title={person ? 'Edytuj osobę' : 'Dodaj osobę'}
@@ -31,7 +32,7 @@ function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
       }
       remove={person && !used ? { label: 'Usuń', confirm: 'Na pewno usunąć?', mutations: () => [{ type: 'person', id: person.id, data: null }] } : undefined}
     >
-      <TextField label="Imię" autoFocus {...(used && { hint: 'Tej osoby nie można usunąć, bo ma swoje aktywa, dochody albo wpłaty.' })} {...form.bind('name')} />
+      <TextField label="Imię" autoFocus {...(used && { hint: 'Tej osoby nie można usunąć, bo ma swoje aktywa, dochody, wpłaty albo ulgi.' })} {...form.bind('name')} />
     </FormDialog>
   );
 }

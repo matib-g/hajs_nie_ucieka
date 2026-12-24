@@ -552,3 +552,45 @@ test('the demo opens every screen and writes nothing', async ({ world }) => {
   await expect(page.getByRole('button', { name: 'Wybierz folder' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('children and other reliefs lower the yearly tax', async ({ world }) => {
+  const { page } = await world.start();
+  await createWallet(page);
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Dodaj osobę' }).click();
+  await page.getByLabel('Imię').fill('Anna');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await goTo(page, 'Dochody');
+  await page.getByRole('button', { name: 'Dodaj dochód' }).click();
+  await page.getByLabel('Nazwa').fill('Praca');
+  await page.getByLabel('Kwota miesięcznie').fill('8200');
+  await page.getByLabel('Od kiedy').fill('2026-01-01');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('group', { name: 'Rok podatkowy' }).getByRole('button', { name: '2026' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('6 229 zł'));
+
+  await page.getByRole('button', { name: 'Dodaj ulgę' }).click();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Wybierz datę.')).toBeVisible();
+  await page.getByLabel('Imię dziecka').fill('Zosia');
+  await page.getByLabel('Data urodzenia').fill('2018-05-12');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('5 117 zł'));
+  await expect(page.getByTestId('relief-gain')).toContainText(amount('1 112 zł'));
+
+  await page.getByRole('button', { name: 'Dodaj ulgę' }).click();
+  await page.getByLabel('Ulga').selectOption({ label: 'Internet' });
+  await page.getByLabel('Kwota w roku').fill('900');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('relief-gain')).toContainText(amount('odliczam 760 zł z 900 zł'));
+
+  await page.getByRole('button', { name: /^Zosia/ }).click();
+  await page.getByRole('button', { name: 'Usuń ulgę' }).click();
+  await page.getByRole('button', { name: 'Na pewno usunąć?' }).click();
+  await expect(page.getByRole('button', { name: /^Zosia/ })).toBeHidden();
+
+  // The person cannot be removed while a relief belongs to them.
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Edytuj: Anna' }).click();
+  await expect(page.getByText(/nie można usunąć/)).toBeVisible();
+});

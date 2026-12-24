@@ -55,7 +55,7 @@ export function everydaySpending(data: Household, today: IsoDate): EverydaySpend
 function takeHome(data: Household, month: IsoMonth): number | null {
   const rules = taxRules(yearOf(month));
   if (!rules || data.income.length === 0) return null;
-  return monthlyNet(data.person, data.income, rules, month);
+  return monthlyNet(data.person, data.income, data, rules, month);
 }
 
 export function forecastMonths(data: Household, months: IsoMonth[], today: IsoDate): MonthForecast[] {

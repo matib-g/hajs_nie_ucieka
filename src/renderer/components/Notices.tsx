@@ -21,6 +21,9 @@ const TYPE_NAMES: Record<EntityType, string> = {
   goal: 'Cel',
   goalEntry: 'Wpłata lub wypłata z celu',
   taxSettings: 'Ustawienia podatku',
+  child: 'Ulga na dziecko',
+  zeroTax: 'Zerowy PIT',
+  deduction: 'Wydatek do odliczenia od dochodu',
 };
 
 const FIELD_NAMES: Record<string, string> = {
@@ -28,6 +31,7 @@ const FIELD_NAMES: Record<string, string> = {
   every: 'powtarzanie co ile miesięcy', until: 'koniec', from: 'od', to: 'do', paid: 'zapłacone', joint: 'wspólne rozliczenie',
   deductIkze: 'odliczenie IKZE', kind: 'rodzaj', account: 'konto', firstPayment: 'pierwsza rata', loan: 'warunki kredytu', lease: 'warunki leasingu',
   target: 'kwota celu', due: 'termin', closed: 'zakończony', assetIds: 'aktywa', listing: 'notowanie',
+  birthDate: 'data urodzenia', parentIds: 'liczba rodziców', studyUntil: 'uczy się do', disabled: 'orzeczenie o niepełnosprawności', firstYear: 'pierwszy rok', year: 'rok',
 };
 const MONEY = new Set(['amount', 'monthly', 'target']);
 
@@ -41,7 +45,7 @@ function differences(conflict: Conflict, data: AnyEntity): string[] {
       if (value === null) return `${label}: brak`;
       if (MONEY.has(key)) return `${label}: ${zlGr(value as number)}`;
       if (typeof value === 'boolean') return `${label}: ${value ? 'tak' : 'nie'}`;
-      if (key === 'assetIds') return `${label}: ${(value as string[]).length}`;
+      if (Array.isArray(value)) return `${label}: ${value.length}`;
       if (key === 'listing') return `${label}: ${(value as Listing).symbol}`;
       if (key === 'business') return `warunki działalności: ${describeBusiness(value as BusinessTerms)}`;
       if (typeof value === 'object') return describeTerms(label, value);

@@ -253,13 +253,13 @@ export function simulate(data: Household, today: IsoDate, amount: number, assump
     const settings = data.taxSettings[0];
     const wantsJoint = settings?.joint ?? false;
     const tax = (contributions: Contribution[]) =>
-      calculateTax({ people: data.person, incomes: data.income, contributions, rules, joint: wantsJoint, deductIkze: true });
+      calculateTax({ people: data.person, incomes: data.income, contributions, reliefs: data, rules, joint: wantsJoint, deductIkze: true });
     const base = tax(data.contribution);
     const joint = wantsJoint && !base.jointExcluded;
     const baseOf = (personId: string | null) => base.people.find((person) => person.personId === personId)?.taxBase ?? 0;
     const deposit = (personId: string, value: number): Contribution => ({ id: `simulated-${personId}`, personId, account: 'IKZE', date: today, amount: value });
     const gain = (personId: string | null, limit: number) =>
-      personId === null || limit === 0 ? 0 : (base.total - tax([...data.contribution, deposit(personId, limit)]).total) / limit;
+      personId === null || limit === 0 ? 0 : (tax([...data.contribution, deposit(personId, limit)]).net - base.net) / limit;
     let left = amount;
     const parts = limits(data, 'IKZE', rules)
       .map((item) => ({ ...item, gain: gain(item.personId, item.left) }))
@@ -272,7 +272,7 @@ export function simulate(data: Household, today: IsoDate, amount: number, assump
     const deposits = parts
       .filter((part) => part.personId !== null && part.amount > 0)
       .map((part) => deposit(part.personId!, part.amount));
-    const refund = base.total - tax([...data.contribution, ...deposits]).total;
+    const refund = tax([...data.contribution, ...deposits]).net - base.net;
     /** Closing IKZE early adds the whole payout to that person's income. */
     const earlyTax = (growth: number) => {
       if (data.person.length === 0) return householdScaleTax([parts[0]!.amount * growth], rules, false);

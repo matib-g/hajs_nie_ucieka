@@ -7,6 +7,7 @@ const name = z.string().trim().min(1).max(120);
 /** Whole grosze, capped well below the point where doubles lose precision. */
 const money = z.number().int().min(0).max(1e13);
 const percent = z.number().min(0).max(100);
+const taxYear = z.number().int().min(2000).max(2100);
 
 export const personSchema = z.object({ id, name });
 
@@ -183,6 +184,39 @@ export const goalEntrySchema = z.object({
   amount: money.min(1),
 });
 
+/** A child the family can claim the child tax credit for. */
+export const childSchema = z.object({
+  id,
+  name,
+  birthDate: date,
+  /** Who claims the credit: both parents, or the one who raises the child alone. */
+  parentIds: z.array(id).min(1).max(2),
+  /** Last day of school or studies, when they continue after the age of 18. */
+  studyUntil: date.nullable(),
+  /** A certified disability lifts the income limit for one child and the age limit. */
+  disabled: z.boolean(),
+});
+
+/** A reason why a person's pay is free of income tax up to a yearly limit. Families with four children get it without an entry. */
+export const zeroTaxSchema = z.discriminatedUnion('kind', [
+  z.object({ id, personId: id, kind: z.literal('young'), birthDate: date }),
+  /** Moved back to Poland. Lasts four calendar years. */
+  z.object({ id, personId: id, kind: z.literal('return'), firstYear: taxYear }),
+  /** Works after reaching the retirement age without taking the pension. */
+  z.object({ id, personId: id, kind: z.literal('senior'), from: date }),
+]);
+
+export const DEDUCTION_KINDS = ['renovation', 'donation', 'rehabilitation', 'internet'] as const;
+
+/** A yearly amount that lowers the taxed income. */
+export const deductionSchema = z.object({
+  id,
+  personId: id,
+  kind: z.enum(DEDUCTION_KINDS),
+  year: taxYear,
+  amount: money.min(1),
+});
+
 export const taxSettingsSchema = z.object({
   id: z.literal('tax'),
   joint: z.boolean(),
@@ -203,6 +237,9 @@ export const schemas = {
   goal: goalSchema,
   goalEntry: goalEntrySchema,
   taxSettings: taxSettingsSchema,
+  child: childSchema,
+  zeroTax: zeroTaxSchema,
+  deduction: deductionSchema,
 };
 
 export type Person = z.infer<typeof personSchema>;
@@ -224,6 +261,9 @@ export type Contribution = z.infer<typeof contributionSchema>;
 export type Goal = z.infer<typeof goalSchema>;
 export type GoalEntry = z.infer<typeof goalEntrySchema>;
 export type TaxSettings = z.infer<typeof taxSettingsSchema>;
+export type Child = z.infer<typeof childSchema>;
+export type ZeroTax = z.infer<typeof zeroTaxSchema>;
+export type Deduction = z.infer<typeof deductionSchema>;
 
 export type EntityType = keyof typeof schemas;
 export type EntityOf<T extends EntityType> = z.infer<(typeof schemas)[T]>;
