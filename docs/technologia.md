@@ -48,3 +48,11 @@ Bez podpisu macOS ostrzega przed aplikacją pobraną z internetu. Konto dewelope
 - Przy pierwszym otwarciu trzeba raz zezwolić na program w Ustawieniach systemowych. Kroki opisuje `docs/instalacja.md`.
 - Program nie aktualizuje się sam, bo [na macOS wymaga to podpisu](https://www.electronjs.org/docs/latest/tutorial/code-signing). Menu „Pobierz najnowszą wersję…” otwiera stronę wydania w przeglądarce, a sama aplikacja nie sprawdza, czy jest nowsza.
 - Jeden plik `.dmg` działa na Macach z procesorem Apple i Intel, więc nikt nie musi wybierać. Jest za to większy.
+
+### Windows
+
+- Instalator `.exe` (NSIS) instaluje program dla jednego użytkownika, bez praw administratora, i robi skrót na pulpicie. CI instaluje go na Windows Server i uruchamia na nim testy całej aplikacji.
+- Bez podpisu SmartScreen [ostrzega przy każdej nowej wersji](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation), a użytkownik wybiera „Uruchom mimo to”. Najtańszy podpis Microsoftu kosztuje około 10 USD miesięcznie i na początku też nie usuwa ostrzeżenia.
+- [Inteligentna kontrola aplikacji](https://learn.microsoft.com/windows/apps/develop/smart-app-control/overview) w Windows 11 blokuje nieznane programy bez podpisu i nie pozwala dodać wyjątku.
+- Jest tylko wersja x64. Windows 11 na procesorach ARM uruchamia takie programy przez emulację.
+- Antywirus albo Dysk Google potrafi na chwilę zająć nowy plik, więc zapis na Windows ponawia zmianę nazwy przez półtorej sekundy.

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # Started by hand on main: also drafts a release with the tested .dmg.
+  # Started by hand on main: also drafts a release with the tested installers.
   workflow_dispatch:
 
 permissions:
@@ -61,9 +61,40 @@ jobs:
           path: dist/*.dmg
           if-no-files-found: error
 
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx install-electron --no
+      - run: npm test
+      - run: npm run dist:win
+      - name: Install the app and test it
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item dist/*.exe) -ArgumentList '/S' -Wait
+          $shortcut = Join-Path ([Environment]::GetFolderPath('Desktop')) 'Hajs nie ucieka.lnk'
+          $env:HAJS_APP = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut).TargetPath
+          if (-not (Test-Path $env:HAJS_APP)) { throw 'The app is not installed' }
+          npx playwright test --trace off
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: exe
+          path: dist/*.exe
+          if-no-files-found: error
+
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: [test, macos]
+    needs: [test, macos, windows]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -74,12 +105,12 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          name: dmg
           path: dist
+          merge-multiple: true
       # A draft is visible only to the owner, who publishes it on GitHub.
       - run: |
           version=$(jq -r .version package.json)
-          gh release create "v$version" dist/*.dmg --draft --target "$GITHUB_SHA" \
+          gh release create "v$version" dist/*.dmg dist/*.exe --draft --target "$GITHUB_SHA" \
             --title "Hajs nie ucieka $version" --notes-file docs/instalacja.md
         env:
           GH_TOKEN: ${{ github.token }}

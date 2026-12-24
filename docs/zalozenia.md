@@ -44,7 +44,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 
 | Temat | Decyzja |
 | --- | --- |
-| Forma | Program na komputerze z własnym oknem. Teraz macOS, później możliwy Windows dla znajomych |
+| Forma | Program na komputerze z własnym oknem. Najpierw macOS, a 24 grudnia Mati zgodził się też na Windows dla znajomych |
 | Kto wpisuje dane | Kilka osób, rzadko w tym samym czasie |
 | Współdzielenie | Jedno wspólne konto Google. Dysk Google jest widoczny jako zwykły folder, więc aplikacja nie loguje się do Google |
 | Widoczność danych | Wszyscy widzą wszystko, a dane chroni wspólne hasło. Na początku można wybrać portfel bez hasła |
@@ -64,7 +64,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Banki w imporcie | „uwzględnij wszystkie popularne duże banki w polsce” |
 | Technologia | Electron i TypeScript |
 | Uruchamianie | Z ikony, bez terminala, tak żeby poradziła sobie osoba nietechniczna. Ikoną jest Grosik z aplikacji |
-| Wydania | Darmowe, na GitHubie, bez konta Apple. Instrukcja dla rodziny: `docs/instalacja.md` |
+| Wydania | Darmowe, na GitHubie, bez konta Apple i bez płatnych certyfikatów. Instrukcja dla rodziny: `docs/instalacja.md` |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
 | Informacja o autorze | Na dole aplikacji widać, że stworzył ją Mateusz Nowicki-Gorol |

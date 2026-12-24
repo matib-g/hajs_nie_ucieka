@@ -19,6 +19,7 @@
     "test:e2e": "electron-vite build && playwright test --trace off",
     "dist:mac": "electron-vite build && electron-builder --mac --publish never",
     "dist:mac:universal": "electron-vite build && electron-builder --mac --universal --publish never",
+    "dist:win": "electron-vite build && electron-builder --win --x64 --publish never",
     "icon": "node scripts/icon.mjs"
   },
   "build": {
@@ -39,6 +40,13 @@
     },
     "dmg": {
       "title": "Hajs nie ucieka",
+      "artifactName": "Hajs-nie-ucieka-${version}.${ext}"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon-windows.png"
+    },
+    "nsis": {
       "artifactName": "Hajs-nie-ucieka-${version}.${ext}"
     }
   },

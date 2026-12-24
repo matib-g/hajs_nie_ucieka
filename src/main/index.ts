@@ -1,5 +1,4 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, session, shell, type IpcMainInvokeEvent } from 'electron';
-import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
@@ -20,6 +19,7 @@ import {
   type State,
 } from '../storage/repository';
 import { loadConfig, saveConfig, type Config } from './config';
+import { googleDrive } from './googleDrive';
 import { MarketError, MarketPrices } from './market';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
@@ -101,21 +101,11 @@ async function chooseFolder(): Promise<Info> {
   return info();
 }
 
-/** Only opens the picker in a handy place. Google Drive can also be kept elsewhere. */
-async function googleDrive(): Promise<string | undefined> {
-  const clouds = join(app.getPath('home'), 'Library', 'CloudStorage');
-  const account = (await readdir(clouds).catch(() => [])).find((name) => name.startsWith('GoogleDrive-'));
-  if (!account) return undefined;
-  const root = join(clouds, account);
-  const drive = (await readdir(root).catch(() => [])).find((name) => ['My Drive', 'Mój dysk'].includes(name.normalize('NFC')));
-  return drive ? join(root, drive) : root;
-}
-
 async function move(to: Place): Promise<MoveResult | null> {
   const old = unlocked();
   const from = dataFolder();
   const chosen = await (to === 'drive'
-    ? pickFolder('Wybierz folder w Dysku Google', 'Przenieś tutaj', await googleDrive())
+    ? pickFolder('Wybierz folder w Dysku Google', 'Przenieś tutaj', await googleDrive(app.getPath('home')))
     : pickFolder('Wybierz folder na tym komputerze', 'Przenieś tutaj', app.getPath('documents')));
   if (!chosen) return null;
   const { repository: next, folder, joined } = await old.copyTo(chosen);
@@ -218,6 +208,10 @@ function registerHandlers(): void {
 
 function buildMenu(): void {
   const mac = process.platform === 'darwin';
+  const about = [
+    { role: 'about' as const, label: 'O aplikacji' },
+    { label: 'Pobierz najnowszą wersję…', click: () => void shell.openExternal(DOWNLOAD_PAGE) },
+  ];
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       ...(mac
@@ -225,8 +219,7 @@ function buildMenu(): void {
             {
               label: app.name,
               submenu: [
-                { role: 'about' as const, label: 'O aplikacji' },
-                { label: 'Pobierz najnowszą wersję…', click: () => void shell.openExternal(DOWNLOAD_PAGE) },
+                ...about,
                 { type: 'separator' as const },
                 { role: 'hide' as const, label: 'Ukryj' },
                 { role: 'quit' as const, label: 'Zakończ' },
@@ -255,6 +248,8 @@ function buildMenu(): void {
           { role: 'togglefullscreen', label: 'Pełny ekran' },
         ],
       },
+      // Only macOS has a menu named after the app.
+      ...(mac ? [] : [{ label: 'Pomoc', submenu: about }]),
     ]),
   );
 }
@@ -285,6 +280,9 @@ async function createWindow(): Promise<void> {
   const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
   await (devUrl ? window.loadURL(devUrl) : window.loadFile(join(directory, '../renderer/index.html')));
 }
+
+// The same as in the shortcut made by the installer, so Windows shows one icon on the taskbar.
+if (process.platform === 'win32') app.setAppUserModelId('io.github.matib-g.hajsnieucieka');
 
 // Date fields follow the browser locale, not the page language.
 app.commandLine.appendSwitch('lang', 'pl');

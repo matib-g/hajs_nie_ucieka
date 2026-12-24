@@ -1,4 +1,4 @@
-// Draws build/icon.png from the same Grosik that lives in the app. Run it after changing either of them.
+// Draws the icons in build/ from the same Grosik that lives in the app. Run it after changing either of them.
 // It needs a browser: run `npx playwright install chromium`, or set CHROMIUM_PATH to one you have.
 // electron-builder turns the picture into the formats of each system.
 import { writeFile } from 'node:fs/promises';
@@ -39,4 +39,6 @@ const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PAT
 const tab = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
 await tab.setContent(page);
 await writeFile('build/icon.png', await tab.screenshot({ omitBackground: true }));
+// Windows shows icons without a margin.
+await writeFile('build/icon-windows.png', await tab.screenshot({ omitBackground: true, clip: { x: 100, y: 100, width: 824, height: 824 } }));
 await browser.close();
