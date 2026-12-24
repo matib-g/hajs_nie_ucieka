@@ -24,6 +24,10 @@ Odpowiedź na drugi szkic, również z 23 grudnia 2026:
 
 > Teraz wygląd aplikacji jest świetny! podoba mi się jak to zrobiłeś. Jeśli chodzi o działalność gospodarczą to będzie taka opcja potrzebna, ale możemy ją dodać na późniejszym etapie, narazie umowa o pracę wystarczy. Przydała by się jeszcze sekcja w wydatkami, zawierająca przeszłe wydatki oraz możliwość planowania wydatków (jednorazowych i cyklicznych). Po tych zmianach możesz zacząć budować aplikację.
 
+Po przetestowaniu pierwszej wersji, 24 grudnia 2026:
+
+> potestowałem aplikację i bardzo mi się podoba. Przyszło mi do głowy, że przydałaby się taka funkcjonalność, że na podstawie dochodów oraz planowanych i prognozowanych wydatków powinna pojawiać się prognozowana kwota nadwyżki (lub, że braknie budżetu) poto, żeby albo te pieniądze gdzieś zainwestować, albo obniżyć planowane wydatki lub dołożyć pieniędzy do budżetu na dany miesiac z oszczędności.
+
 ## 2. Decyzje z wywiadu
 
 Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
@@ -40,7 +44,8 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
-| Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity i prognozy budżetu, symulacje „mam X PLN”, cele finansowe |
+| Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu, symulacje „mam X PLN”, cele finansowe |
+| Po pierwszej wersji | Prognoza nadwyżki lub niedoboru w miesiącu, opisana w `docs/specs/prognoza-budzetu.md` |
 | Technologia | Electron i TypeScript |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
@@ -57,7 +62,8 @@ To interpretacje, nie słowa Matiego.
 - „Smaczki”: drobne animacje, żywy język i postać Grosika. Nigdy nie zasłaniają liczb ani nie spowalniają pracy.
 - „Podział na klasy aktywów”: udziały liczymy od sumy aktywów, bez odejmowania zobowiązań.
 - „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu.
-- „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie i prognozy z wcześniejszych okresów zostają na kolejną wersję.
+- „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie zostają na kolejną wersję.
+- „Prognozowana kwota nadwyżki”: dochód na rękę minus wydatki zapłacone, zaplanowane i typowe codzienne wydatki z wcześniejszych miesięcy. Aplikacja podpowiada możliwości, a decyzję podejmuje rodzina.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
 
 ## 4. Propozycje Claude

@@ -79,6 +79,26 @@ test('an income gives the yearly tax', async ({ world }) => {
   await expect(page.getByTestId('tax-total')).toHaveText(amount('6 229 zł'));
 });
 
+test('the demo forecasts a surplus and a shortfall that a smaller expense closes', async ({ world }) => {
+  const { page } = await world.start();
+  await page.getByRole('button', { name: 'Zobacz demo' }).click();
+  await goTo(page, 'Wydatki');
+  await expect(page.getByRole('heading', { name: /^Prognozowana nadwyżka/ })).toBeVisible();
+  await expect(page.getByText('Co można z tym zrobić')).toBeVisible();
+
+  // The demo plans a bathroom renovation four months from now.
+  await page.getByRole('group', { name: 'Najbliższe miesiące' }).getByRole('button').nth(4).click();
+  await expect(page.getByRole('heading', { name: /^Prognozowany niedobór/ })).toBeVisible();
+  await expect(page.getByText(/Dołożyć .* z oszczędności/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zmień wydatek: Remont łazienki' }).click();
+  await page.getByLabel('Kwota').last().fill('1000');
+  await page.getByRole('dialog').getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('heading', { name: /^Prognozowana nadwyżka/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Otwórz kalkulator nadpłaty' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/ile odsetek oszczędzicie/);
+});
+
 test('two computers share a folder and settle a conflict', async ({ world }) => {
   const mac = await world.start('mac');
   await createWallet(mac.page);

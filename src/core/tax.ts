@@ -141,3 +141,21 @@ export function calculateTax(input: {
     net: gross - sum((person) => person.socialContributions + person.healthContribution) - total,
   };
 }
+
+/**
+ * Take-home pay in one month: a share of the yearly result proportional to that month's income.
+ * Gains from joint filing and IKZE are left out, because they come back only after the yearly tax return.
+ */
+export function monthlyNet(people: Person[], incomes: Income[], rules: TaxRules, month: IsoMonth): number {
+  const active = incomes.filter((income) => activeIn(income, month));
+  const net = people.reduce((total, person) => {
+    const own = active.filter((income) => income.personId === person.id);
+    const rental = own.filter((income) => income.kind === 'rental').reduce((sum, income) => sum + income.monthly, 0);
+    const work = own.reduce((sum, income) => sum + income.monthly, 0) - rental;
+    const year = personTax(person, incomes, [], rules, false);
+    const workNet = year.work - year.socialContributions - year.healthContribution - year.scaleTax;
+    const rentalNet = year.rental - year.rentalTax;
+    return total + (work > 0 ? (workNet * work) / year.work : 0) + (rental > 0 ? (rentalNet * rental) / year.rental : 0);
+  }, 0);
+  return round(net);
+}
