@@ -47,7 +47,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Zapomniane hasło | Klucz odzyskiwania do wydrukowania, zawsze po zalogowaniu. Kto ma klucz i pliki, otworzy dane bez hasła |
 | Pierwsze otwarcie | Krótki samouczek: jak zacząć, gdzie są dane i jak wydrukować klucz (`docs/specs/dostep-i-samouczek.md`) |
 | Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
-| Ceny ETF-ów i akcji | EODHD z darmowym kluczem (`docs/specs/notowania.md`) |
+| Ceny ETF-ów i akcji | Do wyboru: ręcznie, Yahoo Finance albo EODHD z darmowym kluczem. Konto EODHD jest opcjonalne (`docs/specs/notowania.md`) |
 | Pierwsza wersja | Majątek, kredyty z nadpłatą, stałe dochody z podatkiem oraz wydatki przeszłe i planowane |
 | Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |

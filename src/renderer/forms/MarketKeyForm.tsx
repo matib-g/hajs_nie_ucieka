@@ -1,26 +1,22 @@
 import { useState } from 'react';
 import { Dialog, TextField } from '../components/ui';
-import { useStore } from '../store';
 
-export function MarketKeyForm({ onClose }: { onClose(): void }) {
-  const { market, setMarketKey, refreshQuotes } = useStore();
+export function MarketKeyForm({ onSave, onClose }: { onSave(key: string): Promise<boolean>; onClose(): void }) {
   const [key, setKey] = useState('');
   const [busy, setBusy] = useState(false);
-  const save = async (value: string | null) => {
+  const save = async () => {
     setBusy(true);
-    const saved = await setMarketKey(value);
+    const saved = await onSave(key.trim());
     setBusy(false);
-    if (!saved) return;
-    onClose();
-    if (value !== null) void refreshQuotes();
+    if (saved) onClose();
   };
   return (
-    <Dialog title="Klucz do notowań" onClose={onClose}>
+    <Dialog title="Klucz EODHD" onClose={onClose}>
       <form
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          if (!busy && key.trim()) void save(key);
+          if (!busy && key.trim()) void save();
         }}
       >
         <ol className="steps">
@@ -29,9 +25,9 @@ export function MarketKeyForm({ onClose }: { onClose(): void }) {
           <li>Wklejcie go tutaj.</li>
         </ol>
         <TextField
-          label="Klucz EODHD"
+          label="Klucz"
           autoFocus
-          hint="Klucz i pobrane ceny zostają na tym komputerze, więc na każdym wpisuje się go osobno. Darmowy plan EODHD jest przeznaczony dla jednej osoby."
+          hint="Klucz zostaje na tym komputerze, więc na każdym wpisuje się go osobno. Darmowy plan EODHD jest przeznaczony dla jednej osoby."
           value={key}
           onChange={setKey}
         />
@@ -42,11 +38,6 @@ export function MarketKeyForm({ onClose }: { onClose(): void }) {
           <button type="button" className="button quiet" onClick={onClose}>
             Anuluj
           </button>
-          {market.hasKey && (
-            <button type="button" className="button danger" disabled={busy} onClick={() => void save(null)}>
-              Usuń klucz
-            </button>
-          )}
         </div>
       </form>
     </Dialog>

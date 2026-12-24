@@ -2,9 +2,9 @@ import { useState } from 'react';
 import type { Person } from '../../core/model';
 import { Hero } from '../components/Hero';
 import { Icon } from '../components/icons';
+import { MarketSource } from '../components/MarketSource';
 import { Dialog, TextField } from '../components/ui';
 import { FormDialog } from '../forms/FormDialog';
-import { MarketKeyForm } from '../forms/MarketKeyForm';
 import { newPasswordProblem, type PasswordProblem } from '../forms/newPassword';
 import { useForm } from '../forms/useForm';
 import { plural } from '../format';
@@ -126,11 +126,10 @@ function SetPasswordForm({ onClose }: { onClose(): void }) {
 }
 
 export function Settings({ onTutorial }: { onTutorial(): void }) {
-  const { data, info, phase, unreadable, leave, showRecoveryKey, market } = useStore();
+  const { data, info, phase, unreadable, leave, showRecoveryKey } = useStore();
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
   const [creatingKey, setCreatingKey] = useState<'new' | 'unknown' | null>(null);
   const [settingPassword, setSettingPassword] = useState(false);
-  const [addingMarketKey, setAddingMarketKey] = useState(false);
   const demo = phase === 'demo';
   return (
     <div className="screen">
@@ -217,16 +216,7 @@ export function Settings({ onTutorial }: { onTutorial(): void }) {
             Notowania
           </h2>
           <p>Kursy walut i cena złota pochodzą z publicznego API NBP. Aplikacja wysyła tylko nazwę waluty.</p>
-          <p style={{ marginTop: 10 }}>
-            {market.hasKey
-              ? 'Ceny ETF-ów i akcji pobierają się z EODHD raz dziennie. EODHD widzi symbole, o które pyta Wasze konto, ale nie liczbę jednostek ani kwoty.'
-              : 'Ceny ETF-ów i akcji wpisujecie ręcznie. Z darmowym kluczem EODHD mogą pobierać się same.'}
-          </p>
-          {!demo && (
-            <button type="button" className="button quiet" style={{ marginTop: 16 }} onClick={() => setAddingMarketKey(true)}>
-              {market.hasKey ? 'Zmień klucz do notowań' : 'Dodaj klucz do notowań'}
-            </button>
-          )}
+          <MarketSource />
         </section>
         <section className="card">
           <h2 className="serif" style={{ marginBottom: 10 }}>
@@ -242,7 +232,6 @@ export function Settings({ onTutorial }: { onTutorial(): void }) {
       </div>
       {creatingKey && <NewKeyForm replaces={info.hasRecoveryKey} unknown={creatingKey === 'unknown'} onClose={() => setCreatingKey(null)} />}
       {settingPassword && <SetPasswordForm onClose={() => setSettingPassword(false)} />}
-      {addingMarketKey && <MarketKeyForm onClose={() => setAddingMarketKey(false)} />}
       {editing && <PersonForm {...(editing !== 'new' && { person: editing })} onClose={() => setEditing(null)} />}
     </div>
   );

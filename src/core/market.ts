@@ -1,70 +1,30 @@
-import { z } from 'zod';
-import { addDays, isIsoDate, monthOf, shiftMonths, type IsoDate } from './dates';
-import { listingSchema, type Asset, type Listing, type MarketQuote } from './model';
+import { addDays, monthOf, shiftMonths, type IsoDate } from './dates';
+import { listingSchema, marketQuoteSchema, type Asset, type Listing, type MarketQuote } from './model';
 
-/** Prices of funds and shares, https://eodhd.com. Needs a free key of the person who uses it. */
-export const EODHD_ORIGIN = 'https://eodhd.com';
-/** The longest chart shows two years. The free plan answers with the last one. */
+/** none: prices are typed in. Every computer has its own choice. */
+export const MARKET_SOURCES = ['none', 'yahoo', 'eodhd'] as const;
+export type MarketSource = (typeof MARKET_SOURCES)[number];
+
+/** The longest chart shows two years. */
 const HISTORY_MONTHS = 24;
-
-/** Only the symbol, a starting day and the key leave the computer. Amounts and holdings never do. */
-export function pricesUrl(symbol: string, from: IsoDate, key: string): string {
-  const query = new URLSearchParams({ from, period: 'd', fmt: 'json', api_token: key });
-  return `${EODHD_ORIGIN}/api/eod/${encodeURIComponent(symbol)}?${query}`;
-}
-
-export function searchUrl(text: string, key: string): string {
-  const query = new URLSearchParams({ limit: '15', fmt: 'json', api_token: key });
-  return `${EODHD_ORIGIN}/api/search/${encodeURIComponent(text)}?${query}`;
-}
-
-const dayPrice = z.object({ date: z.string().refine(isIsoDate), close: z.number().positive() });
-
-/**
- * Uses the price from the day itself, not the one adjusted for later dividends.
- * London quotes many funds in pence, which are turned into pounds here.
- */
-export function parsePrices(listing: Listing, body: unknown): MarketQuote[] {
-  const pence = listing.currency === 'GBX';
-  // Days without trade have no price, and the free plan adds a row with a warning.
-  return z.array(z.unknown()).parse(body).flatMap((row) => {
-    const day = dayPrice.safeParse(row);
-    if (!day.success) return [];
-    const { date, close } = day.data;
-    const { symbol } = listing;
-    return [{ symbol, date, price: pence ? close / 100 : close, currency: pence ? 'GBP' : (listing.currency as MarketQuote['currency']) }];
-  });
-}
 
 export interface FoundListing extends Listing {
   name: string;
-  /** Last closing price in the listing's currency, when the provider knows it. */
+  /** A recent price in the listing's currency, when the source knows it. */
   price: number | null;
   date: IsoDate | null;
 }
 
-const foundRow = z.object({
-  Code: z.string(),
-  Exchange: z.string(),
-  Name: z.string(),
-  Currency: z.string().nullish(),
-  previousClose: z.number().positive().nullish().catch(null),
-  previousCloseDate: z.string().refine(isIsoDate).nullish().catch(null),
-});
+/** Null for a currency that the app cannot convert to PLN. Sources spell the penny differently. */
+export function toListing(symbol: string, currency: unknown): Listing | null {
+  return listingSchema.safeParse({ symbol, currency: currency === 'GBp' ? 'GBX' : currency }).data ?? null;
+}
 
-/** Leaves out listings in currencies that the app cannot convert to PLN. */
-export function parseSearch(body: unknown): FoundListing[] {
-  return z.array(z.unknown()).parse(body).flatMap((item) => {
-    const row = foundRow.safeParse(item);
-    if (!row.success) return [];
-    const { Code, Exchange, Name, Currency, previousClose, previousCloseDate } = row.data;
-    const listing = listingSchema.safeParse({
-      symbol: `${Code}.${Exchange}`,
-      currency: Currency === 'GBp' ? 'GBX' : Currency,
-    });
-    if (!listing.success) return [];
-    return [{ ...listing.data, name: Name, price: previousClose ?? null, date: previousCloseDate ?? null }];
-  });
+/** London quotes many funds in pence, which are turned into pounds here. Null when there is no usable price. */
+export function toQuote({ symbol, currency }: Listing, date: IsoDate, price: number): MarketQuote | null {
+  const pence = currency === 'GBX';
+  const quote = { symbol, date, price: pence ? Number((price / 100).toPrecision(10)) : price, currency: pence ? 'GBP' : currency };
+  return marketQuoteSchema.safeParse(quote).data ?? null;
 }
 
 /** The last weekday before today. Its closing price is known by now, today's may not be. */
@@ -75,7 +35,7 @@ export function lastSession(today: IsoDate): IsoDate {
 }
 
 /**
- * Listings without a fresh price, the most outdated first. The free plan allows
+ * Listings without a fresh price, the most outdated first. The free EODHD plan allows
  * 20 questions a day, so whatever does not fit goes first the next day.
  */
 export function outdatedListings(

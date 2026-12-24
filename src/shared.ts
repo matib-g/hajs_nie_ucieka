@@ -1,4 +1,4 @@
-import type { FoundListing } from './core/market';
+import type { FoundListing, MarketSource } from './core/market';
 import type { EntityType, MarketQuote, Mutation } from './core/model';
 import type { State } from './storage/repository';
 
@@ -23,15 +23,16 @@ export interface Api {
   save(mutations: Mutation[]): Promise<Reply<State>>;
   resolve(type: EntityType, id: string, changeId: string): Promise<Reply<State>>;
   refreshQuotes(): Promise<Reply<State>>;
-  /** Prices of funds and shares, and whether this computer has a key to fetch them. */
+  /** Prices of funds and shares, and where this computer takes them from. */
   market(): Promise<Reply<MarketState>>;
-  setMarketKey(key: string | null): Promise<Reply<MarketState>>;
+  chooseMarket(source: MarketSource, key: string | null): Promise<Reply<MarketState>>;
   searchListings(text: string): Promise<Reply<FoundListing[]>>;
   refreshMarket(): Promise<Reply<MarketState>>;
 }
 
 export interface MarketState {
-  /** The key itself never reaches the window. */
+  source: MarketSource;
+  /** Whether a key to EODHD is saved here. The key itself never goes back to the window. */
   hasKey: boolean;
   quotes: MarketQuote[];
 }

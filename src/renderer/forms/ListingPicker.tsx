@@ -38,7 +38,7 @@ export function ListingPicker({ value, onChange }: { value: Listing | null; onCh
         <span className="grow">
           <span className="line-title">{value.symbol}</span>
           <span className="line-note">
-            {market.hasKey ? 'Cena z giełdy pobiera się raz dziennie' : 'Na tym komputerze nie ma klucza EODHD, więc cena się nie pobiera'}
+            {market.source === 'none' ? 'Na tym komputerze ceny wpisuje się ręcznie' : 'Cena z giełdy pobiera się raz dziennie'}
           </span>
         </span>
         <button type="button" className="button quiet" onClick={() => onChange(null)}>
@@ -47,18 +47,18 @@ export function ListingPicker({ value, onChange }: { value: Listing | null; onCh
       </div>
     );
   }
-  if (!market.hasKey) {
+  if (market.source === 'none') {
     return (
       <p className="small muted">
         {phase === 'demo'
           ? 'We własnym portfelu cena z giełdy może pobierać się sama.'
-          : 'Cena z giełdy może pobierać się sama. Wystarczy darmowy klucz, który dodacie w Ustawieniach.'}
+          : 'Cenę wpisujecie ręcznie. Może też pobierać się sama z Yahoo albo EODHD, co włączycie w Ustawieniach.'}
       </p>
     );
   }
   return (
     <div role="group" aria-labelledby={labelId}>
-      <div id={labelId} className="small muted">
+      <div id={labelId} className="small muted" style={{ marginBottom: 8 }}>
         Połącz z giełdą, a cena będzie pobierać się sama
       </div>
       <div
@@ -77,8 +77,8 @@ export function ListingPicker({ value, onChange }: { value: Listing | null; onCh
         </button>
       </div>
       <div aria-live="polite">
-        {problem && <div className="message error">{problem === 'market-refused' ? 'EODHD nie umie na to odpowiedzieć. Spróbujcie symbolu albo numeru ISIN.' : ERROR_TEXT[problem]}</div>}
-        {found?.length === 0 && <p className="empty">Nic nie znalazłem. Spróbujcie numeru ISIN z rachunku maklerskiego.</p>}
+        {problem && <div className="message error">{problem === 'market-refused' ? 'Źródło cen nie umie na to odpowiedzieć. Spróbujcie symbolu albo numeru ISIN.' : ERROR_TEXT[problem]}</div>}
+        {found?.length === 0 && <p className="empty">Nic nie znalazłem. Spróbujcie symbolu albo numeru ISIN z rachunku maklerskiego.</p>}
       </div>
       {found && found.length > 0 && (
         <div className="found">

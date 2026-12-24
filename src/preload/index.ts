@@ -16,7 +16,7 @@ const api: Api = {
   resolve: (type, id, changeId) => ipcRenderer.invoke('resolve', type, id, changeId),
   refreshQuotes: () => ipcRenderer.invoke('refreshQuotes'),
   market: () => ipcRenderer.invoke('market'),
-  setMarketKey: (key) => ipcRenderer.invoke('setMarketKey', key),
+  chooseMarket: (source, key) => ipcRenderer.invoke('chooseMarket', source, key),
   searchListings: (text) => ipcRenderer.invoke('searchListings', text),
   refreshMarket: () => ipcRenderer.invoke('refreshMarket'),
 };

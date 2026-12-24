@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, net, session, type IpcMainIn
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { MARKET_SOURCES } from '../core/market';
 import { ENTITY_TYPES, mutationSchema, type EntityType, type Mutation, type Quote } from '../core/model';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../core/nbp';
 import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type Reply } from '../shared';
@@ -155,7 +156,9 @@ function registerHandlers(): void {
   );
   handle('refreshQuotes', () => reply(refreshQuotes));
   handle('market', () => reply(async () => market.state(unlocked())));
-  handle('setMarketKey', (key) => reply(async () => market.setKey(unlocked(), marketKey.parse(key))));
+  handle('chooseMarket', (source, key) =>
+    reply(async () => market.choose(unlocked(), z.enum(MARKET_SOURCES).parse(source), marketKey.parse(key))),
+  );
   handle('searchListings', (text) => reply(async () => market.search(unlocked(), z.string().trim().min(1).max(100).parse(text))));
   handle('refreshMarket', () => reply(async () => market.refresh(unlocked())));
 }

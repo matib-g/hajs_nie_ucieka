@@ -2,7 +2,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { today as currentDay } from '../core/dates';
 import { demoHousehold } from '../core/demo';
 import { emptyHousehold, type AnyEntity, type EntityOf, type EntityType, type Household, type Mutation } from '../core/model';
-import type { FoundListing } from '../core/market';
+import type { FoundListing, MarketSource } from '../core/market';
 import type { Api, ErrorCode, Info, MarketState, Reply } from '../shared';
 import type { State } from '../storage/repository';
 
@@ -21,8 +21,8 @@ export const ERROR_TEXT: Record<ErrorCode, string> = {
   folder: 'Nie mogę odczytać albo zapisać plików w folderze danych. Sprawdź, czy folder istnieje i czy masz do niego dostęp.',
   network: 'Nie udało się pobrać wszystkich notowań. Zostają ostatnie znane ceny.',
   'market-key': 'EODHD nie przyjmuje Waszego klucza. Sprawdźcie go w Ustawieniach.',
-  'market-limit': 'Wykorzystaliście dzienny limit zapytań w EODHD. Zostają ostatnie znane ceny, a reszta pobierze się jutro.',
-  'market-refused': 'EODHD nie podaje ceny jednej z pozycji: nie zna jej symbolu albo Wasz plan jej nie obejmuje. Zostaje ostatnia znana cena.',
+  'market-limit': 'Źródło cen nie przyjmuje dziś więcej zapytań. Zostają ostatnie znane ceny, a jutro spróbuję ponownie.',
+  'market-refused': 'Źródło nie podaje ceny jednej z pozycji. Zostaje ostatnia znana, a nową możecie wpisać ręcznie.',
   unknown: 'Coś poszło nie tak. Twoje zapisane dane są bezpieczne. Spróbuj jeszcze raz.',
 };
 
@@ -56,10 +56,10 @@ interface Store {
   put<T extends EntityType>(type: T, entity: EntityOf<T>): Promise<boolean>;
   remove(type: EntityType, id: string): Promise<boolean>;
   resolve(type: EntityType, id: string, changeId: string): Promise<boolean>;
-  /** Exchange rates and gold for everyone, funds and shares when this computer has a key. */
+  /** Exchange rates and gold for everyone, funds and shares when this computer has a source for them. */
   refreshQuotes(): Promise<boolean>;
-  market: Pick<MarketState, 'hasKey'>;
-  setMarketKey(key: string | null): Promise<boolean>;
+  market: Pick<MarketState, 'source' | 'hasKey'>;
+  chooseMarket(source: MarketSource, key: string | null): Promise<boolean>;
   searchListings(text: string): Promise<Reply<FoundListing[]>>;
 }
 
@@ -75,7 +75,7 @@ export const newId = () => crypto.randomUUID();
 
 const EMPTY: State = { household: emptyHousehold(), conflicts: [], unreadable: [] };
 const NO_INFO: Info = { folder: null, hasVault: false, hasRecoveryKey: false, withoutPassword: false, device: '' };
-const NO_MARKET: MarketState = { hasKey: false, quotes: [] };
+const NO_MARKET: MarketState = { source: 'none', hasKey: false, quotes: [] };
 const RELOAD_EVERY = 30_000;
 
 function applyLocally(household: Household, mutations: Mutation[]): Household {
@@ -236,8 +236,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!prices.ok) setError(prices.error);
         return rates.ok && prices.ok;
       },
-      setMarketKey: async (key) => {
-        const reply = await window.hajs.setMarketKey(key);
+      chooseMarket: async (source, key) => {
+        const reply = await window.hajs.chooseMarket(source, key);
         if (reply.ok) setMarket(reply.value);
         else setError(reply.error);
         return reply.ok;

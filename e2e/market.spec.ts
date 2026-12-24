@@ -1,7 +1,7 @@
-import { expect, type ElectronApplication } from '@playwright/test';
+import { expect, type ElectronApplication, type Page } from '@playwright/test';
 import { amount, createWallet, goTo, test, unlockWallet } from './app';
 
-/** Answers like EODHD and NBP with made-up prices, and returns the addresses the app asked for. */
+/** Answers like EODHD, Yahoo and NBP with made-up prices, and returns the addresses the app asked for. */
 async function fakeInternet(app: ElectronApplication): Promise<() => Promise<string[]>> {
   await app.evaluate(({ net }) => {
     const asked: string[] = ((globalThis as Record<string, unknown>)['asked'] = []);
@@ -12,6 +12,15 @@ async function fakeInternet(app: ElectronApplication): Promise<() => Promise<str
       if (url.hostname === 'api.nbp.pl') {
         return Promise.resolve(Response.json({ rates: [{ effectiveDate: day(20), mid: 4 }, { effectiveDate: day(1), mid: 4.25 }] }));
       }
+      if (url.hostname === 'query1.finance.yahoo.com') {
+        if (url.pathname.endsWith('/search')) {
+          return Promise.resolve(Response.json({ quotes: [{ symbol: 'ZMYS.DE', quoteType: 'ETF', longname: 'Zmyślony ETF Świat' }] }));
+        }
+        const noon = (ago: number) => Date.parse(`${day(ago)}T12:00:00Z`) / 1000;
+        const meta = { currency: 'EUR', gmtoffset: 3600, regularMarketPrice: 120, regularMarketTime: noon(1) };
+        const row = { meta, timestamp: [noon(5), noon(1)], indicators: { quote: [{ close: [110, 120] }] } };
+        return Promise.resolve(Response.json({ chart: { result: [row], error: null } }));
+      }
       if (url.searchParams.get('api_token') !== 'dobry-klucz') return Promise.resolve(new Response('Unauthenticated', { status: 401 }));
       if (url.pathname.startsWith('/api/search/')) {
         const row = { Code: 'ZMYS', Name: 'Zmyślony ETF Świat', previousClose: 120, previousCloseDate: day(1) };
@@ -20,50 +29,86 @@ async function fakeInternet(app: ElectronApplication): Promise<() => Promise<str
           { ...row, Exchange: 'ST', Currency: 'SEK' },
         ]));
       }
-      return Promise.resolve(Response.json([{ date: day(5), close: 110 }, { date: day(0), close: 120 }]));
+      return Promise.resolve(Response.json([{ date: day(5), close: 110 }, { date: day(1), close: 120 }]));
     };
   });
   return () => app.evaluate(() => (globalThis as Record<string, unknown>)['asked'] as string[]);
 }
 
-test('a fund gets its price from an exchange, only on the computer with the key', async ({ world }) => {
-  const { app, page } = await world.start();
-  const asked = await fakeInternet(app);
-  await createWallet(page);
-
-  await goTo(page, 'Ustawienia');
-  await page.getByRole('button', { name: 'Dodaj klucz do notowań' }).click();
-  await page.getByLabel('Klucz EODHD').fill('zły-klucz');
-  await page.getByRole('button', { name: 'Zapisz klucz' }).click();
-
+async function addFund(page: Page): Promise<void> {
   await goTo(page, 'Majątek');
   await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Rodzaj').selectOption('ETF-y i akcje');
   await dialog.getByLabel('Nazwa', { exact: true }).fill('ETF na emeryturę');
+  await dialog.getByLabel('Liczba jednostek').fill('10');
+  await dialog.getByLabel('Zapłacona kwota w PLN').fill('4000');
+  await dialog.getByLabel('Data zakupu').fill('2026-01-10');
+}
+
+async function connect(page: Page): Promise<void> {
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Nazwa, symbol lub ISIN').fill('zmyślony');
+  await dialog.getByRole('button', { name: 'Szukaj' }).click();
+  // A listing in Swedish crowns is left out, because the app has no exchange rate for it.
+  await expect(dialog.getByRole('button', { name: /Zmyślony ETF Świat/ })).toHaveCount(1);
+  await dialog.getByRole('button', { name: /ZMYS\.XETRA/ }).click();
+  await expect(dialog.getByLabel('Waluta ręcznej ceny')).toHaveValue('EUR');
+}
+
+test('prices can be typed in without any account, or come from Yahoo', async ({ world }) => {
+  const { app, page } = await world.start();
+  const asked = await fakeInternet(app);
+  await createWallet(page);
+  await addFund(page);
+  await expect(page.getByRole('dialog').getByText('Cenę wpisujecie ręcznie.')).toBeVisible();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('net-worth')).toHaveText(amount('4 000 zł'));
+
+  const fund = page.getByRole('button', { name: /ETF na emeryturę/ });
+  await fund.click();
+  await page.getByRole('button', { name: 'Dodaj wpis' }).click();
+  await page.getByLabel('Cena jednej jednostki w PLN').fill('450');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await goTo(page, 'Majątek');
+  await expect(page.getByTestId('net-worth')).toHaveText(amount('4 500 zł'));
+  expect(await asked()).toEqual([]);
+
+  await goTo(page, 'Ustawienia');
+  await expect(page.getByLabel('Wpisuję ręcznie')).toBeChecked();
+  await page.getByLabel('Yahoo Finance').click();
+  await expect(page.getByLabel('Yahoo Finance')).toBeChecked();
+  await addFund(page);
+  await connect(page);
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  // The second fund is worth 10 units at 120 EUR and 4.25 PLN for a euro.
+  await expect(page.getByTestId('net-worth')).toHaveText(amount('9 600 zł'));
+  expect((await asked()).join(' ')).not.toMatch(/4000|2026-01-10|emerytur|eodhd/);
+});
+
+test('EODHD prices stay on the computer with the key', async ({ world }) => {
+  const { app, page } = await world.start();
+  const asked = await fakeInternet(app);
+  await createWallet(page);
+
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('radio', { name: /EODHD/ }).click();
+  await page.getByRole('dialog').getByLabel('Klucz').fill('zły-klucz');
+  await page.getByRole('button', { name: 'Zapisz klucz' }).click();
+  await addFund(page);
+  const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Nazwa, symbol lub ISIN').fill('zmyślony');
   await dialog.getByLabel('Nazwa, symbol lub ISIN').press('Enter');
   await expect(dialog.getByText('EODHD nie przyjmuje Waszego klucza')).toBeVisible();
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
 
   await goTo(page, 'Ustawienia');
-  await page.getByRole('button', { name: 'Zmień klucz do notowań' }).click();
-  await page.getByLabel('Klucz EODHD').fill('dobry-klucz');
+  await page.getByRole('button', { name: 'Zmień klucz EODHD' }).click();
+  await page.getByRole('dialog').getByLabel('Klucz').fill('dobry-klucz');
   await page.getByRole('button', { name: 'Zapisz klucz' }).click();
-  await goTo(page, 'Majątek');
-  await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
-  await dialog.getByLabel('Rodzaj').selectOption('ETF-y i akcje');
-  await dialog.getByLabel('Nazwa', { exact: true }).fill('ETF na emeryturę');
-  await dialog.getByLabel('Nazwa, symbol lub ISIN').fill('zmyślony');
-  await dialog.getByRole('button', { name: 'Szukaj' }).click();
-  // The listing in Swedish crowns is left out, because NBP rates for it are not fetched.
-  await expect(dialog.getByRole('button', { name: /Zmyślony ETF Świat/ })).toHaveCount(1);
-  await dialog.getByRole('button', { name: /ZMYS\.XETRA/ }).click();
-  await expect(dialog.getByLabel('Waluta ręcznej ceny')).toHaveValue('EUR');
-  await dialog.getByLabel('Liczba jednostek').fill('10');
-  await dialog.getByLabel('Zapłacona kwota w PLN').fill('4000');
-  await dialog.getByLabel('Data zakupu').fill('2026-01-10');
-  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await addFund(page);
+  await connect(page);
+  await page.getByRole('button', { name: 'Zapisz' }).click();
 
   // 10 units at 120 EUR and 4.25 PLN for a euro.
   await expect(page.getByTestId('net-worth')).toHaveText(amount('5 100 zł'));
@@ -84,5 +129,5 @@ test('a fund gets its price from an exchange, only on the computer with the key'
   await unlockWallet(other.page);
   await expect(other.page.getByTestId('net-worth')).toHaveText(amount('4 000 zł'));
   await expect(other.page.getByRole('button', { name: /ETF na emeryturę/ })).toContainText('cena zakupu');
-  expect((await askedThere()).filter((url) => url.includes('eodhd'))).toEqual([]);
+  expect((await askedThere()).filter((url) => !url.includes('nbp.pl'))).toEqual([]);
 });

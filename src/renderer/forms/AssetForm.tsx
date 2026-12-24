@@ -12,7 +12,7 @@ const isUnitBased = (name: Asset['class']) => name === 'fund' || name === 'gold'
 const UNIT_LABEL = { fund: 'Liczba jednostek', gold: 'Gramy czystego złota', bond: 'Liczba obligacji' } as const;
 
 export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClose(): void; onRemoved?(): void }) {
-  const { data, today } = useStore();
+  const { data, today, refreshQuotes } = useStore();
   const form = useForm({
     name: asset?.name ?? '',
     class: asset?.class ?? ('account' as Asset['class']),
@@ -75,6 +75,10 @@ export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClos
     <FormDialog
       title={asset ? 'Edytuj aktywo' : 'Dodaj aktywo'}
       build={build}
+      onSaved={() => {
+        // A new connection would otherwise wait for its first price until the next day.
+        if (kind === 'fund' && listing && listing.symbol !== asset?.listing?.symbol) void refreshQuotes();
+      }}
       onClose={onClose}
       {...(onRemoved && { onRemoved })}
       remove={

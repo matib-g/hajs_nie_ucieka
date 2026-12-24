@@ -1,41 +1,51 @@
 # Specyfikacja: ceny ETF-ów i akcji
 
-**Status:** Mati wybrał źródło EODHD 24 grudnia 2026. Szczegóły zasad zaproponował Claude. Wszystkie ceny w przykładach są zmyślone.
+**Status:** 24 grudnia 2026 Mati wybrał EODHD, a potem poprosił, żeby konto było opcjonalne:
+
+> jeśli chodzi o pobieranie cen to EODHD powinno być opcjonalne - powinna być możliwość używania aplikacji bez tego konta i ręcznego wpisywania cen lub przez Yahoo
+
+Szczegóły zasad zaproponował Claude. Wszystkie ceny w przykładach są zmyślone.
 
 ## Cel
 
-Cena ETF-u lub akcji aktualizuje się sama, więc majątek nie zatrzymuje się na dniu ostatniego wpisu. Kto woli wpisywać ceny ręcznie, nie musi niczego zakładać.
+Cena ETF-u lub akcji aktualizuje się sama, więc majątek nie zatrzymuje się na dniu ostatniego wpisu. Kto woli wpisywać ceny ręcznie, nie musi niczego włączać.
 
-## Źródło
+## Skąd są ceny
 
-| | EODHD | Yahoo Finance | Stooq |
+Każdy komputer wybiera źródło w Ustawieniach. Na początku ceny wpisuje się ręcznie, a aplikacja nie pyta żadnej giełdy.
+
+| | Ręcznie | Yahoo Finance | EODHD |
 | --- | --- | --- | --- |
-| Konto | Darmowe, z kluczem | Niepotrzebne | Klucz po przepisaniu kodu z obrazka |
-| Warunki | [Użytek prywatny dozwolony](https://eodhd.com/help/personal-use) | [Zakaz pobierania automatem bez zgody](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html) | Limitu nie opisano |
-| Limit | [20 zapytań dziennie](https://eodhd.com/financial-apis/api-limits), [dowolny symbol, ostatni rok historii](https://eodhd.com/financial-apis/api-for-historical-data-and-volumes) | Nieznany | Nieznany |
-| Giełdy | [Ponad 60, w tym Warszawa, Xetra i Londyn](https://eodhd.com/list-of-stock-markets) | Bardzo wiele | Wiele |
+| Konto | Niepotrzebne | Niepotrzebne | Darmowe, z kluczem |
+| Warunki | – | Źródło nieoficjalne. [Regulamin](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html) zabrania pobierania automatem bez zgody | [Użytek prywatny jednej osoby](https://eodhd.com/help/personal-use) |
+| Limit | – | Nieznany. Yahoo potrafi odmówić | [20 zapytań dziennie](https://eodhd.com/financial-apis/api-limits) |
+| Historia | Tyle, ile wpiszecie | Dwa lata na wykresie | [Ostatni rok](https://eodhd.com/financial-apis/api-for-historical-data-and-volumes) |
+
+Aplikacja mówi o warunkach Yahoo i EODHD przy samym wyborze. Stooq odpadł, bo [wymaga klucza i ma nieopisany limit](https://apis.io/rate-limits/stooq/stooq-rate-limits/).
 
 Aplikacja używa cen zamknięcia z zakończonych sesji. Ceny na żywo nie są potrzebne do śledzenia majątku.
 
-### Klucz i pobrane ceny zostają na jednym komputerze
+### Pobrane ceny zostają na jednym komputerze
 
-Darmowy plan EODHD jest przeznaczony dla jednej osoby, a jego [zasady](https://eodhd.com/help/personal-use) nie pozwalają przekazywać klucza ani pobranych cen, także w rodzinie. Własne urządzenia tej osoby są dozwolone. Dlatego:
+Darmowy plan EODHD jest przeznaczony dla jednej osoby, a jego zasady nie pozwalają przekazywać klucza ani cen, także w rodzinie. Dlatego:
 
-- klucz i ceny leżą w pliku na tym komputerze, a nie we wspólnym folderze,
-- plik jest zaszyfrowany kluczem portfela, bo widać w nim, co rodzina posiada,
-- na każdym komputerze klucz wpisuje się osobno. Aplikacja nie sprawdza, do kogo należy,
-- komputer bez klucza pokazuje ostatnią cenę wpisaną ręcznie albo cenę zakupu, więc wartość majątku na dwóch komputerach może się różnić.
+- wybór źródła, klucz i pobrane ceny leżą w pliku na tym komputerze, a nie we wspólnym folderze,
+- plik jest zaszyfrowany kluczem portfela, bo widać w nim, co rodzina posiada. W portfelu bez hasła to szyfrowanie niczego nie chroni,
+- na każdym komputerze źródło wybiera się osobno. Aplikacja nie sprawdza, do kogo należy klucz,
+- komputer bez źródła pokazuje ostatnią cenę wpisaną ręcznie albo cenę zakupu, więc wartość majątku na dwóch komputerach może się różnić.
+
+Połączenie aktywa z giełdą jest wspólne i nie zależy od źródła. Symbol zapisujemy po swojemu, na przykład `VWCE.XETRA`, a dla Yahoo zamieniamy końcówkę na `VWCE.DE`. Źródło można więc zmienić bez łączenia aktywów od nowa.
 
 ### Co wysyła aplikacja
 
-Klucz, symbol pozycji, na przykład `VWCE.XETRA`, i dzień, od którego brakuje cen, a przy wyszukiwaniu wpisany tekst. Dzień wynika z daty ostatniej pobranej ceny, nigdy z daty zakupu. Kwoty i liczba jednostek nie opuszczają komputera. EODHD wie jednak, o które symbole pyta dane konto, i aplikacja o tym mówi.
+Symbol pozycji i dzień, od którego brakuje cen, a przy wyszukiwaniu wpisany tekst. Do EODHD trafia też klucz. Dzień wynika z daty ostatniej pobranej ceny, nigdy z daty zakupu. Kwoty i liczba jednostek nie opuszczają komputera. Źródło wie jednak, o które symbole pyta ten komputer, i aplikacja o tym mówi.
 
 ## Jak to działa
 
-1. W Ustawieniach wkleja się klucz EODHD. Można go zmienić lub usunąć.
+1. W Ustawieniach wybiera się źródło. EODHD prosi o klucz, który można potem zmienić.
 2. Przy dodawaniu lub edycji ETF-u wpisuje się nazwę, symbol albo ISIN i wybiera giełdę z listy. Lista pokazuje ostatnią cenę, żeby było widać, czy to właściwa pozycja.
-3. Ceny pobierają się po otwarciu portfela i raz każdego nowego dnia. Przycisk „Odśwież notowania” robi to samo na życzenie, razem z kursami NBP.
-4. Cenę można dalej wpisać ręcznie.
+3. Ceny pobierają się od razu po połączeniu z giełdą, po otwarciu portfela i raz każdego nowego dnia. Przycisk „Odśwież notowania” robi to samo na życzenie, razem z kursami NBP.
+4. Cenę zawsze można wpisać ręcznie, także przy włączonym źródle.
 
 ## Zasady
 
@@ -43,8 +53,8 @@ Klucz, symbol pozycji, na przykład `VWCE.XETRA`, i dzień, od którego brakuje 
 - Wygrywa najnowsza cena. Z tego samego dnia ręczna jest ważniejsza niż giełdowa, a giełdowa niż cena zakupu. Ręczna cena obowiązuje więc do następnego notowania.
 - O pozycję pytamy tylko wtedy, gdy brakuje ceny z ostatniego dnia roboczego przed dzisiaj, i najwyżej raz dziennie po udanej odpowiedzi. Najpierw pytamy o pozycje z najstarszą ceną, więc przy ponad 20 pozycjach reszta pobierze się następnego dnia.
 - Zapisujemy ostatnią cenę każdego miesiąca i najnowszą. Tyle wystarcza wykresom.
-- Bierzemy cenę z danego dnia, a nie cenę skorygowaną o późniejsze dywidendy.
-- Londyn podaje część cen w pensach (GBX). Aplikacja dzieli je przez 100 i używa kursu funta. Zakłada, że EODHD oznacza takie pozycje jako GBX. Nie sprawdziliśmy tego, bo wymaga to klucza, więc przy pozycjach z Londynu warto porównać cenę na liście z ceną u brokera.
+- Bierzemy cenę bez korekty o późniejsze dywidendy.
+- Londyn podaje część cen w pensach. Aplikacja dzieli je przez 100 i używa kursu funta. Yahoo oznacza je `GBp`, co sprawdziliśmy. Przy EODHD zakładamy `GBX`, więc cenę z Londynu warto porównać z ceną u brokera.
 - Pozycje w walutach innych niż PLN, EUR, USD, GBP i CHF nie pojawiają się w wynikach, bo aplikacja nie ma do nich kursu.
 - Połączenie z giełdą ustawia też walutę ręcznych cen, ale tylko wtedy, gdy nie ma jeszcze żadnej ręcznej ceny.
 
@@ -64,15 +74,15 @@ Klucz, symbol pozycji, na przykład `VWCE.XETRA`, i dzień, od którego brakuje 
 | --- | --- |
 | Brak internetu przy otwarciu | Nic, zostają ostatnie ceny z datą |
 | Brak internetu po kliknięciu przycisku | Informacja, że zostają ostatnie znane ceny |
-| Zły klucz | Prośba o sprawdzenie klucza w Ustawieniach |
-| Wykorzystany limit | Informacja, że reszta pobierze się jutro |
-| Nieznany symbol lub pozycja poza planem | Informacja o jednej z pozycji, pozostałe się pobierają |
+| Zły klucz EODHD | Prośba o sprawdzenie klucza w Ustawieniach |
+| Wykorzystany limit albo odmowa | Informacja, że zostają ostatnie ceny, a jutro aplikacja spróbuje ponownie |
+| Pozycja, której źródło nie zna | Informacja o jednej z pozycji, pozostałe się pobierają |
 
 ## Zapis danych
 
 - Aktywo ma nowe pole `listing`: symbol i waluta notowania albo `null`. Dane ze starszych wersji nie mają tego pola i otwierają się jak dotąd.
 - Starsza wersja aplikacji też otworzy nowe dane, ale po edycji aktywa zgubi połączenie z giełdą.
-- Ceny i klucz są w pliku `market-….json` w folderze ustawień programu. Uszkodzony plik oznacza tylko ponowne wpisanie klucza i pobranie cen.
+- Wybór źródła, klucz i ceny są w pliku `market-….json` w folderze ustawień programu. Uszkodzony plik oznacza tylko ponowny wybór źródła i pobranie cen.
 
 ## Czego nie robimy
 
@@ -81,5 +91,5 @@ Cen na żywo, dywidend, wykrywania podziału akcji, automatycznych cen obligacji
 ## Kiedy funkcja jest gotowa
 
 - Przykłady powyżej są testami.
-- Test całej aplikacji podstawia zmyślone odpowiedzi EODHD: dodaje klucz, znajduje ETF, pobiera cenę, uruchamia aplikację ponownie i sprawdza, że drugi komputer nie widzi klucza.
-- Format cen sprawdziliśmy na publicznym kluczu demonstracyjnym EODHD. Wyszukiwanie z nim nie działa, więc jego format pochodzi z [dokumentacji](https://eodhd.com/financial-apis/search-api-for-stocks-etfs-mutual-funds).
+- Test całej aplikacji podstawia zmyślone odpowiedzi: raz z cenami wpisanymi ręcznie, potem z Yahoo, a w drugim portfelu z EODHD i drugim komputerem, który nie widzi klucza.
+- Odpowiedzi Yahoo obejrzeliśmy na kilku prawdziwych zapytaniach. Format cen EODHD sprawdziliśmy na publicznym kluczu demonstracyjnym. Wyszukiwanie EODHD z nim nie działa, więc jego format pochodzi z [dokumentacji](https://eodhd.com/financial-apis/search-api-for-stocks-etfs-mutual-funds).
