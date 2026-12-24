@@ -1,3 +1,5 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { amount, createWallet, goTo, PASSWORD, test, unlockWallet } from './app';
 
@@ -293,6 +295,69 @@ test('two computers share a folder and settle a conflict', async ({ world }) => 
   }
 });
 
+test('the first start explains the app once', async ({ world }) => {
+  const { app, page } = await world.start('mac', { tutorial: 'keep' });
+  const tutorial = page.getByRole('dialog');
+  await expect(tutorial.getByRole('heading', { name: 'Cześć, jestem Grosik' })).toBeVisible();
+  const next = tutorial.getByRole('button', { name: 'Dalej' });
+  await expect(next).toBeFocused();
+  await next.click();
+  await expect(tutorial).toContainText('Aplikacja nigdzie nie wysyła Waszych danych.');
+  await next.click();
+  await expect(tutorial).toContainText('Po zalogowaniu wydrukujecie go zawsze');
+  await tutorial.getByRole('button', { name: 'Wstecz' }).click();
+  await expect(tutorial.getByRole('img', { name: 'Krok 2 z 4' })).toBeVisible();
+  await next.click();
+  await next.click();
+  await tutorial.getByRole('button', { name: 'Zaczynamy' }).click();
+  await expect(tutorial).toBeHidden();
+  await app.close();
+
+  const again = await world.start();
+  await again.page.getByRole('button', { name: 'Zobacz demo' }).click();
+  await goTo(again.page, 'Ustawienia');
+  await again.page.getByRole('button', { name: 'Pokaż samouczek' }).click();
+  await again.page.keyboard.press('Escape');
+  await expect(again.page.getByRole('dialog')).toBeHidden();
+});
+
+test('a wallet without a password opens on its own until it gets one', async ({ world }) => {
+  const { app, page } = await world.start();
+  await page.getByRole('button', { name: 'Wybierz folder' }).click();
+  await page.getByRole('button', { name: 'Bez hasła' }).click();
+  await expect(page.getByText('Dane nie będą chronione:')).toBeVisible();
+  await page.getByRole('button', { name: 'Utwórz portfel' }).click();
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Dodaj osobę' }).click();
+  await page.getByLabel('Imię').fill('Anna');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('button', { name: 'Edytuj: Anna' })).toBeVisible();
+  await app.close();
+
+  const again = await world.start();
+  await goTo(again.page, 'Ustawienia');
+  await expect(again.page.getByRole('button', { name: 'Edytuj: Anna' })).toBeVisible();
+  await expect(again.page.getByRole('button', { name: 'Wydrukuj klucz odzyskiwania' })).toBeHidden();
+  await again.page.getByRole('button', { name: 'Zamknij portfel' }).click();
+  await again.page.getByRole('button', { name: 'Otwórz', exact: true }).click();
+
+  await goTo(again.page, 'Ustawienia');
+  await again.page.getByRole('button', { name: 'Ustal hasło' }).click();
+  const dialog = again.page.getByRole('dialog');
+  await dialog.getByLabel('Hasło', { exact: true }).fill(PASSWORD);
+  await dialog.getByLabel('Powtórz hasło').fill('inne');
+  await dialog.getByRole('button', { name: 'Ustal hasło' }).click();
+  await expect(dialog.getByText('Hasła są różne.')).toBeVisible();
+  await dialog.getByLabel('Powtórz hasło').fill(PASSWORD);
+  await dialog.getByRole('button', { name: 'Ustal hasło' }).click();
+  await expect(again.page.getByTestId('recovery-key')).toBeVisible();
+  await again.page.getByRole('button', { name: 'Mam zapisany klucz' }).click();
+  await again.page.getByRole('button', { name: 'Zablokuj' }).click();
+  await unlockWallet(again.page);
+  await goTo(again.page, 'Ustawienia');
+  await expect(again.page.getByRole('button', { name: 'Edytuj: Anna' })).toBeVisible();
+});
+
 test('the recovery key replaces a forgotten password', async ({ world }) => {
   const { page } = await world.start();
   const key = await createWallet(page);
@@ -314,17 +379,41 @@ test('the recovery key replaces a forgotten password', async ({ world }) => {
   await goTo(page, 'Ustawienia');
   await expect(page.getByRole('button', { name: 'Edytuj: Anna' })).toBeVisible();
 
+  // The key on paper can be printed again without the password.
+  await page.getByRole('button', { name: 'Wydrukuj klucz odzyskiwania' }).click();
+  await expect(page.getByTestId('recovery-key')).toHaveText(key);
+  await page.getByRole('button', { name: 'Gotowe' }).click();
+
   // A new key asks for the current password and is the only thing on paper.
-  await page.getByRole('button', { name: 'Nowy klucz odzyskiwania' }).click();
+  await page.getByRole('button', { name: 'Nowy klucz' }).click();
   await page.getByLabel('Obecne hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Utwórz klucz' }).click();
   await expect(page.getByText('To hasło nie pasuje')).toBeVisible();
   await page.getByLabel('Obecne hasło').fill('nowe wspólne hasło');
   await page.getByRole('button', { name: 'Utwórz klucz' }).click();
-  expect(await page.getByTestId('recovery-key').innerText()).not.toBe(key);
+  expect(await page.getByTestId('recovery-key').textContent()).not.toBe(key);
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.print-sheet')).toBeVisible();
   await expect(page.locator('#root')).toBeHidden();
+});
+
+test('a wallet from an older version gets a key that can be printed', async ({ world }) => {
+  const { page } = await world.start();
+  const key = await createWallet(page);
+  const path = join(world.folder, 'vault.json');
+  const { recoveryCopy: _, ...old } = JSON.parse(await readFile(path, 'utf8'));
+  await writeFile(path, JSON.stringify(old));
+
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Wydrukuj klucz odzyskiwania' }).click();
+  await expect(page.getByText('Ten portfel powstał w starszej wersji aplikacji')).toBeVisible();
+  await page.getByLabel('Obecne hasło').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Utwórz klucz' }).click();
+  await expect(page.getByTestId('recovery-key')).not.toHaveText(key);
+  const next = (await page.getByTestId('recovery-key').textContent())!;
+  await page.getByRole('button', { name: 'Mam zapisany klucz' }).click();
+  await page.getByRole('button', { name: 'Wydrukuj klucz odzyskiwania' }).click();
+  await expect(page.getByTestId('recovery-key')).toHaveText(next);
 });
 
 test('the demo opens every screen and writes nothing', async ({ world }) => {

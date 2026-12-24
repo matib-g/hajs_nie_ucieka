@@ -14,9 +14,10 @@ declare global {
 
 export const ERROR_TEXT: Record<ErrorCode, string> = {
   'wrong-password': 'To hasło nie pasuje. Spróbuj jeszcze raz.',
+  'password-set': 'Ten portfel ma już hasło, ustalone na innym komputerze. Użyj go do otwarcia portfela.',
   'wrong-recovery-key': 'Ten klucz nie pasuje. Porównaj go z kartką. Jeśli utworzyliście później nowy klucz, stary już nie działa.',
   'damaged-vault': 'Plik vault.json jest uszkodzony. Przywróć jego wcześniejszą wersję, na przykład z historii Dysku Google.',
-  locked: 'Dane są zablokowane. Otwórz aplikację ponownie i wpisz hasło.',
+  locked: 'Dane są zablokowane. Otwórz portfel ponownie.',
   folder: 'Nie mogę odczytać albo zapisać plików w folderze danych. Sprawdź, czy folder istnieje i czy masz do niego dostęp.',
   network: 'Nie udało się pobrać wszystkich notowań. Zostają ostatnie znane ceny.',
   'market-key': 'EODHD nie przyjmuje Waszego klucza. Sprawdźcie go w Ustawieniach.',
@@ -37,13 +38,17 @@ interface Store {
   error: ErrorCode | null;
   clearError(): void;
   chooseFolder(): Promise<void>;
-  open(action: 'create' | 'unlock', password: string): Promise<boolean>;
+  /** Null instead of a password means a wallet without one. */
+  open(action: 'create' | 'unlock', password: string | null): Promise<boolean>;
   recover(recoveryKey: string, password: string): Promise<boolean>;
-  /** Resolves to an error code, or null when the new key is on the screen. */
+  /** Puts the current key on the screen. Resolves to false when the wallet does not know it. */
+  showRecoveryKey(): Promise<boolean>;
+  /** These two resolve to an error code, or null when the new key is on the screen. */
   createRecoveryKey(password: string): Promise<ErrorCode | null>;
-  /** Set only until the user confirms that the key is written down. */
-  newRecoveryKey: string | null;
-  forgetRecoveryKey(): void;
+  setPassword(password: string): Promise<ErrorCode | null>;
+  /** The key on the screen. `fresh` until the user confirms that a new one is written down. */
+  recoveryKey: { text: string; fresh: boolean } | null;
+  hideRecoveryKey(): void;
   startDemo(): void;
   leave(): Promise<void>;
   /** Resolves to false when saving failed, so that forms can keep what was typed. */
@@ -69,7 +74,7 @@ export function useStore(): Store {
 export const newId = () => crypto.randomUUID();
 
 const EMPTY: State = { household: emptyHousehold(), conflicts: [], unreadable: [] };
-const NO_INFO: Info = { folder: null, hasVault: false, hasRecoveryKey: false, device: '' };
+const NO_INFO: Info = { folder: null, hasVault: false, hasRecoveryKey: false, withoutPassword: false, device: '' };
 const NO_MARKET: MarketState = { hasKey: false, quotes: [] };
 const RELOAD_EVERY = 30_000;
 
@@ -88,7 +93,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(EMPTY);
   const [market, setMarket] = useState(NO_MARKET);
   const [error, setError] = useState<ErrorCode | null>(null);
-  const [newRecoveryKey, setNewRecoveryKey] = useState<string | null>(null);
+  const [recoveryKey, setRecoveryKey] = useState<Store['recoveryKey']>(null);
   const [today, setToday] = useState(() => currentDay());
 
   const accept = useCallback((reply: Reply<State>): boolean => {
@@ -98,11 +103,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    void window.hajs.info().then((value) => {
+    void (async () => {
+      const value = await window.hajs.info();
       setInfo(value);
-      setPhase('closed');
-    });
-  }, []);
+      // A wallet without a password opens on its own.
+      const opened = value.withoutPassword && accept(await window.hajs.unlock(null));
+      setPhase(opened ? 'open' : 'closed');
+    })();
+  }, [accept]);
 
   // Changes from other computers arrive through the shared folder.
   useEffect(() => {
@@ -149,10 +157,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return accept(await window.hajs.save(mutations));
     };
     const enter = async (reply: Reply<State>) => {
-      if (!accept(reply)) return false;
+      const ok = accept(reply);
+      // Also after a failure: another computer may have set a password.
       setInfo(await window.hajs.info());
-      setPhase('open');
-      return true;
+      if (ok) setPhase('open');
+      return ok;
+    };
+    const showNewKey = async (reply: Reply<string>) => {
+      if (reply.ok) setRecoveryKey({ text: reply.value, fresh: true });
+      setInfo(await window.hajs.info());
+      return reply.ok ? null : reply.error;
     };
     return {
       phase,
@@ -173,7 +187,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         let reply: Reply<State>;
         if (action === 'create') {
           const created = await window.hajs.create(password);
-          if (created.ok) setNewRecoveryKey(created.value.recoveryKey);
+          if (created.ok && created.value.recoveryKey) setRecoveryKey({ text: created.value.recoveryKey, fresh: true });
           reply = created.ok ? { ok: true, value: created.value.state } : created;
         } else {
           reply = await window.hajs.unlock(password);
@@ -184,15 +198,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         setError(null);
         return enter(await window.hajs.recover(recoveryKey, password));
       },
-      createRecoveryKey: async (password) => {
-        const reply = await window.hajs.newRecoveryKey(password);
-        if (!reply.ok) return reply.error;
-        setNewRecoveryKey(reply.value);
-        setInfo(await window.hajs.info());
-        return null;
+      showRecoveryKey: async () => {
+        const reply = await window.hajs.recoveryKey();
+        if (!reply.ok) setError(reply.error);
+        else if (reply.value) setRecoveryKey({ text: reply.value, fresh: false });
+        return !reply.ok || reply.value !== null;
       },
-      newRecoveryKey,
-      forgetRecoveryKey: () => setNewRecoveryKey(null),
+      createRecoveryKey: async (password) => showNewKey(await window.hajs.newRecoveryKey(password)),
+      setPassword: async (password) => showNewKey(await window.hajs.setPassword(password)),
+      recoveryKey,
+      hideRecoveryKey: () => setRecoveryKey(null),
       startDemo: () => {
         setError(null);
         setState({ ...EMPTY, household: demoHousehold(today) });
@@ -202,7 +217,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await window.hajs.lock();
         setState(EMPTY);
         setMarket(NO_MARKET);
-        setNewRecoveryKey(null);
+        setRecoveryKey(null);
         setError(null);
         setInfo(await window.hajs.info());
         setPhase('closed');
@@ -229,7 +244,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       searchListings: (text) => window.hajs.searchListings(text),
     };
-  }, [phase, info, state, data, market, today, error, newRecoveryKey, accept]);
+  }, [phase, info, state, data, market, today, error, recoveryKey, accept]);
 
   return <StoreContext value={store}>{children}</StoreContext>;
 }

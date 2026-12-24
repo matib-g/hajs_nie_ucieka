@@ -5,8 +5,8 @@ import { z } from 'zod';
 import { ENTITY_TYPES, mutationSchema, type EntityType, type Mutation, type Quote } from '../core/model';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../core/nbp';
 import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type Reply } from '../shared';
-import { WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
-import { DamagedVaultError, hasRecoveryKey, hasVault, Repository, type State } from '../storage/repository';
+import { PasswordSetError, WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
+import { DamagedVaultError, hasRecoveryKey, hasVault, isWithoutPassword, Repository, type State } from '../storage/repository';
 import { loadConfig, saveConfig, type Config } from './config';
 import { MarketError, MarketPrices } from './market';
 
@@ -23,6 +23,7 @@ class NetworkError extends Error {}
 
 function errorCode(error: unknown): ErrorCode {
   if (error instanceof WrongPasswordError) return 'wrong-password';
+  if (error instanceof PasswordSetError) return 'password-set';
   if (error instanceof WrongRecoveryKeyError) return 'wrong-recovery-key';
   if (error instanceof DamagedVaultError) return 'damaged-vault';
   if (error instanceof LockedError) return 'locked';
@@ -51,7 +52,13 @@ function unlocked(): Repository {
 async function info(): Promise<Info> {
   const { folder, device } = config;
   const check = (test: (path: string) => Promise<boolean>) => (folder === null ? false : test(folder).catch(() => false));
-  return { folder, device, hasVault: await check(hasVault), hasRecoveryKey: await check(hasRecoveryKey) };
+  return {
+    folder,
+    device,
+    hasVault: await check(hasVault),
+    hasRecoveryKey: await check(hasRecoveryKey),
+    withoutPassword: await check(isWithoutPassword),
+  };
 }
 
 async function chooseFolder(): Promise<Info> {
@@ -75,13 +82,13 @@ function dataFolder(): string {
   return config.folder;
 }
 
-async function create(password: string): Promise<{ state: State; recoveryKey: string }> {
+async function create(password: string | null): Promise<{ state: State; recoveryKey: string | null }> {
   const created = await Repository.create(dataFolder(), config.device, password);
   repository = created.repository;
   return { state: repository.state(), recoveryKey: created.recoveryKey };
 }
 
-async function unlock(password: string): Promise<State> {
+async function unlock(password: string | null): Promise<State> {
   repository = await Repository.unlock(dataFolder(), config.device, password);
   return repository.state();
 }
@@ -130,10 +137,12 @@ function handle(channel: string, listener: (...args: unknown[]) => unknown): voi
 function registerHandlers(): void {
   handle('info', info);
   handle('chooseFolder', chooseFolder);
-  handle('create', (value) => reply(async () => create(newPassword.parse(value))));
-  handle('unlock', (value) => reply(async () => unlock(password.parse(value))));
+  handle('create', (value) => reply(async () => create(newPassword.nullable().parse(value))));
+  handle('unlock', (value) => reply(async () => unlock(password.nullable().parse(value))));
   handle('recover', (key, value) => reply(async () => recover(z.string().max(200).parse(key), newPassword.parse(value))));
+  handle('recoveryKey', () => reply(async () => unlocked().recoveryKey()));
   handle('newRecoveryKey', (value) => reply(async () => unlocked().newRecoveryKey(password.parse(value))));
+  handle('setPassword', (value) => reply(async () => unlocked().setPassword(newPassword.parse(value))));
   handle('lock', () => {
     repository = null;
   });

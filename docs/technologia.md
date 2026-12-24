@@ -1,6 +1,6 @@
 # Technologia
 
-**Status:** Mati wybrał Electron i TypeScript 23 grudnia 2026. Pozostałe punkty to propozycje Claude.
+**Status:** Mati wybrał Electron i TypeScript 23 grudnia 2026. Mati wybrał też źródło cen ETF-ów i akcji. Pozostałe punkty to propozycje Claude.
 
 ## Aplikacja
 
@@ -24,17 +24,19 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 - Bez Dysku Google ten sam format działa w zwykłym folderze na komputerze.
 - Dane szyfruje losowy klucz (AES-256-GCM), a ten klucz chroni wspólne hasło (scrypt). Hasła nigdzie nie zapisujemy.
 - Drugą kopię klucza danych chroni losowy, 160-bitowy klucz odzyskiwania. Nowe hasło lub nowy klucz zmienia tylko `vault.json`. Wcześniejsza kopia tego pliku, na przykład z historii Dysku Google, nadal otwiera się starym hasłem lub kluczem.
+- Klucz odzyskiwania leży w `vault.json` zaszyfrowany kluczem danych, więc otwarty portfel może go wydrukować ponownie.
+- Rodzina może wybrać portfel bez hasła. Klucz danych leży wtedy w `vault.json` wprost i szyfrowanie niczego nie chroni. Szczegóły są w `docs/specs/dostep-i-samouczek.md`.
 
 ## Wyceny
 
 | Aktywa | Źródło | Uwagi |
 | --- | --- | --- |
 | Waluty i złoto | [API NBP](https://api.nbp.pl/) | Oficjalne; dokumentacja nie wspomina o kluczu. Do 93 dni w jednym zapytaniu |
-| ETF-y i akcje | Na razie wpis ręczny; źródło do wyboru po próbie na prawdziwych tickerach | [Stooq wymaga klucza i ma limit dzienny](https://github.com/api-evangelist/stooq). [Podobny projekt](https://github.com/kacperpaluch/portfolio-tracker) używa Yahoo Finance bez klucza oraz EODHD i Alpha Vantage z kluczem |
+| ETF-y i akcje | [EODHD](https://eodhd.com/) z własnym darmowym kluczem albo wpis ręczny | Wybór Matiego z 24 grudnia 2026. Porównanie źródeł i zasady są w `docs/specs/notowania.md` |
 | Obligacje skarbowe | Obliczenia z warunków emisji | Oprocentowanie serii wpisuje użytkownik |
 | Konta, nieruchomości, samochody | Wpis ręczny | Aplikacja może przypominać o aktualizacji |
 
-Źródło notowań ma być wymienne. Gdy zawiedzie, aplikacja pokazuje ostatnią znaną cenę z datą. Przed wyborem trzeba sprawdzić regulamin dostawcy, bo projekt jest publiczny.
+Gdy źródło zawiedzie, aplikacja pokazuje ostatnią znaną cenę z datą. Klucz i ceny z EODHD nie trafiają do wspólnego folderu, bo regulamin nie pozwala ich przekazywać. Adresy zapytań i odczyt odpowiedzi są w `src/core/market.ts`, więc zmiana dostawcy nie rusza reszty aplikacji.
 
 ## Koszt wydania
 
