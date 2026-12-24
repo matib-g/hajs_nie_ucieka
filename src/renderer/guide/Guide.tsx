@@ -119,123 +119,125 @@ export function Guide({ step: current, onChange, navigate }: { step: StepId; onC
   };
 
   return (
-    <section className="guide" aria-label="Przewodnik Grosika">
-      <div className={opened ? 'grosik away' : 'grosik hopping'} key={`${current} ${added?.id ?? ''}`}>
-        <GrosikFace />
-      </div>
-      <div className="guide-body">
-        <div className="row between guide-head">
-          <div className="guide-progress">
-            {STEPS.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                title={item.name}
-                aria-label={`Krok ${index + 1}: ${item.name}`}
-                aria-current={item.id === current ? 'step' : undefined}
-                onClick={() => go(item.id)}
-              >
-                <span className={index + 1 <= position ? 'coin' : 'coin empty-coin'} />
+    <>
+      <section className="guide" aria-label="Przewodnik Grosika">
+        <div className={opened ? 'grosik away' : 'grosik hopping'} key={`${current} ${added?.id ?? ''}`}>
+          <GrosikFace />
+        </div>
+        <div className="guide-body">
+          <div className="row between guide-head">
+            <div className="guide-progress">
+              {STEPS.map((item, index) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  title={item.name}
+                  aria-label={`Krok ${index + 1}: ${item.name}`}
+                  aria-current={item.id === current ? 'step' : undefined}
+                  onClick={() => go(item.id)}
+                >
+                  <span className={index + 1 <= position ? 'coin' : 'coin empty-coin'} />
+                </button>
+              ))}
+              {step && (
+                <span className="small muted">
+                  {position} z {STEPS.length}: {step.name}
+                </span>
+              )}
+            </div>
+            {step && (
+              <button type="button" className="link small" onClick={pause}>
+                Dokończę później
+              </button>
+            )}
+          </div>
+          <div aria-live="polite">
+            <h2 className="serif">{title}</h2>
+            <p>{text}</p>
+          </div>
+          {entries.length > 0 && (
+            <div className="guide-entries" role="group" aria-label="Już wpisane">
+              {entries.map((entry) => (
+                <button key={entry.id} type="button" className="guide-entry" onClick={() => show(entry)}>
+                  <Icon name={entry.icon} size={18} />
+                  <strong>{entry.name}</strong> {entry.value}
+                </button>
+              ))}
+            </div>
+          )}
+          {current === 'finish' && (
+            <div className="guide-entries all" role="group" aria-label="Kroki">
+              {STEPS.map((item) => {
+                const count = entriesOf(item).length;
+                return (
+                  <button key={item.id} type="button" className="guide-entry" onClick={() => go(item.id)}>
+                    <span className={count > 0 ? 'coin' : 'coin empty-coin'} />
+                    <strong>{item.name}</strong> {count > 0 ? plural(count, 'wpis', 'wpisy', 'wpisów') : 'pominięte'}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="row guide-buttons">
+            {current === 'start' && (
+              <>
+                <button type="button" className="button" onClick={() => move(1)}>
+                  Chodźmy
+                </button>
+                <button type="button" className="button quiet" onClick={finish}>
+                  Poradzę sobie
+                </button>
+              </>
+            )}
+            {unpriced && (
+              <button type="button" className="button" onClick={() => setOpened({ form: 'price', assetId: added.id })}>
+                Wpisz dzisiejszą cenę
+              </button>
+            )}
+            {actions.map((action) => (
+              <button key={action.label} type="button" className={added ? 'button quiet' : 'button'} onClick={() => add(action)}>
+                <Icon name={action.icon} size={18} />
+                {action.label}
               </button>
             ))}
+            {current === 'funds' && !unpriced && market.source === 'none' && phase === 'open' && (
+              <button type="button" className="button quiet" onClick={() => setOpened({ form: 'market' })}>
+                Pobieraj ceny z internetu
+              </button>
+            )}
+            {current === 'finish' && (
+              <>
+                <button type="button" className="button" onClick={finish}>
+                  Kończymy
+                </button>
+                <button type="button" className="button quiet" onClick={() => leaveTo('import')}>
+                  Wczytaj wydatki z banku
+                </button>
+                <button type="button" className="button quiet" onClick={() => leaveTo('goals')}>
+                  Ustaw cel
+                </button>
+                {hasIkeOrIkze && (
+                  <button type="button" className="button quiet" onClick={() => leaveTo('accounts')}>
+                    Dopisz wpłaty na IKE i IKZE
+                  </button>
+                )}
+              </>
+            )}
             {step && (
-              <span className="small muted">
-                {position} z {STEPS.length}: {step.name}
+              <span className="guide-move">
+                <button type="button" className="button quiet" onClick={() => move(-1)}>
+                  Wstecz
+                </button>
+                <button type="button" className={added && !unpriced ? 'button' : 'button quiet'} onClick={() => move(1)}>
+                  {entries.length > 0 ? 'Dalej' : step.skip}
+                </button>
               </span>
             )}
           </div>
-          {step && (
-            <button type="button" className="link small" onClick={pause}>
-              Dokończę później
-            </button>
-          )}
         </div>
-        <div aria-live="polite">
-          <h2 className="serif">{title}</h2>
-          <p>{text}</p>
-        </div>
-        {entries.length > 0 && (
-          <div className="guide-entries" role="group" aria-label="Już wpisane">
-            {entries.map((entry) => (
-              <button key={entry.id} type="button" className="guide-entry" onClick={() => show(entry)}>
-                <Icon name={entry.icon} size={18} />
-                <strong>{entry.name}</strong> {entry.value}
-              </button>
-            ))}
-          </div>
-        )}
-        {current === 'finish' && (
-          <div className="guide-entries all" role="group" aria-label="Kroki">
-            {STEPS.map((item) => {
-              const count = entriesOf(item).length;
-              return (
-                <button key={item.id} type="button" className="guide-entry" onClick={() => go(item.id)}>
-                  <span className={count > 0 ? 'coin' : 'coin empty-coin'} />
-                  <strong>{item.name}</strong> {count > 0 ? plural(count, 'wpis', 'wpisy', 'wpisów') : 'pominięte'}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <div className="row guide-buttons">
-          {current === 'start' && (
-            <>
-              <button type="button" className="button" onClick={() => move(1)}>
-                Chodźmy
-              </button>
-              <button type="button" className="button quiet" onClick={finish}>
-                Poradzę sobie
-              </button>
-            </>
-          )}
-          {unpriced && (
-            <button type="button" className="button" onClick={() => setOpened({ form: 'price', assetId: added.id })}>
-              Wpisz dzisiejszą cenę
-            </button>
-          )}
-          {actions.map((action) => (
-            <button key={action.label} type="button" className={added ? 'button quiet' : 'button'} onClick={() => add(action)}>
-              <Icon name={action.icon} size={18} />
-              {action.label}
-            </button>
-          ))}
-          {current === 'funds' && !unpriced && market.source === 'none' && phase === 'open' && (
-            <button type="button" className="button quiet" onClick={() => setOpened({ form: 'market' })}>
-              Pobieraj ceny z internetu
-            </button>
-          )}
-          {current === 'finish' && (
-            <>
-              <button type="button" className="button" onClick={finish}>
-                Kończymy
-              </button>
-              <button type="button" className="button quiet" onClick={() => leaveTo('import')}>
-                Wczytaj wydatki z banku
-              </button>
-              <button type="button" className="button quiet" onClick={() => leaveTo('goals')}>
-                Ustaw cel
-              </button>
-              {hasIkeOrIkze && (
-                <button type="button" className="button quiet" onClick={() => leaveTo('accounts')}>
-                  Dopisz wpłaty na IKE i IKZE
-                </button>
-              )}
-            </>
-          )}
-          {step && (
-            <span className="guide-move">
-              <button type="button" className="button quiet" onClick={() => move(-1)}>
-                Wstecz
-              </button>
-              <button type="button" className={added && !unpriced ? 'button' : 'button quiet'} onClick={() => move(1)}>
-                {entries.length > 0 ? 'Dalej' : step.skip}
-              </button>
-            </span>
-          )}
-        </div>
-      </div>
+      </section>
       {opened && <GuideForm opened={opened} onClose={() => setOpened(null)} />}
-    </section>
+    </>
   );
 }
 
