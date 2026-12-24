@@ -1,4 +1,4 @@
-import type { Asset, AssetEvent, Expense, Income, Lease, Loan, LoanTerms } from '../src/core/model';
+import type { Asset, AssetEvent, Expense, Goal, GoalEntry, Income, Lease, Loan, LoanTerms } from '../src/core/model';
 
 export const pln = (value: number) => Math.round(value * 100);
 
@@ -67,4 +67,22 @@ export const income = (patch: Partial<Income>): Income => ({
   from: '2025-01-01',
   to: null,
   ...patch,
+});
+
+export const goal = (patch: Partial<Goal> = {}): Goal => ({
+  id: 'g',
+  name: 'Cel',
+  target: pln(12_000),
+  due: null,
+  assetIds: [],
+  closed: null,
+  ...patch,
+});
+
+export const goalEntry = (date: string, amount: number, kind: GoalEntry['kind'] = 'deposit', goalId = 'g'): GoalEntry => ({
+  id: `g${counter++}`,
+  goalId,
+  date,
+  kind,
+  amount: pln(amount),
 });

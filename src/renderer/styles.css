@@ -32,12 +32,14 @@
 .note-amber { --note: #7a4e06; --accent: #8f5b00; }
 .note-red { --note: #8a3619; --accent: #ad4a22; }
 .note-indigo { --note: #413a8f; --accent: #5a52b8; }
+.note-teal { --note: #0e5a66; --accent: #15727f; }
 .dark.note-green { --accent: #3dbb86; }
 .dark.note-violet { --accent: #e274ab; }
 .dark.note-blue { --accent: #66aaea; }
 .dark.note-amber { --accent: #e0a63a; }
 .dark.note-red { --accent: #f0906a; }
 .dark.note-indigo { --accent: #958bec; }
+.dark.note-teal { --accent: #4bbccb; }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -241,6 +243,26 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .simulation-table tbody > tr > * { vertical-align: top; }
 .assumptions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 16px 14px; }
 
+/* Goals. The whole card opens the goal, with its own button on top. */
+.goals { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 24px; }
+.goal { position: relative; display: flex; align-items: center; gap: 20px; transition: transform 0.25s cubic-bezier(0.3, 1.8, 0.5, 1); }
+.goal:hover { transform: translateY(-3px); }
+.goal .jar { width: 104px; }
+.goal h2 { font-size: 22px; overflow-wrap: anywhere; }
+.goal-open { padding: 0; border: 0; background: transparent; font: inherit; letter-spacing: inherit; text-align: left; }
+.goal-open::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
+.goal-open:focus-visible { outline: none; }
+.goal-open:focus-visible::after { outline: 3px solid #f5a524; outline-offset: 2px; }
+.goal .button { position: relative; margin-top: 12px; }
+.goal-saved { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.verdict { margin-top: 6px; font-weight: 600; }
+.jar { flex: none; display: block; height: auto; overflow: visible; }
+.jar .drop { animation: drop 0.45s cubic-bezier(0.4, 0, 0.7, 1) backwards; }
+.jar-stand { position: relative; flex: none; width: 170px; }
+.jar-stand:has(.grosik) { padding-top: 66px; }
+.jar-stand .grosik { position: absolute; top: 0; left: 50%; width: 76px; margin-left: -38px; }
+.asset-choice { display: flex; flex-direction: column; gap: 8px; }
+
 /* Grosik, the coin */
 .grosik { flex: none; width: 112px; padding: 0; border: 0; background: transparent; }
 .grosik svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -274,6 +296,7 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 @keyframes step { 50% { transform: rotate(38deg); } }
 @keyframes step-other { 50% { transform: rotate(-38deg); } }
 @keyframes escape { 0% { transform: none; } 42% { transform: translateX(420px); } 50% { transform: translateX(420px) scaleX(-1); } 94% { transform: translateX(0) scaleX(-1); } 100% { transform: none; } }
+@keyframes drop { from { transform: translateY(-90px); opacity: 0; } }
 @keyframes hop { 30% { transform: translateY(-16px) rotate(-6deg); } 60% { transform: none; } 80% { transform: translateY(-6px); } }
 
 .recovery-key { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; padding: 18px; border: 1px dashed var(--line); border-radius: 14px; background: var(--soft); font: 600 22px/1.7 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; user-select: all; }

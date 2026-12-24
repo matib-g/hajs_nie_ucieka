@@ -116,6 +116,26 @@ export const contributionSchema = z.object({
   amount: money.min(1),
 });
 
+export const goalSchema = z.object({
+  id,
+  name,
+  target: money.min(1),
+  due: date.nullable(),
+  /** The goal follows the value of these assets. When empty, it is the sum of its own entries. */
+  assetIds: z.array(id).max(100),
+  /** Day on which the family finished the goal. */
+  closed: date.nullable(),
+});
+
+/** Marks money the family already has as meant for a goal, so it never changes the net worth. */
+export const goalEntrySchema = z.object({
+  id,
+  goalId: id,
+  date,
+  kind: z.enum(['deposit', 'withdrawal']),
+  amount: money.min(1),
+});
+
 export const taxSettingsSchema = z.object({
   id: z.literal('tax'),
   joint: z.boolean(),
@@ -132,6 +152,8 @@ export const schemas = {
   expense: expenseSchema,
   paymentMark: paymentMarkSchema,
   contribution: contributionSchema,
+  goal: goalSchema,
+  goalEntry: goalEntrySchema,
   taxSettings: taxSettingsSchema,
 };
 
@@ -147,6 +169,8 @@ export type Income = z.infer<typeof incomeSchema>;
 export type Expense = z.infer<typeof expenseSchema>;
 export type PaymentMark = z.infer<typeof paymentMarkSchema>;
 export type Contribution = z.infer<typeof contributionSchema>;
+export type Goal = z.infer<typeof goalSchema>;
+export type GoalEntry = z.infer<typeof goalEntrySchema>;
 export type TaxSettings = z.infer<typeof taxSettingsSchema>;
 
 export type EntityType = keyof typeof schemas;

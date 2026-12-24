@@ -2,6 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { addMonths, endOfMonth, monthOf, yearOf, type IsoMonth } from '../../core/dates';
 import type { MonthSummary, Occurrence } from '../../core/expenses';
 import { adjustable, availableSavings, everydaySpending, forecastMonths, type MonthForecast } from '../../core/forecast';
+import { summariseGoals } from '../../core/goals';
 import { balanceOn, rateOn } from '../../core/loans';
 import type { Loan } from '../../core/model';
 import { contributionLimit } from '../../core/retirement';
@@ -34,7 +35,8 @@ function Hint({ icon, title, note, action, onOpen }: { icon: IconName; title: st
 }
 
 function SurplusHints({ month, surplus, shortfall, navigate }: { month: IsoMonth; surplus: number; shortfall: MonthForecast | undefined; navigate: Navigate }) {
-  const { data } = useStore();
+  const { data, today } = useStore();
+  const goals = useMemo(() => summariseGoals(data, today).monthly, [data, today]);
   const year = yearOf(month);
   const rules = taxRules(year);
   const limit = (account: 'IKE' | 'IKZE') =>
@@ -53,6 +55,15 @@ function SurplusHints({ month, surplus, shortfall, navigate }: { month: IsoMonth
           icon="wallet"
           title={`Odłożyć na ${monthYear(shortfall.month)}`}
           note={`Zabraknie wtedy ${zl(-shortfall.balance!)}. Część nadwyżki może na to poczekać.`}
+        />
+      )}
+      {goals > 0 && (
+        <Hint
+          icon="jar"
+          title="Odłożyć na cele"
+          note={`Żeby zdążyć z terminami, potrzeba ${zl(goals)} miesięcznie.`}
+          action="Otwórz cele"
+          onOpen={() => navigate({ name: 'goals' })}
         />
       )}
       <Hint
@@ -226,7 +237,7 @@ export function Forecast(props: {
         )}
       </div>
       <p className="small muted" style={{ marginTop: 14 }}>
-        Wpłat na IKE i IKZE, zakupów aktywów i nadpłat nie odejmujemy. {!past && 'To prognoza i lista możliwości, a nie porada inwestycyjna.'}
+        Wpłat na cele, IKE i IKZE, zakupów aktywów i nadpłat nie odejmujemy. {!past && 'To prognoza i lista możliwości, a nie porada inwestycyjna.'}
       </p>
     </section>
   );

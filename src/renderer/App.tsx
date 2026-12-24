@@ -7,6 +7,8 @@ import { AssetDetail } from './screens/AssetDetail';
 import { DebtDetail } from './screens/DebtDetail';
 import { Debts } from './screens/Debts';
 import { Expenses } from './screens/Expenses';
+import { GoalDetail } from './screens/GoalDetail';
+import { Goals } from './screens/Goals';
 import { Income } from './screens/Income';
 import { Settings } from './screens/Settings';
 import { newScenario, Simulation, type Scenario } from './screens/Simulation';
@@ -18,10 +20,10 @@ import { useStore } from './store';
 
 export type Route =
   | { name: Section; id?: string }
-  | { name: 'asset' | 'debt'; id: string }
+  | { name: 'asset' | 'debt' | 'goal'; id: string }
   /** Opens the simulation with this amount. */
   | { name: 'simulation'; amount: number };
-type Section = 'wealth' | 'debts' | 'expenses' | 'simulation' | 'income' | 'accounts' | 'settings';
+type Section = 'wealth' | 'debts' | 'expenses' | 'goals' | 'simulation' | 'income' | 'accounts' | 'settings';
 
 export type Navigate = (route: Route) => void;
 
@@ -29,6 +31,7 @@ const SECTIONS: { name: Section; label: string; icon: IconName; note: string }[]
   { name: 'wealth', label: 'Majątek', icon: 'chart', note: 'note-green' },
   { name: 'debts', label: 'Zobowiązania', icon: 'percent', note: 'note-violet' },
   { name: 'expenses', label: 'Wydatki', icon: 'receipt', note: 'note-red' },
+  { name: 'goals', label: 'Cele', icon: 'jar', note: 'note-teal' },
   { name: 'simulation', label: 'Symulacja', icon: 'race', note: 'note-indigo' },
   { name: 'income', label: 'Dochody i podatek', icon: 'briefcase', note: 'note-blue' },
   { name: 'accounts', label: 'IKE, IKZE, OKI', icon: 'shield', note: 'note-amber' },
@@ -38,6 +41,7 @@ const SECTIONS: { name: Section; label: string; icon: IconName; note: string }[]
 function sectionOf(route: Route): Section {
   if (route.name === 'asset') return 'wealth';
   if (route.name === 'debt') return 'debts';
+  if (route.name === 'goal') return 'goals';
   return route.name;
 }
 
@@ -70,6 +74,12 @@ function Screen({ route, navigate, simulation }: { route: Route; navigate: Navig
       }
       return <Debts navigate={navigate} />;
     }
+    case 'goal': {
+      const goal = data.goal.find((item) => item.id === route.id);
+      return goal ? <GoalDetail goal={goal} navigate={navigate} /> : <Goals navigate={navigate} />;
+    }
+    case 'goals':
+      return <Goals navigate={navigate} />;
     case 'debts':
       return <Debts navigate={navigate} selected={route.id} />;
     case 'expenses':

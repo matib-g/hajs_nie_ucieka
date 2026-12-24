@@ -15,6 +15,7 @@ const PATHS = {
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',
+  jar: 'M8 3h8v3H8zM8 6c-2 1-3 2.5-3 5v7a3 3 0 003 3h8a3 3 0 003-3v-7c0-2.5-1-4-3-5M5 13h14',
   left: 'M15 5l-7 7 7 7',
   right: 'M9 5l7 7-7 7',
   close: 'M6 6l12 12M18 6L6 18',

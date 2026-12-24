@@ -133,6 +133,75 @@ test('the demo compares what one amount can turn into', async ({ world }) => {
   expect(Math.abs(Number(typed.replace(/\s/g, '')) - Number(surplus.replace(/\s|zł/g, '')))).toBeLessThanOrEqual(1);
 });
 
+test('a family saves for a goal, finishes it and opens it again', async ({ world }) => {
+  const { app, page } = await world.start();
+  await createWallet(page);
+  await goTo(page, 'Cele');
+  await page.getByRole('button', { name: 'Wakacje' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Ile potrzeba').fill('12 000');
+  await dialog.getByLabel('Na kiedy').fill(inDays(-1));
+  await dialog.getByLabel('Już odłożone').fill('2000');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Termin nie może być z przeszłości.')).toBeVisible();
+  await dialog.getByLabel('Na kiedy').fill(inDays(20));
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog).toBeHidden();
+
+  const card = page.getByTestId('goal');
+  await expect(card).toContainText(amount('brakuje 10 000 zł'));
+  await expect(card).toContainText(amount('potrzeba 10 000 zł miesięcznie'));
+  // Nothing covers these savings yet, because no account was added.
+  await expect(page.getByText(/Na cele zapisaliście o/)).toBeVisible();
+
+  await page.getByRole('button', { name: 'Dołóż: Wakacje' }).click();
+  await dialog.getByLabel('Co się stało').selectOption('Wypłata');
+  await dialog.getByLabel('Kwota').fill('2000,01');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByText(/Na tym celu jest/)).toBeVisible();
+  await dialog.getByLabel('Co się stało').selectOption('Wpłata');
+  await dialog.getByLabel('Kwota').fill('10000');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(card).toContainText('Uzbierane!');
+
+  await page.getByRole('button', { name: 'Wakacje', exact: true }).click();
+  await page.getByRole('button', { name: 'Zakończ cel' }).click();
+  await expect(page.getByText(/^Zakończony/)).toBeVisible();
+  await app.close();
+
+  const again = await world.start();
+  await unlockWallet(again.page);
+  await goTo(again.page, 'Cele');
+  await expect(again.page.getByTestId('goal')).toHaveCount(0);
+  await again.page.getByRole('button', { name: /Wakacje.*zakończony/ }).click();
+  await again.page.getByRole('button', { name: 'Otwórz ponownie' }).click();
+  await expect(again.page.getByTestId('goal-saved')).toHaveText(amount('12 000 zł'));
+});
+
+test('a goal follows an asset, which counts towards one goal only', async ({ world }) => {
+  const { page } = await world.start();
+  await page.getByRole('button', { name: 'Zobacz demo' }).click();
+  await goTo(page, 'Cele');
+  await expect(page.getByTestId('goal')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Dodaj cel' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Na co odkładacie').fill('Złota rezerwa');
+  await dialog.getByLabel('Ile potrzeba').fill('50000');
+  await dialog.getByRole('button', { name: 'Z wartości aktywów' }).click();
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByText('Wybierz co najmniej jedno aktywo.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: /^ETF na IKE Anny/ })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Złoto' }).click();
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('button', { name: 'Złota rezerwa' }).click();
+  await expect(page.getByTestId('goal-saved')).toHaveText(amount('26 900 zł'));
+
+  // The surplus on the expenses screen leads back to the goals.
+  await goTo(page, 'Wydatki');
+  await page.getByRole('button', { name: 'Otwórz cele' }).click();
+  await expect(page.getByTestId('goal')).toHaveCount(4);
+});
+
 test('two computers share a folder and settle a conflict', async ({ world }) => {
   const mac = await world.start('mac');
   await createWallet(mac.page);
@@ -222,7 +291,7 @@ test('the demo opens every screen and writes nothing', async ({ world }) => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await goTo(page, 'Majątek');
   }
-  for (const name of ['Zobowiązania', 'Wydatki', 'Symulacja', 'Dochody', 'IKE', 'Ustawienia']) {
+  for (const name of ['Zobowiązania', 'Wydatki', 'Cele', 'Symulacja', 'Dochody', 'IKE', 'Ustawienia']) {
     await goTo(page, name);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }

@@ -157,5 +157,19 @@ export function demoHousehold(today: IsoDate): Household {
   spend('Nowa pralka', 'home', 2_300, month(1, 16));
   spend('Narty', 'fun', 4_200, month(2, 6));
   spend('Remont łazienki', 'home', 9_800, month(4, 12));
+
+  const goal = (id: string, name: string, target: number, due: IsoDate | null, assetIds: string[] = [], closed: IsoDate | null = null) =>
+    data.goal.push({ id, name, target: fromPln(target), due, assetIds, closed });
+  const save = (goalId: string, amount: number, date: IsoDate) =>
+    data.goalEntry.push({ id: `demo-${next++}`, goalId, date, kind: 'deposit', amount: fromPln(amount) });
+  goal('trip', 'Wakacje w Chorwacji', 12_000, month(7, 1));
+  save('trip', 1_500, month(-5, 6));
+  [-4, -3, -2, -1].forEach((offset) => save('trip', 900, month(offset, 6)));
+  goal('cushion', 'Poduszka finansowa', 60_000, null);
+  save('cushion', 30_000, month(-12, 6));
+  for (let offset = -11; offset < 0; offset++) save('cushion', 1_200, month(offset, 6));
+  goal('ike-goal', '100 tysięcy na IKE Anny', 100_000, `${yearOf(today) + 2}-12-31`, ['ike']);
+  goal('bike', 'Rower dla Piotra', 4_500, month(-2, 1), [], month(-3, 24));
+  [-6, -5, -4].forEach((offset) => save('bike', 1_500, month(offset, 6)));
   return data;
 }
