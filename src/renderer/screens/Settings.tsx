@@ -2,11 +2,11 @@ import { useState } from 'react';
 import type { Person } from '../../core/model';
 import { Hero } from '../components/Hero';
 import { Icon } from '../components/icons';
-import { TextField } from '../components/ui';
+import { Dialog, TextField } from '../components/ui';
 import { FormDialog } from '../forms/FormDialog';
 import { useForm } from '../forms/useForm';
 import { plural } from '../format';
-import { newId, useStore } from '../store';
+import { ERROR_TEXT, newId, useStore } from '../store';
 
 function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
   const { data } = useStore();
@@ -33,9 +33,46 @@ function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
   );
 }
 
+function NewKeyForm({ replaces, onClose }: { replaces: boolean; onClose(): void }) {
+  const { createRecoveryKey } = useStore();
+  const [password, setPassword] = useState('');
+  const [problem, setProblem] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    setBusy(true);
+    const error = await createRecoveryKey(password);
+    if (!error) return onClose();
+    setProblem(ERROR_TEXT[error]);
+    setBusy(false);
+  };
+  return (
+    <Dialog title="Nowy klucz odzyskiwania" onClose={onClose}>
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy && password) void submit();
+        }}
+      >
+        {replaces && <p>Poprzedni klucz przestanie działać, więc zniszczcie starą kartkę.</p>}
+        <TextField label="Obecne hasło" type="password" autoFocus value={password} error={problem} onChange={setPassword} />
+        <div className="row">
+          <button className="button" disabled={busy || password === ''}>
+            Utwórz klucz
+          </button>
+          <button type="button" className="button quiet" onClick={onClose}>
+            Anuluj
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
 export function Settings() {
   const { data, info, phase, unreadable, leave } = useStore();
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
+  const [creatingKey, setCreatingKey] = useState(false);
   const demo = phase === 'demo';
   return (
     <div className="screen">
@@ -78,7 +115,10 @@ export function Settings() {
                 <span className="muted">Ten komputer:</span> {info.device}
               </p>
               <p style={{ marginTop: 10 }}>
-                Pliki są zaszyfrowane hasłem, którego aplikacja nigdzie nie zapisuje. Bez hasła nie da się ich odczytać, więc trzymajcie je w bezpiecznym miejscu.
+                Pliki są zaszyfrowane hasłem, którego aplikacja nigdzie nie zapisuje.{' '}
+                {info.hasRecoveryKey
+                  ? 'Gdy je zapomnicie, pomoże klucz odzyskiwania z kartki.'
+                  : 'Nie macie klucza odzyskiwania, więc bez hasła nikt nie odczyta danych.'}
               </p>
               {unreadable.length > 0 && (
                 <div className="message error" style={{ marginTop: 14 }}>
@@ -92,9 +132,16 @@ export function Settings() {
               )}
             </>
           )}
-          <button type="button" className="button quiet" style={{ marginTop: 16 }} onClick={() => void leave()}>
-            {demo ? 'Wyjdź z demo' : 'Zablokuj'}
-          </button>
+          <div className="row" style={{ marginTop: 16 }}>
+            {!demo && (
+              <button type="button" className={info.hasRecoveryKey ? 'button quiet' : 'button'} onClick={() => setCreatingKey(true)}>
+                {info.hasRecoveryKey ? 'Nowy klucz odzyskiwania' : 'Utwórz klucz odzyskiwania'}
+              </button>
+            )}
+            <button type="button" className="button quiet" onClick={() => void leave()}>
+              {demo ? 'Wyjdź z demo' : 'Zablokuj'}
+            </button>
+          </div>
         </section>
         <section className="card">
           <h2 className="serif" style={{ marginBottom: 10 }}>
@@ -104,6 +151,7 @@ export function Settings() {
           <p style={{ marginTop: 10 }}>Ceny ETF-ów i akcji na razie wpisujecie ręcznie na ekranie aktywa.</p>
         </section>
       </div>
+      {creatingKey && <NewKeyForm replaces={info.hasRecoveryKey} onClose={() => setCreatingKey(false)} />}
       {editing && <PersonForm {...(editing !== 'new' && { person: editing })} onClose={() => setEditing(null)} />}
     </div>
   );

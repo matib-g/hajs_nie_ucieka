@@ -3,8 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Mutation, Person } from '../src/core/model';
-import { DamagedVaultError, hasVault, Repository } from '../src/storage/repository';
-import { WrongPasswordError } from '../src/storage/crypto';
+import { DamagedVaultError, hasRecoveryKey, hasVault, Repository } from '../src/storage/repository';
+import { WrongPasswordError, WrongRecoveryKeyError } from '../src/storage/crypto';
 
 const PASSWORD = 'zażółć gęślą jaźń';
 let folder: string;
@@ -18,10 +18,10 @@ const person = (id: string, name: string): Mutation => ({ type: 'person', id, da
 const names = (people: Person[]) => people.map((item) => item.name).sort();
 
 async function twoComputers() {
-  const mac = await Repository.create(folder, 'mac', PASSWORD);
+  const { repository: mac, recoveryKey } = await Repository.create(folder, 'mac', PASSWORD);
   await mac.save([person('1', 'Anna')]);
   const laptop = await Repository.unlock(folder, 'laptop', PASSWORD);
-  return { mac, laptop };
+  return { mac, laptop, recoveryKey };
 }
 
 describe('encryption', () => {
@@ -48,6 +48,57 @@ describe('encryption', () => {
   it('reports a damaged vault separately from a wrong password', async () => {
     await writeFile(join(folder, 'vault.json'), '{"format":');
     await expect(Repository.unlock(folder, 'x', PASSWORD)).rejects.toBeInstanceOf(DamagedVaultError);
+  });
+});
+
+describe('recovery key', () => {
+  it('sets a new password and keeps all data', async () => {
+    const { laptop, recoveryKey } = await twoComputers();
+    const recovered = await Repository.recover(folder, 'mac', recoveryKey.toLowerCase().replaceAll('-', ' '), 'nowe wspólne hasło');
+    expect(names(recovered.state().household.person)).toEqual(['Anna']);
+    await expect(Repository.unlock(folder, 'x', PASSWORD)).rejects.toBeInstanceOf(WrongPasswordError);
+
+    // A computer that was open the whole time still shares changes.
+    await laptop.save([person('2', 'Piotr')]);
+    const again = await Repository.unlock(folder, 'x', 'nowe wspólne hasło');
+    expect(names(again.state().household.person)).toEqual(['Anna', 'Piotr']);
+    await expect(Repository.recover(folder, 'x', recoveryKey, PASSWORD)).resolves.toBeDefined();
+  });
+
+  it('rejects another key and leaves the vault as it was', async () => {
+    const { recoveryKey } = await twoComputers();
+    const before = await readFile(join(folder, 'vault.json'), 'utf8');
+    const other = (recoveryKey.startsWith('0') ? '1' : '0') + recoveryKey.slice(1);
+    for (const key of [other, '', PASSWORD]) {
+      await expect(Repository.recover(folder, 'x', key, 'nowe wspólne hasło')).rejects.toBeInstanceOf(WrongRecoveryKeyError);
+    }
+    expect(await readFile(join(folder, 'vault.json'), 'utf8')).toBe(before);
+  });
+
+  it('can be replaced, but only with the password', async () => {
+    const { mac, recoveryKey } = await twoComputers();
+    await expect(mac.newRecoveryKey('wrong')).rejects.toBeInstanceOf(WrongPasswordError);
+    const next = await mac.newRecoveryKey(PASSWORD);
+    await expect(Repository.recover(folder, 'x', recoveryKey, PASSWORD)).rejects.toBeInstanceOf(WrongRecoveryKeyError);
+    await expect(Repository.recover(folder, 'x', next, PASSWORD)).resolves.toBeDefined();
+  });
+
+  it('can be added to a household created without one', async () => {
+    const { mac, recoveryKey } = await twoComputers();
+    const path = join(folder, 'vault.json');
+    const { recovery: _, ...old } = JSON.parse(await readFile(path, 'utf8'));
+    await writeFile(path, JSON.stringify(old));
+    expect(await hasRecoveryKey(folder)).toBe(false);
+    await expect(Repository.unlock(folder, 'x', PASSWORD)).resolves.toBeDefined();
+    await expect(Repository.recover(folder, 'x', recoveryKey, PASSWORD)).rejects.toBeInstanceOf(WrongRecoveryKeyError);
+    await mac.newRecoveryKey(PASSWORD);
+    expect(await hasRecoveryKey(folder)).toBe(true);
+  });
+
+  it('is never written to the folder', async () => {
+    const { recoveryKey } = await twoComputers();
+    expect(await readFile(join(folder, 'vault.json'), 'utf8')).not.toContain(recoveryKey);
+    expect((await readdir(folder)).sort()).toEqual(['changes', 'vault.json']);
   });
 });
 

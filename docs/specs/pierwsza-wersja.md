@@ -14,7 +14,7 @@ Rodzina otwiera program i w kilka sekund wie, ile ma, ile jest winna i czy mają
 4. **Wydatki:** miesiące obok siebie, zapłacone i zaplanowane wydatki, kategorie, lista na wybrany miesiąc, wydatki cykliczne i jeden formularz dodawania.
 5. **Dochody i podatek:** lista stałych dochodów, dodawanie kolejnych, podatek za rok i jego wyliczenie krok po kroku.
 6. **Konta podatkowe:** wpłaty i pozostały limit IKE i IKZE dla każdej osoby, szacowany podatek od OKI.
-7. **Ustawienia:** folder danych, hasło, osoby, źródła notowań.
+7. **Ustawienia:** folder danych, klucz odzyskiwania, osoby, źródła notowań.
 
 Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 
@@ -86,6 +86,9 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 ### Dane
 
 - Dane są zaszyfrowane wspólnym hasłem. Aplikacja działa bez internetu.
+- Przy tworzeniu portfela aplikacja raz pokazuje klucz odzyskiwania: 32 znaki, w 8 grupach po 4. Można go wydrukować. Aplikacja nigdzie go nie zapisuje.
+- „Nie pamiętam hasła” przyjmuje klucz i ustala nowe hasło. Dane zostają, stare hasło przestaje działać na wszystkich komputerach, a klucz działa dalej.
+- W Ustawieniach można utworzyć nowy klucz po podaniu obecnego hasła. Poprzedni przestaje wtedy działać. Tak samo dodaje się klucz do portfela, który go jeszcze nie ma.
 - Zmiany z dwóch komputerów łączą się bez utraty wpisów. Zmiana tej samej pozycji w dwóch miejscach wywołuje pytanie, którą wersję zachować.
 - Brakujący lub uszkodzony plik nie kasuje pozostałych danych, a aplikacja wskazuje, którego pliku nie odczytała.
 

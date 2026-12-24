@@ -45,12 +45,16 @@ export const test = base.extend<{ world: World }>({
   },
 });
 
-export async function createWallet(page: Page): Promise<void> {
+/** Returns the recovery key shown for the new wallet. */
+export async function createWallet(page: Page): Promise<string> {
   await page.getByRole('button', { name: 'Wybierz folder' }).click();
   await page.getByLabel('Hasło', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Powtórz hasło').fill(PASSWORD);
   await page.getByRole('button', { name: 'Utwórz portfel' }).click();
+  const recoveryKey = await page.getByTestId('recovery-key').innerText();
+  await page.getByRole('button', { name: 'Mam zapisany klucz' }).click();
   await expect(page.getByRole('heading', { name: 'Majątek netto' })).toBeVisible();
+  return recoveryKey;
 }
 
 export async function unlockWallet(page: Page, password = PASSWORD): Promise<void> {

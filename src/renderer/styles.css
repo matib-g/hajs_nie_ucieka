@@ -225,6 +225,18 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 @keyframes escape { 0% { transform: none; } 42% { transform: translateX(420px); } 50% { transform: translateX(420px) scaleX(-1); } 94% { transform: translateX(0) scaleX(-1); } 100% { transform: none; } }
 @keyframes hop { 30% { transform: translateY(-16px) rotate(-6deg); } 60% { transform: none; } 80% { transform: translateY(-6px); } }
 
+.recovery-key { display: grid; grid-template-columns: repeat(4, auto); justify-content: center; padding: 18px; border: 1px dashed var(--line); border-radius: 14px; background: var(--soft); font: 600 22px/1.7 ui-monospace, Menlo, monospace; letter-spacing: 0.06em; user-select: all; }
+.print-sheet { display: none; }
+@media print {
+  /* Only the recovery key is meant for paper. */
+  body:has(> .print-sheet) > :not(.print-sheet) { display: none; }
+  .print-sheet { display: block; padding: 24px; color: #000; font: 16px/1.6 Figtree, system-ui, sans-serif; }
+  .print-sheet h1 { font-size: 26px; }
+  .print-sheet p, .print-sheet ol { margin: 16px 0; }
+  .print-sheet ol { padding-left: 24px; }
+  .print-sheet .recovery-key { display: block; background: none; border-color: #000; text-align: center; font-size: 20px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

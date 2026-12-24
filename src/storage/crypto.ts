@@ -1,9 +1,11 @@
-import { createCipheriv, createDecipheriv, randomBytes, scrypt } from 'node:crypto';
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes, scrypt } from 'node:crypto';
 import { z } from 'zod';
+import { formatRecoveryKey, parseRecoveryKey, RECOVERY_KEY_BYTES } from '../core/recoveryKey';
 
 /**
  * A random data key encrypts the household's files. The shared password only
  * encrypts that key, so the password can change without rewriting any data.
+ * A recovery key, if the household has one, encrypts a second copy of it.
  */
 const KDF = { N: 2 ** 17, r: 8, p: 1 };
 
@@ -23,6 +25,8 @@ export const vaultSchema = z.object({
     salt: base64,
   }),
   key: sealedSchema,
+  // Missing in households created before recovery keys existed.
+  recovery: sealedSchema.optional(),
 });
 export type Vault = z.infer<typeof vaultSchema>;
 
@@ -30,6 +34,13 @@ export class WrongPasswordError extends Error {
   constructor() {
     super('Wrong password');
     this.name = 'WrongPasswordError';
+  }
+}
+
+export class WrongRecoveryKeyError extends Error {
+  constructor() {
+    super('Wrong recovery key');
+    this.name = 'WrongRecoveryKeyError';
   }
 }
 
@@ -65,11 +76,40 @@ function deriveKey(password: string, kdf: Omit<Vault['kdf'], 'name'>): Promise<B
   });
 }
 
-export async function createVault(password: string): Promise<{ vault: Vault; key: Buffer }> {
-  const key = randomBytes(32);
+async function protectWithPassword(key: Buffer, password: string): Promise<Pick<Vault, 'kdf' | 'key'>> {
   const kdf = { name: 'scrypt' as const, ...KDF, salt: randomBytes(16).toString('base64') };
-  const wrapped = seal(await deriveKey(password, kdf), key, 'vault-key');
-  return { vault: { format: 'hajs-nie-ucieka', version: 1, kdf, key: wrapped }, key };
+  return { kdf, key: seal(await deriveKey(password, kdf), key, 'vault-key') };
+}
+
+/** The recovery key is random and long, so it needs no slow derivation. */
+function recoveryCipherKey(secret: Uint8Array): Buffer {
+  return Buffer.from(hkdfSync('sha256', secret, new Uint8Array(), 'hajs-nie-ucieka recovery', 32));
+}
+
+export async function createVault(password: string): Promise<{ vault: Vault; key: Buffer; recoveryKey: string }> {
+  const key = randomBytes(32);
+  const vault: Vault = { format: 'hajs-nie-ucieka', version: 1, ...(await protectWithPassword(key, password)) };
+  return { ...addRecoveryKey(vault, key), key };
+}
+
+/** Replaces the previous recovery key, if there was one. */
+export function addRecoveryKey(vault: Vault, key: Buffer): { vault: Vault; recoveryKey: string } {
+  const secret = randomBytes(RECOVERY_KEY_BYTES);
+  const recovery = seal(recoveryCipherKey(secret), key, 'recovery-key');
+  return { vault: { ...vault, recovery }, recoveryKey: formatRecoveryKey(secret) };
+}
+
+/** Sets a new password. The same recovery key keeps working. */
+export async function recoverVault(vault: Vault, recoveryKey: string, password: string): Promise<{ vault: Vault; key: Buffer }> {
+  const secret = parseRecoveryKey(recoveryKey);
+  if (!secret || !vault.recovery) throw new WrongRecoveryKeyError();
+  let key;
+  try {
+    key = open(recoveryCipherKey(secret), vault.recovery, 'recovery-key');
+  } catch {
+    throw new WrongRecoveryKeyError();
+  }
+  return { vault: { ...vault, ...(await protectWithPassword(key, password)) }, key };
 }
 
 export async function unlockVault(vault: Vault, password: string): Promise<Buffer> {

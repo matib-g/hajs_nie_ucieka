@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { followPointer } from './components/Grosik';
 import { Icon, type IconName } from './components/icons';
 import { Notices } from './components/Notices';
+import { RecoveryKey } from './components/RecoveryKey';
 import { AssetDetail } from './screens/AssetDetail';
 import { DebtDetail } from './screens/DebtDetail';
 import { Debts } from './screens/Debts';
@@ -133,6 +134,7 @@ export function App() {
       <div className="content">
         {inside ? (
           <>
+            <RecoveryKey />
             <Notices onSettings={() => setRoute({ name: 'settings' })} />
             <Screen key={JSON.stringify(route)} route={route} navigate={setRoute} />
           </>
