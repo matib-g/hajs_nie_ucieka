@@ -33,6 +33,8 @@ export const amountText = (grosze: number) => (grosze % 100 === 0 ? zl(grosze) :
 
 export const monthName = (month: IsoMonth) => MONTHS[monthIndex(month)]!;
 export const monthYear = (month: string) => `${monthName(month)} ${month.slice(0, 4)}`;
+/** For sentences such as "od grudnia 2026". */
+export const monthYearGenitive = (month: string) => `${MONTHS_GENITIVE[monthIndex(month)]} ${month.slice(0, 4)}`;
 export const dayMonth = (date: IsoDate) => `${dayOf(date)} ${MONTHS_GENITIVE[monthIndex(date)]}`;
 export const longDate = (date: IsoDate) => `${dayMonth(date)} ${date.slice(0, 4)}`;
 

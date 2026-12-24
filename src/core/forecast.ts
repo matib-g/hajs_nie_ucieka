@@ -7,7 +7,7 @@ import { monthlyNet } from './tax';
 import { taxRules } from './taxRules';
 
 /** Full months of history used to predict everyday spending. */
-const HISTORY = 6;
+export const HISTORY = 6;
 
 type Category = Expense['category'];
 
@@ -32,7 +32,7 @@ export interface MonthForecast {
 
 const sum = (items: { amount: number }[]) => items.reduce((total, item) => total + item.amount, 0);
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle]! : round((sorted[middle - 1]! + sorted[middle]!) / 2);

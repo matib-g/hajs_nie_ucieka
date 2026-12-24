@@ -17,6 +17,7 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 - **Expenses:** past months, planned one-off and recurring expenses, and a comparison with recent months. Loan instalments appear on their own.
 - **Bank import:** reads the account history that Polish banks export as CSV or XLSX, suggests categories, and leaves out what is already there, including rent and loan instalments. One click undoes it.
 - **Monthly forecast:** what will be left or missing in a month, from take-home pay, planned expenses and typical everyday spending, with ways to use a surplus or cover a gap.
+- **Spending limits:** a monthly limit per category. The app says what is left and warns when planned or typical spending will go over it. Past months keep the limits they had.
 - **Simulation:** what an amount turns into after 1 to 30 years if it overpays a loan, buys a fund on IKE, IKZE or OKI, bonds or gold, or stays in savings. It counts taxes and costs, shows every assumption, and tells how fast a fund has to grow to beat the overpayment.
 - **Goals:** an amount and a date, for example for a holiday. The app says how much to put aside every month and whether the recent pace is enough. A goal counts its own deposits or follows the value of chosen assets.
 - **Income and tax:** employment, private rental and other income, with the yearly tax, joint filing and IKZE deductions.
@@ -25,6 +26,8 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 - **Demo:** a made-up family to click through. It saves nothing.
 
 ![Monthly forecast with a predicted shortfall and ways to cover it](docs/images/forecast.png)
+
+![Spending by category with monthly limits, two of them exceeded](docs/images/limits.png)
 
 ![Import of a made-up bank statement with suggested categories](docs/images/import.png)
 

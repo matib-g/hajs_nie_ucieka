@@ -125,6 +125,19 @@ export const expenseSchema = z.object({
   until: date.nullable(),
 });
 
+/** Instalments have no limit, because the contract sets their amount. */
+export const LIMIT_CATEGORIES = ['home', 'food', 'transport', 'fun', 'other'] as const satisfies Expense['category'][];
+
+/** The most to spend on a category every month, from the month of `from` until the next entry for that category. */
+export const limitSchema = z.object({
+  id,
+  category: z.enum(LIMIT_CATEGORIES),
+  /** The first day of a month. */
+  from: date,
+  /** Null ends the limit. */
+  amount: money.min(1).nullable(),
+});
+
 /** Overrides whether one occurrence of an expense or an instalment was paid. */
 export const paymentMarkSchema = z.object({ id, sourceId: id, date, paid: z.boolean() });
 
@@ -170,6 +183,7 @@ export const schemas = {
   liability: liabilitySchema,
   income: incomeSchema,
   expense: expenseSchema,
+  limit: limitSchema,
   paymentMark: paymentMarkSchema,
   contribution: contributionSchema,
   goal: goalSchema,
@@ -189,6 +203,7 @@ export type Loan = Extract<Liability, { loan: LoanTerms }>;
 export type Lease = Extract<Liability, { kind: 'lease' }>;
 export type Income = z.infer<typeof incomeSchema>;
 export type Expense = z.infer<typeof expenseSchema>;
+export type Limit = z.infer<typeof limitSchema>;
 export type PaymentMark = z.infer<typeof paymentMarkSchema>;
 export type Contribution = z.infer<typeof contributionSchema>;
 export type Goal = z.infer<typeof goalSchema>;
