@@ -202,6 +202,53 @@ test('a goal follows an asset, which counts towards one goal only', async ({ wor
   await expect(page.getByTestId('goal')).toHaveCount(4);
 });
 
+test('a bank statement fills in the expenses once and can be undone', async ({ world }) => {
+  const { page } = await world.start();
+  await createWallet(page);
+  await goTo(page, 'Wydatki');
+  await page.getByRole('button', { name: 'Wczytaj z banku' }).click();
+
+  const file = page.getByLabel('Plik z banku');
+  await file.setInputFiles({ name: 'wyciag.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7') });
+  await expect(page.getByRole('alert')).toContainText('To jest PDF');
+
+  const statement = {
+    name: 'historia.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(
+      ['#Data operacji;#Opis operacji;#Kwota;', `${inDays(0)};KWIACIARNIA;-45,50 PLN;`, `${inDays(0)};LIDL;-100,00 PLN;`, `${inDays(0)};PRZELEW WŁASNY;-500,00 PLN;`, `${inDays(0)};PENSJA;5 000,00 PLN;`].join('\n'),
+    ),
+  };
+  await file.setInputFiles(statement);
+  await expect(page.getByTestId('import-total')).toHaveText(amount('146 zł'));
+  await page.getByLabel('Kategoria: Kwiaciarnia').selectOption('Dom');
+  await page.getByRole('button', { name: /^Dodaj: Przelew Własny/ }).click();
+  await expect(page.getByTestId('import-total')).toHaveText(amount('646 zł'));
+  await page.getByRole('button', { name: /^Dodaj: Przelew Własny/ }).click();
+  await page.getByRole('button', { name: 'Dodaj 2 wydatki' }).click();
+  await page.getByRole('button', { name: /^Zobacz:/ }).click();
+  await expect(page.getByTestId('month-total')).toHaveText(amount('146 zł'));
+  await expect(page.getByRole('button', { name: 'Kwiaciarnia, zapłacone' })).toHaveAttribute('aria-pressed', 'true');
+
+  // The same file brings nothing new, and the chosen category is remembered for the next purchase.
+  await page.getByRole('button', { name: 'Wczytaj z banku' }).click();
+  await file.setInputFiles(statement);
+  await expect(page.getByRole('button', { name: 'Dodaj 0 wydatków' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Inny plik' }).click();
+  // Without column names the user points at the columns.
+  await file.setInputFiles({ ...statement, buffer: Buffer.from(`${inDays(0)};KWIACIARNIA;12,00\n${inDays(0)};KINO;30,00`) });
+  await expect(page.getByRole('heading', { name: 'Kolumny w pliku' })).toBeVisible();
+  await page.getByRole('button', { name: 'Kwota z minusem' }).click();
+  await expect(page.getByText('Nie widzę w tym pliku żadnego wydatku.')).toBeVisible();
+  await page.getByRole('button', { name: 'Każda kwota w kolumnie' }).click();
+  await expect(page.getByLabel('Kategoria: Kwiaciarnia')).toHaveValue('home');
+  await page.getByRole('button', { name: 'Dodaj 2 wydatki' }).click();
+  await page.getByRole('button', { name: 'Cofnij import' }).click();
+  await expect(page.getByRole('heading', { name: 'Import cofnięty' })).toBeVisible();
+  await goTo(page, 'Wydatki');
+  await expect(page.getByTestId('month-total')).toHaveText(amount('146 zł'));
+});
+
 test('two computers share a folder and settle a conflict', async ({ world }) => {
   const mac = await world.start('mac');
   await createWallet(mac.page);
