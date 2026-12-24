@@ -122,7 +122,8 @@ function greeting(): string {
   return hour < 5 || hour >= 18 ? 'Dobry wieczór' : 'Dzień dobry';
 }
 
-export function Wealth({ navigate }: { navigate: Navigate }) {
+/** `onGuide` is missing while Grosik already guides the family at the bottom of the window. */
+export function Wealth({ navigate, onGuide }: { navigate: Navigate; onGuide?: (() => void) | undefined }) {
   const { data, today } = useStore();
   const [range, setRange] = useState(12);
   const [adding, setAdding] = useState<'asset' | 'debt' | null>(null);
@@ -186,7 +187,7 @@ export function Wealth({ navigate }: { navigate: Navigate }) {
               </div>
             )}
           </div>
-          <TalkingGrosik greeting={empty ? welcome : null} lines={lines} />
+          {onGuide && <TalkingGrosik greeting={empty ? welcome : null} lines={lines} />}
         </div>
       </Hero>
 
@@ -205,6 +206,15 @@ export function Wealth({ navigate }: { navigate: Navigate }) {
           </section>
           {now.assets > 0 && <Allocation items={assets.map(({ asset, value }) => ({ name: asset.name, class: asset.class, value }))} />}
         </>
+      )}
+
+      {empty && onGuide && (
+        <section className="card soft row between">
+          <p>Nie wiecie, od czego zacząć? Grosik przejdzie z Wami przez wszystko krok po kroku.</p>
+          <button type="button" className="button" onClick={onGuide}>
+            Wpisuj z Grosikiem
+          </button>
+        </section>
       )}
 
       <div className="columns">

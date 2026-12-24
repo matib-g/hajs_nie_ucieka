@@ -444,6 +444,96 @@ test('the first start explains the app once', async ({ world }) => {
   await expect(again.page.getByRole('dialog')).toBeHidden();
 });
 
+test('Grosik guides through everything the family owns and waits when interrupted', async ({ world }) => {
+  const { app, page } = await world.start();
+  await createWallet(page, { guide: 'keep' });
+  const guide = page.getByRole('region', { name: 'Przewodnik Grosika' });
+  const dialog = page.getByRole('dialog');
+  const tip = dialog.locator('.form-tip .bubble');
+  const press = (name: string) => guide.getByRole('button', { name, exact: true }).click();
+  const save = async () => {
+    await dialog.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  await press('Chodźmy');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ustawienia');
+  await press('Dodaj osobę');
+  await dialog.getByLabel('Imię').fill('Anna');
+  await save();
+  await expect(guide.getByRole('heading')).toHaveText('Mam! Anna jest już w portfelu');
+  await press('Dalej');
+
+  await expect(guide.getByRole('heading')).toHaveText('Ile macie na kontach?');
+  await press('Dodaj konto lub lokatę');
+  await expect(dialog.getByLabel('Rodzaj')).toBeHidden();
+  await expect(dialog.getByLabel('Nazwa')).toBeFocused();
+  await expect(tip).toContainText('Nazwa, saldo i gotowe.');
+  await dialog.getByLabel('Wartość w PLN').focus();
+  await expect(tip).toHaveText('Przepiszcie saldo z aplikacji banku.');
+  await dialog.getByLabel('Nazwa').fill('Konto wspólne');
+  await expect(tip).toContainText('Nazwijcie je po swojemu');
+  await dialog.getByLabel('Wartość w PLN').fill('12 000');
+  await save();
+  await expect(guide.getByRole('heading')).toHaveText(amount('Mam! Konto wspólne: 12 000 zł'));
+  await expect(page.getByTestId('net-worth')).toHaveText(amount('12 000 zł'));
+  // A closed form without an entry changes nothing.
+  await press('Dodaj konto lub lokatę');
+  await dialog.getByRole('button', { name: 'Anuluj' }).click();
+  await expect(guide.getByRole('heading')).toHaveText('Ile macie na kontach?');
+  await press('Dalej');
+  await press('Nie mamy, dalej');
+
+  // Shares are worth what was paid for them until today's price is known.
+  await press('Dodaj ETF lub akcje');
+  await dialog.getByLabel('Nazwa').fill('Zmyślona spółka');
+  await dialog.getByLabel('Liczba sztuk').fill('10');
+  await dialog.getByLabel('Zapłacona kwota w PLN').fill('1000');
+  await save();
+  await press('Wpisz dzisiejszą cenę');
+  await dialog.getByLabel('Cena za sztukę w PLN').fill('150');
+  await save();
+  await expect(guide.getByRole('group', { name: 'Już wpisane' })).toContainText(amount('1 500 zł'));
+  await expect(guide.getByRole('button', { name: 'Wpisz dzisiejszą cenę' })).toBeHidden();
+
+  // The place in the guide survives a restart, and the reminder leads back to it.
+  await press('Dokończę później');
+  await expect(guide).toBeHidden();
+  await app.close();
+  const again = await world.start();
+  await unlockWallet(again.page);
+  const guideAgain = again.page.getByRole('region', { name: 'Przewodnik Grosika' });
+  await expect(guideAgain).toBeHidden();
+  await goTo(again.page, 'Cele');
+  await goTo(again.page, 'Wróć do Grosika');
+  await expect(guideAgain).toContainText('4 z 8: ETF-y i akcje');
+  await expect(again.page.getByRole('heading', { name: 'Majątek netto' })).toBeVisible();
+
+  const go = (name: string) => guideAgain.getByRole('button', { name, exact: true }).click();
+  const form = again.page.getByRole('dialog');
+  await go('Krok 6: Kredyty i leasingi');
+  await go('Kredyt gotówkowy lub raty');
+  await form.getByLabel('Nazwa').fill('Raty za pralkę');
+  await form.getByLabel('Kwota do spłaty').fill('1200');
+  await form.getByLabel('Liczba rat').fill('12');
+  await form.getByLabel('Oprocentowanie roczne, %').fill('0');
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(guideAgain.getByRole('heading')).toHaveText(amount('Mam! Raty za pralkę: 1 200 zł do spłaty'));
+  await go('Dalej');
+  await go('Pomiń');
+  await go('Dodaj stały wydatek');
+  await form.getByLabel('Nazwa').fill('Czynsz');
+  await form.getByLabel('Kwota').fill('980');
+  await form.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(again.page.getByRole('button', { name: 'Zakończ: Czynsz' })).toBeVisible();
+  await go('Dalej');
+  await expect(guideAgain.getByRole('heading')).toHaveText(amount('Gotowe! Wasz majątek netto to 12 300 zł'));
+  await expect(guideAgain.getByRole('button', { name: /^Dochody/ })).toHaveText('Dochody pominięte');
+  await go('Kończymy');
+  await expect(guideAgain).toBeHidden();
+  await expect(again.page.getByRole('button', { name: 'Wróć do Grosika' })).toBeHidden();
+});
+
 test('a wallet without a password opens on its own until it gets one', async ({ world }) => {
   const { app, page } = await world.start();
   await page.getByRole('button', { name: 'Wybierz folder' }).click();

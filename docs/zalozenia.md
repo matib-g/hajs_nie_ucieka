@@ -45,6 +45,10 @@ Uwagi po pierwszym wydaniu, 24 grudnia 2026:
 >
 > Dodatkowo chciałbym mieć możliwość dodawania konkretnych akcji, nie tylko etf-ów. Czy to już jest możliwe, czy trzeba coś dodać do aplikacji?
 
+Po przetestowaniu wydania z ikoną, 24 grudnia 2026:
+
+> jest super. Chciałbym mieć do niej jeszcze taki samouczek prowadzący za rękę co robić krok po kroku, żeby dodać do niej wszystkie pozycje ze swojego portfela (dla osoby która pierwszy raz ją uruchamia), żeby w komfortowy sposób mogła zacząć z niej korzystać. Myślę, że moglibyśmy wykorzystać o tego Grosika, który będzie prowadził za rękę przez kolejne kroki
+
 ## 2. Decyzje z wywiadu
 
 Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
@@ -57,6 +61,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Widoczność danych | Wszyscy widzą wszystko, a dane chroni wspólne hasło. Na początku można wybrać portfel bez hasła |
 | Zapomniane hasło | Klucz odzyskiwania do wydrukowania, zawsze po zalogowaniu. Kto ma klucz i pliki, otworzy dane bez hasła |
 | Pierwsze otwarcie | Krótki samouczek: jak zacząć, gdzie są dane i jak wydrukować klucz (`docs/specs/dostep-i-samouczek.md`) |
+| Pierwsze wpisywanie | Grosik prowadzi krok po kroku przez dodanie wszystkich pozycji (`docs/specs/przewodnik.md`). Kroki i zasady zaproponował Claude |
 | Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
 | Ceny ETF-ów i akcji | Do wyboru: ręcznie, Yahoo Finance albo EODHD z darmowym kluczem. Konto EODHD jest opcjonalne (`docs/specs/notowania.md`) |
 | Pierwsza wersja | Majątek, kredyty z nadpłatą, stałe dochody z podatkiem oraz wydatki przeszłe i planowane |
@@ -93,6 +98,7 @@ To interpretacje, nie słowa Matiego.
 - „Prognozowana kwota nadwyżki”: dochód na rękę minus wydatki zapłacone, zaplanowane i typowe codzienne wydatki z wcześniejszych miesięcy. Aplikacja podpowiada możliwości, a decyzję podejmuje rodzina.
 - „Mam X PLN, co się stanie”: ile zostanie po wybranym czasie z każdej możliwości osobno, po podatkach i kosztach. Kwoty nie dzielimy między możliwości.
 - „Ustawienie celów finansowych”: kwota, opcjonalny termin i postęp. Cel liczy zapisane przy nim wpłaty albo wartość wybranych aktywów. Wpłata na cel nie przelewa pieniędzy i nie zmienia majątku.
+- „Wszystkie pozycje ze swojego portfela”: majątek i zobowiązania, a oprócz nich osoby, dochody i stałe rachunki, bo bez nich nie działają podatek i prognoza.
 - „Migracja danych”: aplikacja kopiuje portfel do wybranego folderu, sprawdza kopię i dopiero wtedy się przełącza. Starych plików nie usuwa, a pozostałe komputery dostają informację (`docs/specs/przenoszenie-danych.md`).
 - „Wszystkie popularne duże banki”: PKO BP, Pekao, Erste (dawny Santander), ING, mBank, Millennium, Alior, BNP Paribas, Credit Agricole, VeloBank i Revolut. Aplikacja rozpoznaje kolumny po nazwach, więc nie jest ograniczona do tej listy.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.

@@ -11,11 +11,12 @@ import { useForm } from './useForm';
 const isUnitBased = (name: Asset['class']) => name === 'fund' || name === 'gold' || name === 'bond';
 const UNIT_LABEL = { fund: 'Liczba sztuk', gold: 'Gramy czystego złota', bond: 'Liczba obligacji' } as const;
 
-export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClose(): void; onRemoved?(): void }) {
+/** `start` adds an asset of a kind that was already chosen. */
+export function AssetForm({ asset, start, onClose, onRemoved }: { asset?: Asset; start?: { class: Asset['class']; title: string }; onClose(): void; onRemoved?(): void }) {
   const { data, today, refreshQuotes } = useStore();
   const form = useForm({
     name: asset?.name ?? '',
-    class: asset?.class ?? ('account' as Asset['class']),
+    class: asset?.class ?? start?.class ?? ('account' as Asset['class']),
     account: asset?.account ?? ('regular' as Asset['account']),
     person: asset?.personId ?? '',
     currency: asset?.currency ?? ('PLN' as Asset['currency']),
@@ -74,11 +75,13 @@ export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClos
 
   return (
     <FormDialog
-      title={asset ? 'Edytuj aktywo' : 'Dodaj aktywo'}
+      title={asset ? 'Edytuj aktywo' : (start?.title ?? 'Dodaj aktywo')}
       build={build}
       onSaved={() => {
-        // A new connection would otherwise wait for its first price until the next day.
-        if (kind === 'fund' && listing && listing.symbol !== asset?.listing?.symbol) void refreshQuotes();
+        // Gold, a foreign currency or a new connection would otherwise wait for its first price until the next day.
+        const connected = kind === 'fund' && listing && listing.symbol !== asset?.listing?.symbol;
+        const foreign = kind === 'fund' && form.values.currency !== (asset?.currency ?? 'PLN');
+        if (connected || foreign || (kind === 'gold' && !asset)) void refreshQuotes();
       }}
       onClose={onClose}
       {...(onRemoved && { onRemoved })}
@@ -96,7 +99,7 @@ export function AssetForm({ asset, onClose, onRemoved }: { asset?: Asset; onClos
       }
     >
       <div className="fields">
-        {!asset && (
+        {!asset && !start && (
           <SelectField label="Rodzaj" {...form.bind('class')} options={ASSET_CLASSES.map((value) => ({ value, label: CLASS_NAMES[value] }))} />
         )}
         <TextField label="Nazwa" className="wide" autoFocus {...form.bind('name')} />

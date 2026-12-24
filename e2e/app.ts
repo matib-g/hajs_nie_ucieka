@@ -52,8 +52,8 @@ export const pickFolder = (app: ElectronApplication, folder: string) =>
     dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] });
   }, folder);
 
-/** Returns the recovery key shown for the new wallet. */
-export async function createWallet(page: Page): Promise<string> {
+/** Returns the recovery key shown for the new wallet. Declines the guide, unless told to keep it. */
+export async function createWallet(page: Page, options?: { guide: 'keep' }): Promise<string> {
   await page.getByRole('button', { name: 'Wybierz folder' }).click();
   await page.getByLabel('Hasło', { exact: true }).fill(PASSWORD);
   await page.getByLabel('Powtórz hasło').fill(PASSWORD);
@@ -61,6 +61,7 @@ export async function createWallet(page: Page): Promise<string> {
   const recoveryKey = (await page.getByTestId('recovery-key').textContent())!;
   await page.getByRole('button', { name: 'Mam zapisany klucz' }).click();
   await expect(page.getByRole('heading', { name: 'Majątek netto' })).toBeVisible();
+  if (!options) await page.getByRole('button', { name: 'Poradzę sobie' }).click();
   return recoveryKey;
 }
 
