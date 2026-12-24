@@ -11,6 +11,7 @@ const PATHS = {
   percent: 'M19 5L5 19M7 9.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM17 19.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
   plus: 'M12 5v14M5 12h14',
+  race: 'M5 21V4M5 5h13l-3 4 3 4H5',
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
   shield: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-4',
   sliders: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5',

@@ -31,11 +31,21 @@ Zebrane przez Claude 23 grudnia 2026 z serwisów finansowych, a nie z tekstów u
 - Stawka na 2027 rok to 0,85%. Później 19% stopy referencyjnej NBP z 31 października poprzedniego roku, co najmniej 0,1%.
 - Podstawą jest średnia wartość aktywów na wszystkich OKI podatnika.
 - Większość zagranicznych akcji, obligacji i funduszy można trzymać na OKI, ale nie obejmuje ich zwolnienie.
+- ETF jest kwalifikowany, gdy jego polityka inwestycyjna przewiduje co najmniej 70% kwalifikowanych aktywów, na przykład polskich akcji. Globalny ETF tego nie spełnia i podatek liczy się od całej wartości ([etfkalkulator.pl](https://etfkalkulator.pl/blog/oki-aktywa-kwalifikowane-lista.html)).
+- Podatek płaci się samemu do 31 maja następnego roku. Od zysku i wypłaty z OKI nie ma podatku ([poradnikprzedsiebiorcy.pl](https://poradnikprzedsiebiorcy.pl/-osobiste-konto-inwestycyjne-limity-i-rozliczanie-podatku)).
 - Od 2030 roku limity zwolnienia są waloryzowane o inflację.
 
 Przykład do testów: średnio 150 000 zł kwalifikowanych aktywów inwestycyjnych w 2027 roku daje (150 000 − 100 000) × 0,85% = 425 zł podatku.
 
 Źródło: [analizy.pl](https://www.analizy.pl/tylko-u-nas/40515/oki-co-to-jest-i-jak-dziala), aktualizacja z 1 grudnia 2026.
+
+## Podatek od zysków kapitałowych i sprzedaż złota
+
+- 19% od zysku ze sprzedaży ETF-ów i akcji na zwykłym koncie oraz od odsetek z lokat, kont i obligacji skarbowych. Od EDO podatek pobierany jest raz, przy wykupie.
+- Wcześniejszy wykup EDO kosztuje 3 zł za obligację o wartości 100 zł. Nie wiemy, czy opłata zmniejsza podstawę podatku, więc symulacja ostrożnie zakłada, że nie.
+- Sprzedaż fizycznego złota jest bez PIT, gdy od końca miesiąca zakupu minęło pół roku.
+
+Źródła: [SII, obligacje](https://www.sii.org.pl/19274/analizy/newsroom/obligacje-skarbowe-oprocentowanie-we-wrzesniu-nadal-bez-zmian-ministerstwo-przypomina-o-wczesniejszym-wykupie.html), [poradnikprzedsiebiorcy.pl, złoto](https://poradnikprzedsiebiorcy.pl/-jak-sprzedac-zloto-inwestycyjne-podatek-dokumenty-i-zasady-sprzedazy-zlota), [freenance.io, ETF i złoto](https://freenance.io/inwestowanie/sztaby-zlota-vs-monety-bulionowe-2026-jak-kupic-gdzie-podatki-przechowywanie/). Przeczytane 24 grudnia 2026 w streszczeniach wyszukiwarki.
 
 ## Podatek dochodowy od osób fizycznych
 

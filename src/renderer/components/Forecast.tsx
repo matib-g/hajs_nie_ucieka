@@ -33,7 +33,7 @@ function Hint({ icon, title, note, action, onOpen }: { icon: IconName; title: st
   );
 }
 
-function SurplusHints({ month, shortfall, navigate }: { month: IsoMonth; shortfall: MonthForecast | undefined; navigate: Navigate }) {
+function SurplusHints({ month, surplus, shortfall, navigate }: { month: IsoMonth; surplus: number; shortfall: MonthForecast | undefined; navigate: Navigate }) {
   const { data } = useStore();
   const year = yearOf(month);
   const rules = taxRules(year);
@@ -55,6 +55,13 @@ function SurplusHints({ month, shortfall, navigate }: { month: IsoMonth; shortfa
           note={`Zabraknie wtedy ${zl(-shortfall.balance!)}. Część nadwyżki może na to poczekać.`}
         />
       )}
+      <Hint
+        icon="race"
+        title="Porównać możliwości"
+        note={`Symulacja pokaże, co zrobi z ${zl(surplus)} nadpłata, ETF, obligacje albo złoto.`}
+        action="Otwórz symulację z tą kwotą"
+        onOpen={() => navigate({ name: 'simulation', amount: Math.floor(surplus / 100) * 100 })}
+      />
       {ike + ikze > 0 && (
         <Hint
           icon="shield"
@@ -211,7 +218,7 @@ export function Forecast(props: {
         {!past && balance !== 0 && (
           <div className="narrow">
             {balance > 0 ? (
-              <SurplusHints month={month} shortfall={ahead.find((item) => item.month > month && item.balance !== null && item.balance < 0)} navigate={navigate} />
+              <SurplusHints month={month} surplus={balance} shortfall={ahead.find((item) => item.month > month && item.balance !== null && item.balance < 0)} navigate={navigate} />
             ) : (
               <ShortfallHints missing={-balance} summary={summary} onEdit={onEdit} />
             )}

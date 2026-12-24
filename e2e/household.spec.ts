@@ -99,6 +99,40 @@ test('the demo forecasts a surplus and a shortfall that a smaller expense closes
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/ile odsetek oszczędzicie/);
 });
 
+test('the demo compares what one amount can turn into', async ({ world }) => {
+  const { page } = await world.start();
+  await page.getByRole('button', { name: 'Zobacz demo' }).click();
+  await goTo(page, 'Symulacja');
+  const lanes = page.getByTestId('lane');
+  // Overpaying both loans, a fund on IKE and gold are compared first.
+  await expect(lanes).toHaveCount(4);
+  await expect(page.getByTestId('break-even-ike')).toHaveText(/%$/);
+
+  const options = page.getByRole('group', { name: 'Możliwości' });
+  for (const name of ['Nadpłata: Kredyt hipoteczny', 'Nadpłata: Kredyt gotówkowy', 'ETF na IKE', 'Złoto']) {
+    await options.getByRole('button', { name, exact: true }).click();
+  }
+  await expect(page.getByText('Zaznacz niżej choć jedną możliwość.')).toBeVisible();
+  await options.getByRole('button', { name: 'Obligacje skarbowe' }).click();
+  await expect(lanes).toHaveText(new RegExp(amount('75 470 zł')));
+
+  await page.getByLabel('Kwota w złotych').fill('100000');
+  await page.getByLabel('Obligacje skarbowe, % rocznie').fill('dużo');
+  await expect(page.getByText('Popraw założenia na dole strony, a policzę wynik.')).toBeVisible();
+  await page.getByLabel('Obligacje skarbowe, % rocznie').fill('0');
+  await expect(lanes).toHaveText(new RegExp(amount('100 000 zł')));
+
+  // What was typed waits while another screen is open, and a surplus brings its own amount.
+  await goTo(page, 'Wydatki');
+  await goTo(page, 'Symulacja');
+  await expect(page.getByLabel('Kwota w złotych')).toHaveValue(amount('100 000'));
+  await goTo(page, 'Wydatki');
+  const surplus = await page.getByTestId('forecast-balance').innerText();
+  await page.getByRole('button', { name: 'Otwórz symulację z tą kwotą' }).click();
+  const typed = await page.getByLabel('Kwota w złotych').inputValue();
+  expect(Math.abs(Number(typed.replace(/\s/g, '')) - Number(surplus.replace(/\s|zł/g, '')))).toBeLessThanOrEqual(1);
+});
+
 test('two computers share a folder and settle a conflict', async ({ world }) => {
   const mac = await world.start('mac');
   await createWallet(mac.page);
@@ -188,7 +222,7 @@ test('the demo opens every screen and writes nothing', async ({ world }) => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await goTo(page, 'Majątek');
   }
-  for (const name of ['Zobowiązania', 'Wydatki', 'Dochody', 'IKE', 'Ustawienia']) {
+  for (const name of ['Zobowiązania', 'Wydatki', 'Symulacja', 'Dochody', 'IKE', 'Ustawienia']) {
     await goTo(page, name);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   }
