@@ -21,7 +21,7 @@ const STEPS: Step[] = [
     pattern: 'wealth',
     points: [
       { icon: 'wallet', lead: 'Wpiszcie, co macie i co spłacacie.', text: 'Konta, mieszkanie, ETF-y, kredyty. Zobaczycie majątek netto i to, jak się zmienia.' },
-      { icon: 'receipt', lead: 'Dodajcie dochody i wydatki.', text: 'Aplikacja policzy podatek i powie, czy w miesiącu coś zostanie.' },
+      { icon: 'receipt', lead: 'Dodajcie dochody i wydatki.', text: 'Wydatki wczytacie też z wyciągu z banku. Aplikacja powie, czy w miesiącu coś zostanie.' },
       { icon: 'jar', lead: 'Zaplanujcie resztę.', text: 'W menu czekają cele, nadpłata kredytu i symulacja, co zrobić z większą kwotą.' },
     ],
   },
