@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import type { AnyEntity, EntityType } from '../../core/model';
+import type { AnyEntity, EntityType, Expense, Listing } from '../../core/model';
 import type { Conflict } from '../../storage/changes';
-import { longDate, plural, zlGr } from '../format';
+import { CATEGORY_NAMES, longDate, plural, zlGr } from '../format';
 import { ERROR_TEXT, useStore } from '../store';
 import { MoveNotices } from './MoveWallet';
 import { Dialog } from './ui';
+import { describeBusiness, type BusinessTerms } from '../business';
 
 const TYPE_NAMES: Record<EntityType, string> = {
   person: 'Osoba',
@@ -14,18 +15,23 @@ const TYPE_NAMES: Record<EntityType, string> = {
   liability: 'Zobowiązanie',
   income: 'Dochód',
   expense: 'Wydatek',
+  limit: 'Limit wydatków',
   paymentMark: 'Oznaczenie płatności',
   contribution: 'Wpłata na IKE lub IKZE',
   goal: 'Cel',
   goalEntry: 'Wpłata lub wypłata z celu',
   taxSettings: 'Ustawienia podatku',
+  child: 'Ulga na dziecko',
+  zeroTax: 'Zerowy PIT',
+  deduction: 'Wydatek do odliczenia od dochodu',
 };
 
 const FIELD_NAMES: Record<string, string> = {
   name: 'nazwa', amount: 'kwota', monthly: 'miesięcznie', date: 'data', units: 'jednostki', category: 'kategoria',
   every: 'powtarzanie co ile miesięcy', until: 'koniec', from: 'od', to: 'do', paid: 'zapłacone', joint: 'wspólne rozliczenie',
   deductIkze: 'odliczenie IKZE', kind: 'rodzaj', account: 'konto', firstPayment: 'pierwsza rata', loan: 'warunki kredytu', lease: 'warunki leasingu',
-  target: 'kwota celu', due: 'termin', closed: 'zakończony', assetIds: 'aktywa',
+  target: 'kwota celu', due: 'termin', closed: 'zakończony', assetIds: 'aktywa', listing: 'notowanie',
+  birthDate: 'data urodzenia', parentIds: 'liczba rodziców', studyUntil: 'uczy się do', disabled: 'orzeczenie o niepełnosprawności', firstYear: 'pierwszy rok', year: 'rok',
 };
 const MONEY = new Set(['amount', 'monthly', 'target']);
 
@@ -39,7 +45,9 @@ function differences(conflict: Conflict, data: AnyEntity): string[] {
       if (value === null) return `${label}: brak`;
       if (MONEY.has(key)) return `${label}: ${zlGr(value as number)}`;
       if (typeof value === 'boolean') return `${label}: ${value ? 'tak' : 'nie'}`;
-      if (key === 'assetIds') return `${label}: ${(value as string[]).length}`;
+      if (Array.isArray(value)) return `${label}: ${value.length}`;
+      if (key === 'listing') return `${label}: ${(value as Listing).symbol}`;
+      if (key === 'business') return `warunki działalności: ${describeBusiness(value as BusinessTerms)}`;
       if (typeof value === 'object') return describeTerms(label, value);
       return `${label}: ${String(value)}`;
     });
@@ -61,12 +69,13 @@ function ConflictDialog({ onClose }: { onClose(): void }) {
   const [busy, setBusy] = useState(false);
   const conflict = conflicts[0];
   if (!conflict) return null;
-  const known = conflict.versions.find((version) => version.data)?.data as { name?: string; assetId?: string; sourceId?: string; goalId?: string } | undefined;
+  const known = conflict.versions.find((version) => version.data)?.data as { name?: string; assetId?: string; sourceId?: string; goalId?: string; category?: Expense['category'] } | undefined;
   const name =
     known?.name ??
     data.asset.find((asset) => asset.id === known?.assetId)?.name ??
     [...data.expense, ...data.liability].find((item) => item.id === known?.sourceId)?.name ??
-    data.goal.find((goal) => goal.id === known?.goalId)?.name;
+    data.goal.find((goal) => goal.id === known?.goalId)?.name ??
+    (known?.category && CATEGORY_NAMES[known.category]);
   return (
     <Dialog title="Którą wersję zachować?" onClose={onClose}>
       <p style={{ margin: '14px 0' }}>

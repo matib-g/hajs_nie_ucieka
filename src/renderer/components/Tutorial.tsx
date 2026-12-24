@@ -32,7 +32,7 @@ const STEPS: Step[] = [
     pattern: 'income',
     points: [
       { icon: 'home', lead: 'Aplikacja nigdzie nie wysyła Waszych danych.', text: 'Nie ma konta ani serwera. Pliki leżą w folderze, który sami wybieracie.' },
-      { icon: 'chart', lead: 'Internet służy tylko do notowań.', text: 'Aplikacja pyta NBP o kursy walut i cenę złota, bez Waszych kwot.' },
+      { icon: 'chart', lead: 'Internet służy tylko do notowań.', text: 'Aplikacja pyta NBP o kursy i złoto, a jeśli zechcecie, Yahoo albo EODHD o ceny ETF-ów. Nie wysyła kwot ani liczby jednostek.' },
       { icon: 'people', lead: 'Rodzina może mieć wspólny folder.', text: 'Na Dysku Google jego program wysyła pliki do Google i na Wasze komputery.' },
     ],
   },
@@ -53,7 +53,7 @@ const STEPS: Step[] = [
     note: 'note-teal',
     pattern: 'goals',
     points: [
-      { icon: 'pencil', lead: 'Ceny ETF-ów i akcji wpisujecie sami.', text: 'Kursy walut i cenę złota pobiera przycisk „Odśwież kursy NBP”.' },
+      { icon: 'pencil', lead: 'Ceny ETF-ów i akcji mogą pobierać się same.', text: 'Yahoo albo EODHD włączycie w Ustawieniach. Bez tego wpisujecie je ręcznie.' },
       { icon: 'percent', lead: 'Podatki i prognozy to szacunki.', text: 'Pomagają podjąć decyzję, ale nie zastąpią doradcy.' },
       { icon: 'race', lead: 'Chcecie najpierw poćwiczyć?', text: 'Demo pokazuje zmyśloną rodzinę i niczego nie zapisuje. Ten samouczek znajdziecie potem w Ustawieniach.' },
     ],

@@ -142,7 +142,7 @@ export function GoalDetail({ goal, navigate }: { goal: Goal; navigate: Navigate 
                 icon={ASSET_ICONS[asset.class]}
                 name={asset.name}
                 note={valueNote(asset, events, data, day)}
-                value={zl(assetValueOn(asset, events, data.quote, day))}
+                value={zl(assetValueOn(asset, events, data, day))}
                 onOpen={() => navigate({ name: 'asset', id: asset.id })}
               />
             );

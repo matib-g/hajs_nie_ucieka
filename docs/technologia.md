@@ -1,6 +1,6 @@
 # Technologia
 
-**Status:** Mati wybrał Electron i TypeScript 23 grudnia 2026. Pozostałe punkty to propozycje Claude.
+**Status:** Mati wybrał Electron i TypeScript 23 grudnia 2026. Mati wybrał też źródła cen ETF-ów i akcji. Pozostałe punkty to propozycje Claude.
 
 ## Aplikacja
 
@@ -33,12 +33,18 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 | Aktywa | Źródło | Uwagi |
 | --- | --- | --- |
 | Waluty i złoto | [API NBP](https://api.nbp.pl/) | Oficjalne; dokumentacja nie wspomina o kluczu. Do 93 dni w jednym zapytaniu |
-| ETF-y i akcje | Na razie wpis ręczny; źródło do wyboru po próbie na prawdziwych tickerach | [Stooq wymaga klucza i ma limit dzienny](https://github.com/api-evangelist/stooq). [Podobny projekt](https://github.com/kacperpaluch/portfolio-tracker) używa Yahoo Finance bez klucza oraz EODHD i Alpha Vantage z kluczem |
+| ETF-y i akcje | Wpis ręczny, Yahoo Finance albo [EODHD](https://eodhd.com/) z własnym darmowym kluczem | Wybór Matiego z 24 grudnia 2026. Porównanie i zasady są w `docs/specs/notowania.md` |
 | Obligacje skarbowe | Obliczenia z warunków emisji | Oprocentowanie serii wpisuje użytkownik |
 | Konta, nieruchomości, samochody | Wpis ręczny | Aplikacja może przypominać o aktualizacji |
 
-Źródło notowań ma być wymienne. Gdy zawiedzie, aplikacja pokazuje ostatnią znaną cenę z datą. Przed wyborem trzeba sprawdzić regulamin dostawcy, bo projekt jest publiczny.
+Gdy źródło zawiedzie, aplikacja pokazuje ostatnią znaną cenę z datą. Klucz i pobrane ceny nie trafiają do wspólnego folderu, bo regulamin EODHD nie pozwala ich przekazywać. Każde źródło ma własny plik (`src/core/yahoo.ts`, `src/core/eodhd.ts`), więc jego zmiana nie rusza reszty aplikacji.
 
 ## Koszt wydania
 
-Bez podpisu macOS ostrzega przed aplikacją pobraną z internetu. Konto deweloperskie Apple, potrzebne do pełnego podpisu, [kosztuje 99 USD rocznie](https://v2.tauri.app/distribute/sign/macos/). Na początku można go nie kupować i budować aplikację na własnym komputerze.
+Bez podpisu macOS ostrzega przed aplikacją pobraną z internetu. Konto deweloperskie Apple, potrzebne do pełnego podpisu, [kosztuje 99 USD rocznie](https://v2.tauri.app/distribute/sign/macos/).
+
+24 grudnia 2026 Mati wybrał darmowe wydania na GitHubie zamiast konta Apple. Skutki:
+
+- Przy pierwszym otwarciu trzeba raz zezwolić na program w Ustawieniach systemowych. Kroki opisuje `docs/instalacja.md`.
+- Program nie aktualizuje się sam, bo [na macOS wymaga to podpisu](https://www.electronjs.org/docs/latest/tutorial/code-signing). Menu „Pobierz najnowszą wersję…” otwiera stronę wydania w przeglądarce, a sama aplikacja nie sprawdza, czy jest nowsza.
+- Jeden plik `.dmg` działa na Macach z procesorem Apple i Intel, więc nikt nie musi wybierać. Jest za to większy.

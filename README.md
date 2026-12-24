@@ -1,3 +1,5 @@
+<img src="build/icon.png" alt="App icon: Grosik, a smiling coin with legs" width="128">
+
 # Hajs nie ucieka
 
 A desktop app that shows a family where its money is: assets, debts, expenses, income and the tax on it. Everything stays on your own computer or in a folder you share, encrypted with a password unless you choose to go without one.
@@ -10,21 +12,29 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 
 ## What it does
 
-- **Net worth:** accounts, funds and shares, treasury bonds, gold, property and cars, with a chart over time and a breakdown by asset class. Every position opens to its own history and transactions.
+- **Net worth:** accounts, funds and shares, treasury bonds, gold, property and cars, with a chart over time and a breakdown by asset class. Every position opens to its own history and transactions. Prices of funds and shares are typed in or fetched, as you choose.
 - **Debts:** mortgages, cash loans and leases with a full schedule. Sliders show how much interest an overpayment saves and when the loan ends.
 - **Expenses:** past months, planned one-off and recurring expenses, and a comparison with recent months. Loan instalments appear on their own.
-- **Bank import:** reads the account history that Polish banks export as CSV or XLSX, suggests categories, and leaves out what is already there, including rent and loan instalments. One click undoes it.
+- **Bank import:** reads the account history that Polish banks export as CSV or XLSX, suggests categories, and leaves out what is already there, including rent, loan instalments, and taxes already taken off the income. One click undoes it.
 - **Monthly forecast:** what will be left or missing in a month, from take-home pay, planned expenses and typical everyday spending, with ways to use a surplus or cover a gap.
+- **Spending limits:** a monthly limit per category. The app says what is left and warns when planned or typical spending will go over it. Past months keep the limits they had.
 - **Simulation:** what an amount turns into after 1 to 30 years if it overpays a loan, buys a fund on IKE, IKZE or OKI, bonds or gold, or stays in savings. It counts taxes and costs, shows every assumption, and tells how fast a fund has to grow to beat the overpayment.
 - **Goals:** an amount and a date, for example for a holiday. The app says how much to put aside every month and whether the recent pace is enough. A goal counts its own deposits or follows the value of chosen assets.
-- **Income and tax:** employment, private rental and other income, with the yearly tax, joint filing and IKZE deductions.
+- **Income and tax:** employment, a one-person business, private rental and other income, with the yearly tax, joint filing and IKZE deductions. A business can use the tax scale, the linear tax or the lump sum, and the app counts its social and health contributions.
+- **Tax reliefs:** the child credit with its payout, the zero tax for the young, large families, people who moved back and working seniors, and deductions for home insulation, donations, rehabilitation and internet. The app says how much they save, and why one does not count.
 - **IKE, IKZE, OKI:** yearly limits, deposits and an estimate of the OKI tax.
 - **Tutorial:** four short steps on the first start: what to enter, where the data is and how to get back in after losing the password.
 - **Demo:** a made-up family to click through. It saves nothing.
 
 ![Monthly forecast with a predicted shortfall and ways to cover it](docs/images/forecast.png)
 
+![Spending by category with monthly limits, two of them exceeded](docs/images/limits.png)
+
 ![Import of a made-up bank statement with suggested categories](docs/images/import.png)
+
+![Yearly tax with a business next to two salaries and rental income](docs/images/income.png)
+
+![Tax reliefs for two children, home insulation and donations](docs/images/reliefs.png)
 
 ![Simulation that compares overpaying two loans, a fund on IKE and gold](docs/images/simulation.png)
 
@@ -34,7 +44,13 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 
 ![Overpayment calculator with sliders and two balance curves](docs/images/debts.png)
 
-## Run it
+## Install it
+
+Download the `.dmg` from the [latest release](https://github.com/matib-g/hajs_nie_ucieka/releases/latest) and drag Grosik to Applications. One file works on Apple silicon and Intel Macs.
+
+The app has no Apple developer certificate, so macOS asks for permission the first time. [Step-by-step instructions](docs/instalacja.md) (in Polish) cover that and updates.
+
+## Run it from source
 
 You need [Node.js](https://nodejs.org/) 22.12 or newer.
 
@@ -44,7 +60,9 @@ npm run dev        # start the app
 npm run dist:mac   # build a .dmg into dist/ (on a Mac)
 ```
 
-The build is not signed with an Apple developer certificate, so macOS warns about it when you copy it to another computer.
+`npm run dist:mac:universal` builds the file for both kinds of Macs. `npm run icon` redraws the app icon from the same component that draws Grosik in the app.
+
+To release a version, change `version` in `package.json` and start the CI workflow by hand on `main`. It tests the packaged app and drafts a GitHub release with it.
 
 ## How sharing works
 
@@ -57,14 +75,23 @@ Pick a folder that Google Drive syncs, and open the same folder on the other com
 - A new wallet comes with a recovery key to print, now or at any time while the wallet is open. It sets a new password if you forget the old one. Without the password and the key, nobody can read the data.
 - You can also create a wallet without a password. It opens on its own, but anyone with access to the computer or the folder can read it. A password can be added later.
 
-The only network requests go to the public API of the National Bank of Poland, for exchange rates and the gold price. They name a currency or gold, never your amounts.
+## What goes over the network
+
+The app never sends your amounts or the number of units you hold. It asks only for public prices:
+
+- **National Bank of Poland:** exchange rates and the gold price. The request names a currency or gold.
+- **Funds and shares:** nothing, unless you choose a source in the settings. The source then sees the symbols you ask about and the text you search for.
+  - **Yahoo Finance** needs no account. It is an unofficial source: [Yahoo's terms](https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html) forbid automated access without permission, and it can stop working at any time.
+  - **[EODHD](https://eodhd.com/)** needs your own free API key. The free plan covers one person and does not let them share the key or the prices.
+
+Fetched prices and the key stay encrypted on the computer that uses them, outside the shared folder. Another computer shows the last price typed by hand until it has a source of its own.
 
 ## Limits of this version
 
-- Fund and share prices are typed in by hand.
+- Fund and share prices are closing prices, fetched once a day or typed in by hand. The free EODHD plan answers 20 requests a day, one for each symbol, and covers the past year.
+- The app does not notice share splits. After one, correct the number of units.
 - The bank import was built from descriptions of the export files and tested on made-up ones, not on real statements. If a file is read wrongly, you can point at the right columns.
 - Interest is calculated monthly, so a schedule can differ slightly from the bank's.
-- Business income and tax reliefs for children and young people are not there yet.
 - The simulation uses today's tax rules and constant yearly growth. It is not investment advice.
 - Tax results are estimates, not tax advice. Rates and their sources are in [docs/zasady-podatkowe.md](docs/zasady-podatkowe.md).
 

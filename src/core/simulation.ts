@@ -106,7 +106,7 @@ function limits(data: Household, account: 'IKE' | 'IKZE', rules: TaxRules): { pe
   if (data.person.length === 0) return [{ personId: null, left: account === 'IKE' ? rules.ikeLimit : rules.ikzeLimit }];
   return data.person.map((person) => ({
     personId: person.id,
-    left: contributionLimit(data.contribution, person.id, account, rules).left,
+    left: contributionLimit(data, person.id, account, rules).left,
   }));
 }
 
@@ -248,17 +248,22 @@ export function simulate(data: Household, today: IsoDate, amount: number, assump
     return { growth: growth + outside.growth, costs: outside.costs, rest, early };
   }
 
-  /** The deposit goes first to the person with the highest tax base, because their refund is the largest. */
+  /** The deposit goes first to the person who gets the most back from every zloty. */
   function planIkze() {
     const settings = data.taxSettings[0];
-    const joint = settings?.joint ?? false;
+    const wantsJoint = settings?.joint ?? false;
     const tax = (contributions: Contribution[]) =>
-      calculateTax({ people: data.person, incomes: data.income, contributions, rules, joint, deductIkze: true });
+      calculateTax({ people: data.person, incomes: data.income, contributions, reliefs: data, rules, joint: wantsJoint, deductIkze: true });
     const base = tax(data.contribution);
+    const joint = wantsJoint && !base.jointExcluded;
     const baseOf = (personId: string | null) => base.people.find((person) => person.personId === personId)?.taxBase ?? 0;
+    const deposit = (personId: string, value: number): Contribution => ({ id: `simulated-${personId}`, personId, account: 'IKZE', date: today, amount: value });
+    const gain = (personId: string | null, limit: number) =>
+      personId === null || limit === 0 ? 0 : (tax([...data.contribution, deposit(personId, limit)]).net - base.net) / limit;
     let left = amount;
     const parts = limits(data, 'IKZE', rules)
-      .sort((a, b) => baseOf(b.personId) - baseOf(a.personId))
+      .map((item) => ({ ...item, gain: gain(item.personId, item.left) }))
+      .sort((a, b) => b.gain - a.gain || baseOf(b.personId) - baseOf(a.personId))
       .map(({ personId, left: limit }) => {
         const part = Math.min(left, limit);
         left -= part;
@@ -266,8 +271,8 @@ export function simulate(data: Household, today: IsoDate, amount: number, assump
       });
     const deposits = parts
       .filter((part) => part.personId !== null && part.amount > 0)
-      .map((part): Contribution => ({ id: `simulated-${part.personId}`, personId: part.personId!, account: 'IKZE', date: today, amount: part.amount }));
-    const refund = base.total - tax([...data.contribution, ...deposits]).total;
+      .map((part) => deposit(part.personId!, part.amount));
+    const refund = tax([...data.contribution, ...deposits]).net - base.net;
     /** Closing IKZE early adds the whole payout to that person's income. */
     const earlyTax = (growth: number) => {
       if (data.person.length === 0) return householdScaleTax([parts[0]!.amount * growth], rules, false);
@@ -309,7 +314,7 @@ export function simulate(data: Household, today: IsoDate, amount: number, assump
       const now = { investment: 0, savings: 0, other: 0 };
       for (const asset of data.asset) {
         if (asset.account !== 'OKI' || asset.personId !== person.id) continue;
-        now[asset.okiKind] += assetValueOn(asset, eventsOf(data, asset.id), data.quote, today);
+        now[asset.okiKind] += assetValueOn(asset, eventsOf(data, asset.id), data, today);
       }
       return sum + oki.exemption - okiTax(now, oki).exempt;
     }, 0);

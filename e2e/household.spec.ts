@@ -79,6 +79,25 @@ test('an income gives the yearly tax', async ({ world }) => {
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await page.getByRole('group', { name: 'Rok podatkowy' }).getByRole('button', { name: '2026' }).click();
   await expect(page.getByTestId('tax-total')).toHaveText(amount('6 229 zł'));
+
+  // The salary is above the minimum wage, so only the health contribution is due.
+  await page.getByRole('button', { name: 'Dodaj dochód' }).click();
+  await page.getByLabel('Nazwa').fill('Studio graficzne');
+  await page.getByLabel('Rodzaj').selectOption({ label: 'Działalność gospodarcza' });
+  await expect(page.getByText(/wystarczy sama zdrowotna/)).toBeVisible();
+  await page.getByLabel('Składki ZUS').selectOption({ label: 'Tylko zdrowotna: etat albo ulga na start' });
+  await page.getByLabel('Przychód miesięcznie').fill('20 000');
+  await page.getByLabel('Koszty miesięcznie').fill('4000');
+  await page.getByLabel('Forma opodatkowania').selectOption({ label: 'Ryczałt od przychodu' });
+  await page.getByLabel('Od kiedy').fill('2026-01-01');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('34 431 zł'));
+
+  await page.getByRole('button', { name: /^Studio graficzne/ }).click();
+  await expect(page.getByLabel('Koszty miesięcznie')).toHaveValue('4000');
+  await page.getByLabel('Forma opodatkowania').selectOption({ label: 'Podatek liniowy, 19%' });
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('40 921 zł'));
 });
 
 test('the demo forecasts a surplus and a shortfall that a smaller expense closes', async ({ world }) => {
@@ -202,6 +221,49 @@ test('a goal follows an asset, which counts towards one goal only', async ({ wor
   await goTo(page, 'Wydatki');
   await page.getByRole('button', { name: 'Otwórz cele' }).click();
   await expect(page.getByTestId('goal')).toHaveCount(4);
+});
+
+test('a limit warns about spending, changes from a chosen month and survives a restart', async ({ world }) => {
+  const { app, page } = await world.start();
+  await createWallet(page);
+  await goTo(page, 'Wydatki');
+  const card = page.getByRole('region', { name: 'Na co idzie' });
+  const food = page.getByTestId('category-food');
+  const dialog = page.getByRole('dialog');
+  await card.getByRole('button', { name: 'Ustaw limity' }).click();
+  await dialog.getByLabel('Jedzenie').fill('dużo');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByText('Wpisz kwotę, na przykład 1250,50.')).toBeVisible();
+  await dialog.getByLabel('Jedzenie').fill('1 000');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(food).toContainText(amount('Zostało 1 000 zł.'));
+  await expect(card).toContainText('Wszystkie całe.');
+
+  const form = page.locator('form');
+  const spend = async (value: string) => {
+    await form.getByLabel('Nazwa').fill('Zakupy');
+    await form.getByLabel('Kwota').fill(value);
+    await form.getByRole('button', { name: 'Zapisz' }).click();
+  };
+  await spend('900');
+  await expect(page.getByText(/Jedzenie, .*: zostało 100.zł/)).toBeVisible();
+  await spend('100,50');
+  await expect(food).toContainText(amount('Limit przekroczony o 0,50 zł.'));
+  await expect(card).toContainText('Poza limitem: 1.');
+
+  // A higher limit from the next month leaves this month as it was.
+  await page.locator('.month[aria-pressed="true"] + .month').click();
+  await expect(food).toContainText(amount('Zostało 1 000 zł.'));
+  await card.getByRole('button', { name: 'Zmień limity' }).click();
+  await dialog.getByLabel('Jedzenie').fill('1500');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(food).toContainText(amount('Zostało 1 500 zł.'));
+  await app.close();
+
+  const again = await world.start();
+  await unlockWallet(again.page);
+  await goTo(again.page, 'Wydatki');
+  await expect(again.page.getByTestId('category-food')).toContainText(amount('z 1 000 zł'));
 });
 
 test('a bank statement fills in the expenses once and can be undone', async ({ world }) => {
@@ -489,4 +551,46 @@ test('the demo opens every screen and writes nothing', async ({ world }) => {
   await page.locator('.notice').getByRole('button', { name: 'Wyjdź z demo' }).click();
   await expect(page.getByRole('button', { name: 'Wybierz folder' })).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('children and other reliefs lower the yearly tax', async ({ world }) => {
+  const { page } = await world.start();
+  await createWallet(page);
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Dodaj osobę' }).click();
+  await page.getByLabel('Imię').fill('Anna');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await goTo(page, 'Dochody');
+  await page.getByRole('button', { name: 'Dodaj dochód' }).click();
+  await page.getByLabel('Nazwa').fill('Praca');
+  await page.getByLabel('Kwota miesięcznie').fill('8200');
+  await page.getByLabel('Od kiedy').fill('2026-01-01');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await page.getByRole('group', { name: 'Rok podatkowy' }).getByRole('button', { name: '2026' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('6 229 zł'));
+
+  await page.getByRole('button', { name: 'Dodaj ulgę' }).click();
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByText('Wybierz datę.')).toBeVisible();
+  await page.getByLabel('Imię dziecka').fill('Zosia');
+  await page.getByLabel('Data urodzenia').fill('2018-05-12');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('tax-total')).toHaveText(amount('5 117 zł'));
+  await expect(page.getByTestId('relief-gain')).toContainText(amount('1 112 zł'));
+
+  await page.getByRole('button', { name: 'Dodaj ulgę' }).click();
+  await page.getByLabel('Ulga').selectOption({ label: 'Internet' });
+  await page.getByLabel('Kwota w roku').fill('900');
+  await page.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByTestId('relief-gain')).toContainText(amount('odliczam 760 zł z 900 zł'));
+
+  await page.getByRole('button', { name: /^Zosia/ }).click();
+  await page.getByRole('button', { name: 'Usuń ulgę' }).click();
+  await page.getByRole('button', { name: 'Na pewno usunąć?' }).click();
+  await expect(page.getByRole('button', { name: /^Zosia/ })).toBeHidden();
+
+  // The person cannot be removed while a relief belongs to them.
+  await goTo(page, 'Ustawienia');
+  await page.getByRole('button', { name: 'Edytuj: Anna' }).click();
+  await expect(page.getByText(/nie można usunąć/)).toBeVisible();
 });

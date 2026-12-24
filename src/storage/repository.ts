@@ -10,6 +10,7 @@ import {
   createUnprotectedVault,
   createVault,
   isUnprotected,
+  localName,
   open,
   PasswordSetError,
   protectVault,
@@ -33,6 +34,8 @@ import {
  */
 const VAULT = 'vault.json';
 const CHANGES = 'changes';
+/** Never a path in the shared folder, so a local file cannot pass for a change. */
+const LOCAL = 'local';
 const MOVED = 'moved.json';
 const FILE_NAME = /^\d{8}\.json$/;
 /** Created when the chosen folder already holds something else. */
@@ -86,7 +89,7 @@ async function writeSynced(path: string, content: string | Uint8Array): Promise<
 }
 
 /** Goes through a temporary file, so other computers never sync a half-written change. */
-async function writeAtomically(directory: string, name: string, content: string | Uint8Array): Promise<void> {
+export async function writeAtomically(directory: string, name: string, content: string | Uint8Array): Promise<void> {
   const temporary = join(directory, `.${name}.${randomUUID()}.tmp`);
   try {
     await writeSynced(temporary, content);
@@ -344,6 +347,19 @@ export class Repository {
 
   private ownMove(): string {
     return join(this.folder, CHANGES, this.device, MOVED);
+  }
+
+  /** Names files that this computer keeps for the household outside the shared folder. */
+  get localName(): string {
+    return localName(this.key);
+  }
+
+  sealLocal(text: string): string {
+    return JSON.stringify(seal(this.key, Buffer.from(text), LOCAL));
+  }
+
+  openLocal(text: string): string {
+    return open(this.key, sealedSchema.parse(JSON.parse(text)), LOCAL).toString('utf8');
   }
 
   private change(mutation: Mutation, replaces: Change[]): Change {

@@ -40,7 +40,7 @@ function SurplusHints({ month, surplus, shortfall, navigate }: { month: IsoMonth
   const year = yearOf(month);
   const rules = taxRules(year);
   const limit = (account: 'IKE' | 'IKZE') =>
-    rules ? data.person.reduce((sum, person) => sum + contributionLimit(data.contribution, person.id, account, rules).left, 0) : 0;
+    rules ? data.person.reduce((sum, person) => sum + contributionLimit(data, person.id, account, rules).left, 0) : 0;
   const ike = limit('IKE');
   const ikze = limit('IKZE');
   const date = endOfMonth(month);
@@ -96,7 +96,7 @@ function SurplusHints({ month, surplus, shortfall, navigate }: { month: IsoMonth
   );
 }
 
-function ShortfallHints({ missing, summary, onEdit }: { missing: number; summary: MonthSummary; onEdit(item: Occurrence): void }) {
+function ShortfallHints({ missing, summary, limits, onEdit }: { missing: number; summary: MonthSummary; limits: number; onEdit(item: Occurrence): void }) {
   const { data, today } = useStore();
   const savings = useMemo(() => availableSavings(data, today), [data, today]);
   const expenses = adjustable(summary).slice(0, 3);
@@ -113,7 +113,14 @@ function ShortfallHints({ missing, summary, onEdit }: { missing: number; summary
           onOpen={() => onEdit(item)}
         />
       ))}
-      {expenses.length === 0 && <Hint icon="receipt" title="Obniżyć codzienne wydatki" note="Nie ma zaplanowanych jednorazowych wydatków, które można przełożyć." />}
+      {limits > 0 && (
+        <Hint
+          icon="shield"
+          title="Zmieścić się w limitach"
+          note={`Codzienne wydatki mogą wyjść poza limity o ${zl(limits)}. ${limits >= missing ? 'Pilnowanie limitów wystarczy.' : 'Jeśli się zmieścicie, o tyle mniej zabraknie.'}`}
+        />
+      )}
+      {expenses.length === 0 && limits === 0 && <Hint icon="receipt" title="Obniżyć codzienne wydatki" note="Nie ma zaplanowanych jednorazowych wydatków, które można przełożyć." />}
       <Hint
         icon="wallet"
         title={savings > 0 ? `Dołożyć ${zl(Math.min(savings, missing))} z oszczędności` : 'Dołożyć z oszczędności'}
@@ -139,11 +146,13 @@ export function balanceLabel(forecast: MonthForecast, today: string): string {
 export function Forecast(props: {
   forecast: MonthForecast;
   summary: MonthSummary;
+  /** What keeping the category limits would save. */
+  limits: number;
   navigate: Navigate;
   onMonth(month: IsoMonth): void;
   onEdit(item: Occurrence): void;
 }) {
-  const { forecast, summary, navigate, onMonth, onEdit } = props;
+  const { forecast, summary, limits, navigate, onMonth, onEdit } = props;
   const { data, today } = useStore();
   const now = monthOf(today);
   const ahead = useMemo(() => forecastMonths(data, Array.from({ length: AHEAD }, (_, index) => addMonths(now, index)), today), [data, now, today]);
@@ -231,7 +240,7 @@ export function Forecast(props: {
             {balance > 0 ? (
               <SurplusHints month={month} surplus={balance} shortfall={ahead.find((item) => item.month > month && item.balance !== null && item.balance < 0)} navigate={navigate} />
             ) : (
-              <ShortfallHints missing={-balance} summary={summary} onEdit={onEdit} />
+              <ShortfallHints missing={-balance} summary={summary} limits={limits} onEdit={onEdit} />
             )}
           </div>
         )}

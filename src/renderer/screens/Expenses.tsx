@@ -1,15 +1,18 @@
 import { useMemo, useState } from 'react';
 import { addMonths, monthOf, yearOf, type IsoMonth } from '../../core/dates';
-import { byCategory, endExpense, markId, nextDate, recentAverage, summariseMonths, type Occurrence } from '../../core/expenses';
+import { endExpense, markId, nextDate, recentAverage, summariseMonths, type Occurrence } from '../../core/expenses';
 import { forecastMonths } from '../../core/forecast';
+import { categoryBudgets, savedByLimits } from '../../core/limits';
 import { instalmentsOf } from '../../core/loans';
 import type { Expense } from '../../core/model';
 import type { Navigate } from '../App';
+import { Categories, limitNote } from '../components/Categories';
 import { balanceLabel, Forecast } from '../components/Forecast';
 import { Hero, Stats } from '../components/Hero';
 import { Icon } from '../components/icons';
 import { CoinCheck, SelectField, TextField } from '../components/ui';
 import { CATEGORY_OPTIONS, ExpenseForm, REPEAT_OPTIONS } from '../forms/ExpenseForm';
+import { LimitsForm } from '../forms/LimitsForm';
 import { useForm } from '../forms/useForm';
 import { CATEGORY_NAMES, dayMonth, longDate, monthName, monthYear, REPEAT_NAMES, zl, zlGr } from '../format';
 import { newId, useStore } from '../store';
@@ -17,7 +20,7 @@ import { newId, useStore } from '../store';
 const WINDOW = 12;
 
 function AddExpense({ onAdded, onImport }: { onAdded(expense: Expense): void; onImport(): void }) {
-  const { today, put } = useStore();
+  const { data, today, put } = useStore();
   const [message, setMessage] = useState('');
   const form = useForm({
     name: '',
@@ -43,7 +46,18 @@ function AddExpense({ onAdded, onImport }: { onAdded(expense: Expense): void; on
     if (!(await put('expense', expense))) return setMessage('Nie udało się zapisać. Spróbuj jeszcze raz.');
     form.set('name', '');
     form.set('amount', '');
-    setMessage(expense.date > today ? 'Zaplanowane. Grosik już odkłada.' : 'Zapisane. Grosik macha na pożegnanie.');
+    const saved = { ...data, expense: [...data.expense, expense] };
+    const [month] = summariseMonths(saved, [monthOf(expense.date)], today);
+    const budget = categoryBudgets(data.limit, month!, forecastMonths(saved, [month!.month], today)[0]!.everyday).find((item) => item.category === expense.category);
+    const note = budget && limitNote(budget, month!.month < monthOf(today));
+    setMessage(
+      [
+        expense.date > today ? 'Zaplanowane. Grosik już odkłada.' : 'Zapisane. Grosik macha na pożegnanie.',
+        note && `${CATEGORY_NAMES[expense.category]}, ${monthYear(month!.month)}: ${note.charAt(0).toLowerCase()}${note.slice(1)}`,
+      ]
+        .filter(Boolean)
+        .join(' '),
+    );
     onAdded(expense);
   };
   return (
@@ -86,6 +100,7 @@ export function Expenses({ navigate, initial }: { navigate: Navigate; initial?: 
   const [month, setMonth] = useState(initial ?? monthOf(today));
   const [first, setFirst] = useState(() => addMonths(month, -5));
   const [editing, setEditing] = useState<Expense | null>(null);
+  const [settingLimits, setSettingLimits] = useState(false);
 
   const months = useMemo(() => summariseMonths(data, Array.from({ length: WINDOW }, (_, index) => addMonths(first, index)), today), [data, first, today]);
   const current = useMemo(() => months.find((item) => item.month === month) ?? summariseMonths(data, [month], today)[0]!, [months, data, month, today]);
@@ -94,7 +109,7 @@ export function Expenses({ navigate, initial }: { navigate: Navigate; initial?: 
 
   const top = Math.max(1, ...months.map((item) => item.total));
   const difference = average === null ? null : current.total - average;
-  const categories = byCategory(current.occurrences);
+  const budgets = useMemo(() => categoryBudgets(data.limit, current, forecast.everyday), [data, current, forecast]);
   const recurring = [
     ...data.liability.flatMap((liability) => {
       const next = instalmentsOf(liability).find((row) => row.date > today);
@@ -183,7 +198,9 @@ export function Expenses({ navigate, initial }: { navigate: Navigate; initial?: 
         </div>
       </section>
 
-      <Forecast forecast={forecast} summary={current} navigate={navigate} onMonth={show} onEdit={open} />
+      <Forecast forecast={forecast} summary={current} limits={savedByLimits(budgets)} navigate={navigate} onMonth={show} onEdit={open} />
+
+      <Categories budgets={budgets} past={month < monthOf(today)} onEdit={() => setSettingLimits(true)} />
 
       <AddExpense onAdded={(expense) => show(monthOf(expense.date))} onImport={() => navigate({ name: 'import' })} />
 
@@ -217,50 +234,31 @@ export function Expenses({ navigate, initial }: { navigate: Navigate; initial?: 
             </div>
           ))}
         </section>
-        <div className="narrow stack">
-          {categories.length > 0 && (
-            <section className="card">
-              <h2 className="serif" style={{ marginBottom: 14 }}>
-                Na co idzie
-              </h2>
-              {categories.map((item) => (
-                <div key={item.category} style={{ marginBottom: 14 }}>
-                  <div className="row between" style={{ flexWrap: 'nowrap', marginBottom: 5 }}>
-                    <span className="strong">{CATEGORY_NAMES[item.category]}</span>
-                    <span>{zl(item.total)}</span>
-                  </div>
-                  <div className="meter">
-                    <div style={{ width: `${(item.total / categories[0]!.total) * 100}%` }} />
-                  </div>
-                </div>
-              ))}
-            </section>
-          )}
-          <section className="card">
-            <h2 className="serif" style={{ marginBottom: 6 }}>
-              Powtarza się
-            </h2>
-            {recurring.length === 0 && <p className="empty">Czynsz, internet, ubezpieczenie: dodaj je raz, a będą wracać same.</p>}
-            {recurring.map((item) => (
-              <div className="line" key={item.id}>
-                <span className="grow">
-                  <span className="line-title">{item.name}</span>
-                  <span className="line-note">
-                    {REPEAT_NAMES[item.every]}, następny {yearOf(item.next) === yearOf(today) ? dayMonth(item.next) : longDate(item.next)}
-                    {!item.expense && ', z zobowiązań'}
-                  </span>
+        <section className="card narrow">
+          <h2 className="serif" style={{ marginBottom: 6 }}>
+            Powtarza się
+          </h2>
+          {recurring.length === 0 && <p className="empty">Czynsz, internet, ubezpieczenie: dodaj je raz, a będą wracać same.</p>}
+          {recurring.map((item) => (
+            <div className="line" key={item.id}>
+              <span className="grow">
+                <span className="line-title">{item.name}</span>
+                <span className="line-note">
+                  {REPEAT_NAMES[item.every]}, następny {yearOf(item.next) === yearOf(today) ? dayMonth(item.next) : longDate(item.next)}
+                  {!item.expense && ', z zobowiązań'}
                 </span>
-                <span className="nowrap">{zlGr(item.amount)}</span>
-                {item.expense && (
-                  <button type="button" className="icon-button" aria-label={`Zakończ: ${item.name}`} title="Zakończ, historia zostanie" onClick={() => void put('expense', endExpense(item.expense, today))}>
-                    <Icon name="close" size={16} />
-                  </button>
-                )}
-              </div>
-            ))}
-          </section>
-        </div>
+              </span>
+              <span className="nowrap">{zlGr(item.amount)}</span>
+              {item.expense && (
+                <button type="button" className="icon-button" aria-label={`Zakończ: ${item.name}`} title="Zakończ, historia zostanie" onClick={() => void put('expense', endExpense(item.expense, today))}>
+                  <Icon name="close" size={16} />
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
       </div>
+      {settingLimits && <LimitsForm month={month} onClose={() => setSettingLimits(false)} />}
       {editing && <ExpenseForm expense={editing} onClose={() => setEditing(null)} />}
     </div>
   );

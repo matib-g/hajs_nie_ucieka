@@ -15,6 +15,10 @@ const api: Api = {
   save: (mutations) => ipcRenderer.invoke('save', mutations),
   resolve: (type, id, changeId) => ipcRenderer.invoke('resolve', type, id, changeId),
   refreshQuotes: () => ipcRenderer.invoke('refreshQuotes'),
+  market: () => ipcRenderer.invoke('market'),
+  chooseMarket: (source, key) => ipcRenderer.invoke('chooseMarket', source, key),
+  searchListings: (text) => ipcRenderer.invoke('searchListings', text),
+  refreshMarket: () => ipcRenderer.invoke('refreshMarket'),
   move: (to) => ipcRenderer.invoke('move', to),
   stay: () => ipcRenderer.invoke('stay'),
 };

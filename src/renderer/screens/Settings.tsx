@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Person } from '../../core/model';
 import { Hero } from '../components/Hero';
 import { Icon } from '../components/icons';
+import { MarketSource } from '../components/MarketSource';
 import { MoveWallet } from '../components/MoveWallet';
 import { Dialog, TextField } from '../components/ui';
 import { FormDialog } from '../forms/FormDialog';
@@ -17,7 +18,8 @@ function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
     person &&
     (data.asset.some((item) => item.personId === person.id) ||
       data.income.some((item) => item.personId === person.id) ||
-      data.contribution.some((item) => item.personId === person.id));
+      [...data.contribution, ...data.zeroTax, ...data.deduction].some((item) => item.personId === person.id) ||
+      data.child.some((child) => child.parentIds.includes(person.id)));
   return (
     <FormDialog
       title={person ? 'Edytuj osobę' : 'Dodaj osobę'}
@@ -30,7 +32,7 @@ function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
       }
       remove={person && !used ? { label: 'Usuń', confirm: 'Na pewno usunąć?', mutations: () => [{ type: 'person', id: person.id, data: null }] } : undefined}
     >
-      <TextField label="Imię" autoFocus {...(used && { hint: 'Tej osoby nie można usunąć, bo ma swoje aktywa, dochody albo wpłaty.' })} {...form.bind('name')} />
+      <TextField label="Imię" autoFocus {...(used && { hint: 'Tej osoby nie można usunąć, bo ma swoje aktywa, dochody, wpłaty albo ulgi.' })} {...form.bind('name')} />
     </FormDialog>
   );
 }
@@ -221,8 +223,8 @@ export function Settings({ onTutorial }: { onTutorial(): void }) {
           <h2 className="serif" style={{ marginBottom: 10 }}>
             Notowania
           </h2>
-          <p>Kursy walut i cena złota pochodzą z publicznego API NBP. Aplikacja wysyła tylko nazwę waluty, nigdy Waszych kwot.</p>
-          <p style={{ marginTop: 10 }}>Ceny ETF-ów i akcji na razie wpisujecie ręcznie na ekranie aktywa.</p>
+          <p>Kursy walut i cena złota pochodzą z publicznego API NBP. Aplikacja wysyła tylko nazwę waluty.</p>
+          <MarketSource />
         </section>
         <section className="card">
           <h2 className="serif" style={{ marginBottom: 10 }}>

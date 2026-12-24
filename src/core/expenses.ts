@@ -99,12 +99,6 @@ export function recentAverage(data: Source, today: IsoDate): number | null {
   return round(used.reduce((sum, month) => sum + month.total, 0) / used.length);
 }
 
-export function byCategory(occurrences: Occurrence[]): { category: Expense['category']; total: number }[] {
-  const totals = new Map<Expense['category'], number>();
-  for (const item of occurrences) totals.set(item.category, (totals.get(item.category) ?? 0) + item.amount);
-  return [...totals].map(([category, total]) => ({ category, total })).sort((a, b) => b.total - a.total);
-}
-
 /** Ends a recurring expense today, keeping everything that has already happened. */
 export function endExpense(expense: Expense, today: IsoDate): Expense {
   return { ...expense, until: today };

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isIsoDate, monthOf } from './dates';
-import type { Quote } from './model';
+import type { Asset, Quote } from './model';
 
 /** Public API of the Polish central bank, https://api.nbp.pl */
 export const NBP_ORIGIN = 'https://api.nbp.pl';
@@ -35,7 +35,11 @@ export function quotesToSave(fetched: Quote[], known: Quote[]): Quote[] {
   return [...lastInMonth.values()].filter((quote) => !knownIds.has(quote.id));
 }
 
-export function neededSymbols(assets: { class: string; currency: string }[]): Quote['symbol'][] {
-  const symbols = assets.map((asset) => (asset.class === 'gold' ? 'XAU' : asset.currency));
-  return [...new Set(symbols)].filter((symbol): symbol is Quote['symbol'] => symbol !== 'PLN');
+export function neededSymbols(assets: Pick<Asset, 'class' | 'currency' | 'listing'>[]): Quote['symbol'][] {
+  const symbols = assets.flatMap((asset) => {
+    if (asset.class === 'gold') return ['XAU' as const];
+    const listed = asset.class === 'fund' ? asset.listing?.currency : undefined;
+    return [asset.currency, ...(listed ? [listed === 'GBX' ? ('GBP' as const) : listed] : [])];
+  });
+  return [...new Set(symbols)].filter((symbol) => symbol !== 'PLN');
 }

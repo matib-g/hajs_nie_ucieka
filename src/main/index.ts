@@ -1,8 +1,9 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, net, session, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { MARKET_SOURCES } from '../core/market';
 import { ENTITY_TYPES, mutationSchema, type EntityType, type Mutation, type Quote } from '../core/model';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../core/nbp';
 import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type MoveResult, type Reply } from '../shared';
@@ -19,13 +20,17 @@ import {
   type State,
 } from '../storage/repository';
 import { loadConfig, saveConfig, type Config } from './config';
+import { MarketError, MarketPrices } from './market';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
+/** The page with the newest version. The app never checks it by itself, so it opens in the browser. */
+const DOWNLOAD_PAGE = 'https://github.com/matib-g/hajs_nie_ucieka/releases/latest';
 const configPath = () => join(app.getPath('userData'), 'household.json');
 
 let window: BrowserWindow | null = null;
 let config: Config;
 let repository: Repository | null = null;
+let market: MarketPrices;
 
 class LockedError extends Error {}
 class NetworkError extends Error {}
@@ -39,6 +44,7 @@ function errorCode(error: unknown): ErrorCode {
   if (error instanceof OtherHouseholdError) return 'other-household';
   if (error instanceof LockedError) return 'locked';
   if (error instanceof NetworkError) return 'network';
+  if (error instanceof MarketError) return error.code;
   if (typeof (error as NodeJS.ErrnoException)?.code === 'string') return 'folder';
   return 'unknown';
 }
@@ -170,6 +176,7 @@ async function refreshQuotes(): Promise<State> {
 
 const password = z.string().min(1).max(1000);
 const newPassword = password.min(MIN_PASSWORD_LENGTH);
+const marketKey = z.string().trim().min(1).max(200).nullable();
 const entityType = z.enum(ENTITY_TYPES as [EntityType, ...EntityType[]]);
 
 function handle(channel: string, listener: (...args: unknown[]) => unknown): void {
@@ -199,6 +206,12 @@ function registerHandlers(): void {
     reply(async () => unlocked().resolve(entityType.parse(type), z.string().parse(id), z.string().parse(changeId))),
   );
   handle('refreshQuotes', () => reply(refreshQuotes));
+  handle('market', () => reply(async () => market.state(unlocked())));
+  handle('chooseMarket', (source, key) =>
+    reply(async () => market.choose(unlocked(), z.enum(MARKET_SOURCES).parse(source), marketKey.parse(key))),
+  );
+  handle('searchListings', (text) => reply(async () => market.search(unlocked(), z.string().trim().min(1).max(100).parse(text))));
+  handle('refreshMarket', () => reply(async () => market.refresh(unlocked())));
   handle('move', (to) => reply(async () => move(z.enum(['drive', 'computer']).parse(to))));
   handle('stay', () => reply(async () => unlocked().stay()));
 }
@@ -213,6 +226,7 @@ function buildMenu(): void {
               label: app.name,
               submenu: [
                 { role: 'about' as const, label: 'O aplikacji' },
+                { label: 'Pobierz najnowszą wersję…', click: () => void shell.openExternal(DOWNLOAD_PAGE) },
                 { type: 'separator' as const },
                 { role: 'hide' as const, label: 'Ukryj' },
                 { role: 'quit' as const, label: 'Zakończ' },
@@ -296,6 +310,7 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     config = await loadConfig(configPath());
+    market = new MarketPrices(app.getPath('userData'));
     buildMenu();
     registerHandlers();
     await createWindow();

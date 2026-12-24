@@ -7,7 +7,7 @@ import { monthlyNet } from './tax';
 import { taxRules } from './taxRules';
 
 /** Full months of history used to predict everyday spending. */
-const HISTORY = 6;
+export const HISTORY = 6;
 
 type Category = Expense['category'];
 
@@ -32,7 +32,7 @@ export interface MonthForecast {
 
 const sum = (items: { amount: number }[]) => items.reduce((total, item) => total + item.amount, 0);
 
-function median(values: number[]): number {
+export function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle]! : round((sorted[middle - 1]! + sorted[middle]!) / 2);
@@ -55,7 +55,7 @@ export function everydaySpending(data: Household, today: IsoDate): EverydaySpend
 function takeHome(data: Household, month: IsoMonth): number | null {
   const rules = taxRules(yearOf(month));
   if (!rules || data.income.length === 0) return null;
-  return monthlyNet(data.person, data.income, rules, month);
+  return monthlyNet(data.person, data.income, data, rules, month);
 }
 
 export function forecastMonths(data: Household, months: IsoMonth[], today: IsoDate): MonthForecast[] {
@@ -87,5 +87,5 @@ export function adjustable(month: MonthSummary): Occurrence[] {
 export function availableSavings(data: Household, today: IsoDate): number {
   return data.asset
     .filter((asset) => asset.class === 'account' && asset.account === 'regular')
-    .reduce((total, asset) => total + assetValueOn(asset, eventsOf(data, asset.id), data.quote, today), 0);
+    .reduce((total, asset) => total + assetValueOn(asset, eventsOf(data, asset.id), data, today), 0);
 }

@@ -38,9 +38,9 @@ export function newMoney(events: AssetEvent[], since: string): number {
 export function valueNote(asset: Asset, events: AssetEvent[], data: Household, today: string): string {
   if (asset.class === 'bond') return 'z odsetkami do dziś';
   if (asset.class === 'fund' || asset.class === 'gold') {
-    const price = priceOn(asset, events, data.quote, today);
+    const price = priceOn(asset, events, data, today);
     if (!price) return 'brak ceny';
-    const source = { manual: 'cena ręczna', quote: 'cena NBP', purchase: 'cena zakupu' }[price.source];
+    const source = { manual: 'cena ręczna', quote: 'cena NBP', market: 'cena z giełdy', purchase: 'cena zakupu' }[price.source];
     return `${source}, ${dayMonth(price.date)}`;
   }
   const last = events.findLast((event) => event.kind !== 'price');
@@ -58,13 +58,14 @@ function milestoneFor(values: number[]): { index: number; label: string } | null
   return { index: values.findIndex((value) => value >= level), label: `Pękło ${name}` };
 }
 
-const WAITING = ['Pytam NBP o kursy…', 'Liczę drobne…', 'Sprawdzam pod kanapą…'];
+const WAITING = ['Pytam o kursy…', 'Liczę drobne…', 'Sprawdzam pod kanapą…'];
 
 function RefreshButton() {
   const { data, refreshQuotes } = useStore();
   const [text, setText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (neededSymbols(data.asset).length === 0) return null;
+  const listed = data.asset.some((asset) => asset.class === 'fund' && asset.listing);
+  if (!listed && neededSymbols(data.asset).length === 0) return null;
 
   const refresh = async () => {
     setBusy(true);
@@ -80,7 +81,7 @@ function RefreshButton() {
   return (
     <button type="button" className="hero-button" style={{ minWidth: 240 }} disabled={busy} aria-live="polite" onClick={() => void refresh()}>
       <span className={busy ? 'coin flipping' : 'coin'} aria-hidden="true" />
-      {text ?? 'Odśwież kursy NBP'}
+      {text ?? 'Odśwież notowania'}
     </button>
   );
 }
@@ -129,7 +130,7 @@ export function Wealth({ navigate }: { navigate: Navigate }) {
         .map((asset) => {
           const events = eventsOf(data, asset.id);
           const values = assetHistory(data, asset, [dates[0]!, today]);
-          return { asset, events, before: values[0]!, value: assetResult(asset, events, data.quote, today).value };
+          return { asset, events, before: values[0]!, value: assetResult(asset, events, data, today).value };
         })
         .sort((a, b) => b.value - a.value),
     [data, dates, today],

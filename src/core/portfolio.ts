@@ -1,7 +1,7 @@
 import { addMonths, endOfMonth, monthOf, type IsoDate } from './dates';
 import { bondValue, BOND_FACE_VALUE } from './bonds';
 import { balanceOn, instalmentsOf } from './loans';
-import { ASSET_CLASSES, type Asset, type AssetEvent, type Household, type Quote } from './model';
+import { ASSET_CLASSES, type Asset, type AssetEvent, type Household, type Prices, type Quote } from './model';
 import { round } from './money';
 
 const byDate = <T extends { date: IsoDate }>(items: T[]) => [...items].sort((a, b) => a.date.localeCompare(b.date));
@@ -24,48 +24,55 @@ export interface Price {
   /** PLN grosze for one unit, not rounded. */
   value: number;
   date: IsoDate;
-  source: 'manual' | 'quote' | 'purchase';
+  /** quote: gold from NBP; market: a closing price from an exchange. */
+  source: 'manual' | 'quote' | 'market' | 'purchase';
 }
 
-function lastQuote(quotes: Quote[], symbol: Quote['symbol'], date: IsoDate): Quote | null {
-  let found: Quote | null = null;
+function lastQuote<T extends { symbol: string; date: IsoDate }>(quotes: T[], symbol: T['symbol'], date: IsoDate): T | null {
+  let found: T | null = null;
   for (const quote of quotes) {
     if (quote.symbol === symbol && quote.date <= date && (!found || quote.date > found.date)) found = quote;
   }
   return found;
 }
 
+/** PLN for one unit of a currency. */
+const rateOn = (quotes: Quote[], currency: Asset['currency'], date: IsoDate): number | null =>
+  currency === 'PLN' ? 1 : (lastQuote(quotes, currency, date)?.value ?? null);
+
 /**
  * The newest known price wins. On the same day a manual price beats a quote,
  * and a quote beats the price implied by a purchase.
  */
-export function priceOn(asset: Asset, events: AssetEvent[], quotes: Quote[], date: IsoDate): Price | null {
+export function priceOn(asset: Asset, events: AssetEvent[], prices: Prices, date: IsoDate): Price | null {
   const candidates: Price[] = [];
   const implied = events.findLast((event) => event.kind === 'buy' && event.units > 0 && event.date <= date);
   if (implied) candidates.push({ value: implied.amount / implied.units, date: implied.date, source: 'purchase' });
 
   if (asset.class === 'gold') {
-    const quote = lastQuote(quotes, 'XAU', date);
+    const quote = lastQuote(prices.quote, 'XAU', date);
     if (quote) candidates.push({ value: quote.value * 100, date: quote.date, source: 'quote' });
+  }
+
+  if (asset.class === 'fund' && asset.listing) {
+    const quote = lastQuote(prices.marketQuote, asset.listing.symbol, date);
+    const rate = quote && rateOn(prices.quote, quote.currency, date);
+    if (rate) candidates.push({ value: quote.price * 100 * rate, date: quote.date, source: 'market' });
   }
 
   const manual = events.findLast((event) => event.kind === 'price' && event.date <= date);
   if (manual) {
-    if (asset.currency === 'PLN') {
-      candidates.push({ value: manual.amount, date: manual.date, source: 'manual' });
-    } else {
-      const rate = lastQuote(quotes, asset.currency, date);
-      if (rate) candidates.push({ value: manual.amount * rate.value, date: manual.date, source: 'manual' });
-    }
+    const rate = rateOn(prices.quote, asset.currency, date);
+    if (rate) candidates.push({ value: manual.amount * rate, date: manual.date, source: 'manual' });
   }
   return candidates.reduce<Price | null>((best, item) => (!best || item.date >= best.date ? item : best), null);
 }
 
-export function assetValueOn(asset: Asset, events: AssetEvent[], quotes: Quote[], date: IsoDate): number {
+export function assetValueOn(asset: Asset, events: AssetEvent[], prices: Prices, date: IsoDate): number {
   if (asset.class === 'fund' || asset.class === 'gold') {
     const units = unitsOn(events, date);
     if (units === 0) return 0;
-    return round(units * (priceOn(asset, events, quotes, date)?.value ?? 0));
+    return round(units * (priceOn(asset, events, prices, date)?.value ?? 0));
   }
 
   if (asset.class === 'bond') {
@@ -100,8 +107,8 @@ export interface AssetResult {
   gain: number | null;
 }
 
-export function assetResult(asset: Asset, events: AssetEvent[], quotes: Quote[], date: IsoDate): AssetResult {
-  const value = assetValueOn(asset, events, quotes, date);
+export function assetResult(asset: Asset, events: AssetEvent[], prices: Prices, date: IsoDate): AssetResult {
+  const value = assetValueOn(asset, events, prices, date);
   const sum = (kind: AssetEvent['kind']) =>
     events.filter((event) => event.kind === kind && event.date <= date).reduce((total, e) => total + e.amount, 0);
   const bought = sum('buy');
@@ -126,7 +133,7 @@ export function timeline(today: IsoDate, months: number): IsoDate[] {
 
 export function assetHistory(data: Household, asset: Asset, dates: IsoDate[]): number[] {
   const events = eventsOf(data, asset.id);
-  return dates.map((date) => assetValueOn(asset, events, data.quote, date));
+  return dates.map((date) => assetValueOn(asset, events, data, date));
 }
 
 export function debtHistory(liability: Household['liability'][number], dates: IsoDate[]): number[] {

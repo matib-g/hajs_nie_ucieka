@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { byCategory, dateInMonth, nextDate, recentAverage, splitExpense, summariseMonths } from '../src/core/expenses';
+import { dateInMonth, nextDate, recentAverage, splitExpense, summariseMonths } from '../src/core/expenses';
 import type { Expense } from '../src/core/model';
 import { expense, lease, pln } from './helpers';
 
@@ -93,19 +93,4 @@ it('takes instalments from debts and lets each payment be marked by hand', () =>
   const [december] = summariseMonths(marked, ['2026-12'], TODAY);
   expect(december).toMatchObject({ paid: 0, planned: pln(2_800) });
   expect(december!.occurrences[0]).toMatchObject({ fromLiability: true, category: 'instalments' });
-});
-
-it('groups by category from the largest', () => {
-  const [month] = summariseMonths(
-    {
-      ...data,
-      expense: [expense({ category: 'food', amount: 5 }), expense({ amount: 3 }), expense({ amount: 4 })],
-    },
-    ['2026-07'],
-    TODAY,
-  );
-  expect(byCategory(month!.occurrences)).toEqual([
-    { category: 'home', total: 7 },
-    { category: 'food', total: 5 },
-  ]);
 });

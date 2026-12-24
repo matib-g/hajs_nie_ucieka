@@ -1,4 +1,5 @@
-import type { EntityType, Mutation } from './core/model';
+import type { FoundListing, MarketSource } from './core/market';
+import type { EntityType, MarketQuote, Mutation } from './core/model';
 import type { Place, State } from './storage/repository';
 
 /** What the window may ask the main process to do. */
@@ -22,10 +23,22 @@ export interface Api {
   save(mutations: Mutation[]): Promise<Reply<State>>;
   resolve(type: EntityType, id: string, changeId: string): Promise<Reply<State>>;
   refreshQuotes(): Promise<Reply<State>>;
+  /** Prices of funds and shares, and where this computer takes them from. */
+  market(): Promise<Reply<MarketState>>;
+  chooseMarket(source: MarketSource, key: string | null): Promise<Reply<MarketState>>;
+  searchListings(text: string): Promise<Reply<FoundListing[]>>;
+  refreshMarket(): Promise<Reply<MarketState>>;
   /** Asks for a folder and moves the household there. Null when the user closes the picker. */
   move(to: Place): Promise<Reply<MoveResult | null>>;
   /** Keeps this computer in a folder that it had left. */
   stay(): Promise<Reply<State>>;
+}
+
+export interface MarketState {
+  source: MarketSource;
+  /** Whether a key to EODHD is saved here. The key itself never goes back to the window. */
+  hasKey: boolean;
+  quotes: MarketQuote[];
 }
 
 export interface MoveResult {
@@ -54,6 +67,9 @@ export type ErrorCode =
   | 'locked'
   | 'folder'
   | 'network'
+  | 'market-key'
+  | 'market-limit'
+  | 'market-refused'
   | 'unknown';
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 

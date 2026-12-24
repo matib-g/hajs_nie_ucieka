@@ -51,14 +51,20 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Zapomniane hasło | Klucz odzyskiwania do wydrukowania, zawsze po zalogowaniu. Kto ma klucz i pliki, otworzy dane bez hasła |
 | Pierwsze otwarcie | Krótki samouczek: jak zacząć, gdzie są dane i jak wydrukować klucz (`docs/specs/dostep-i-samouczek.md`) |
 | Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
+| Ceny ETF-ów i akcji | Do wyboru: ręcznie, Yahoo Finance albo EODHD z darmowym kluczem. Konto EODHD jest opcjonalne (`docs/specs/notowania.md`) |
 | Pierwsza wersja | Majątek, kredyty z nadpłatą, stałe dochody z podatkiem oraz wydatki przeszłe i planowane |
 | Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
+| Działalność gospodarcza | Skala, podatek liniowy i ryczałt razem ze składkami (`docs/specs/dzialalnosc-gospodarcza.md`). Mati zgodził się na nią 24 grudnia razem z resztą listy kolejnych prac: „tak, zajmij się wszystkimi rzeczami, które wymieniłeś w takiej kolejności, jaką uznasz za najlepszą”. Szczegóły zaproponował Claude |
+| Ulgi w podatku | Na dzieci, zerowy PIT, termomodernizacja, darowizny, rehabilitacja i internet (`docs/specs/ulgi-podatkowe.md`). Mati zgodził się na nie 24 grudnia tą samą odpowiedzią co na działalność gospodarczą. Wybór ulg zaproponował Claude |
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
 | Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu |
 | Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe (`docs/specs/cele-finansowe.md`), import z banku (`docs/specs/import-z-banku.md`). Mati potwierdził ją 24 grudnia |
+| Limity wydatków | Miesięczne limity na kategorie (`docs/specs/limity-wydatkow.md`). Mati zgodził się na nie 24 grudnia razem z resztą listy kolejnych prac: „tak, zajmij się wszystkimi rzeczami, które wymieniłeś w takiej kolejności, jaką uznasz za najlepszą”. Szczegóły zaproponował Claude |
 | Banki w imporcie | „uwzględnij wszystkie popularne duże banki w polsce” |
 | Technologia | Electron i TypeScript |
+| Uruchamianie | Z ikony, bez terminala, tak żeby poradziła sobie osoba nietechniczna. Ikoną jest Grosik z aplikacji |
+| Wydania | Darmowe, na GitHubie, bez konta Apple. Instrukcja dla rodziny: `docs/instalacja.md` |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
 | Informacja o autorze | Na dole aplikacji widać, że stworzył ją Mateusz Nowicki-Gorol |
@@ -76,7 +82,7 @@ To interpretacje, nie słowa Matiego.
 - „Smaczki”: drobne animacje, żywy język i postać Grosika. Nigdy nie zasłaniają liczb ani nie spowalniają pracy.
 - „Podział na klasy aktywów”: udziały liczymy od sumy aktywów, bez odejmowania zobowiązań.
 - „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu.
-- „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie zostają na kolejną wersję.
+- „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie doszły później.
 - „Prognozowana kwota nadwyżki”: dochód na rękę minus wydatki zapłacone, zaplanowane i typowe codzienne wydatki z wcześniejszych miesięcy. Aplikacja podpowiada możliwości, a decyzję podejmuje rodzina.
 - „Mam X PLN, co się stanie”: ile zostanie po wybranym czasie z każdej możliwości osobno, po podatkach i kosztach. Kwoty nie dzielimy między możliwości.
 - „Ustawienie celów finansowych”: kwota, opcjonalny termin i postęp. Cel liczy zapisane przy nim wpłaty albo wartość wybranych aktywów. Wpłata na cel nie przelewa pieniędzy i nie zmienia majątku.
@@ -103,4 +109,3 @@ To interpretacje, nie słowa Matiego.
 ## 5. Otwarte decyzje
 
 1. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
-2. **Notowania ETF-ów i akcji:** które źródło wybrać. Do tego czasu cenę wpisuje się ręcznie.

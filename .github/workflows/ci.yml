@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Started by hand on main: also drafts a release with the tested .dmg.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -42,13 +44,42 @@ jobs:
       - run: npm ci
       - run: npx install-electron --no
       - run: npm test
-      - run: npm run dist:mac
+      - run: npm run dist:mac:universal
         env:
           # electron-builder skips signing in pull requests to protect certificates.
           # This is an ad-hoc signature: there is no certificate or secret in this workflow.
           CSC_FOR_PULL_REQUEST: 'true'
       - name: Test the packaged app
         run: |
-          app=$(ls -d dist/mac*/*.app)
+          app=$(ls -d dist/mac-universal/*.app)
           codesign --verify --deep --strict "$app"
           HAJS_APP="$app/Contents/MacOS/Hajs nie ucieka" npx playwright test --trace off
+      - uses: actions/upload-artifact@v6
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: dmg
+          path: dist/*.dmg
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: [test, macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v7
+        with:
+          name: dmg
+          path: dist
+      # A draft is visible only to the owner, who publishes it on GitHub.
+      - run: |
+          version=$(jq -r .version package.json)
+          gh release create "v$version" dist/*.dmg --draft --target "$GITHUB_SHA" \
+            --title "Hajs nie ucieka $version" --notes-file docs/instalacja.md
+        env:
+          GH_TOKEN: ${{ github.token }}

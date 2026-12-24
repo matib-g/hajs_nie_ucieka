@@ -1,4 +1,4 @@
-import type { Asset, AssetEvent, Expense, Goal, GoalEntry, Income, Lease, Loan, LoanTerms } from '../src/core/model';
+import type { Asset, AssetEvent, Business, Expense, Goal, GoalEntry, Income, Lease, Loan, LoanTerms, MarketQuote, Quote } from '../src/core/model';
 
 export const pln = (value: number) => Math.round(value * 100);
 
@@ -34,8 +34,12 @@ export const asset = (patch: Partial<Asset> = {}): Asset => ({
   currency: 'PLN',
   okiKind: 'investment',
   bondRates: [],
+  listing: null,
   ...patch,
 });
+
+/** Quotes for tests of prices. */
+export const prices = (quote: Quote[] = [], marketQuote: MarketQuote[] = []) => ({ quote, marketQuote });
 
 let counter = 0;
 export const event = (
@@ -58,7 +62,7 @@ export const expense = (patch: Partial<Expense>): Expense => ({
   ...patch,
 });
 
-export const income = (patch: Partial<Income>): Income => ({
+export const income = (patch: Partial<Exclude<Income, Business>>): Income => ({
   id: `i${counter++}`,
   name: 'Dochód',
   kind: 'employment',
@@ -66,6 +70,19 @@ export const income = (patch: Partial<Income>): Income => ({
   monthly: 0,
   from: '2025-01-01',
   to: null,
+  ...patch,
+});
+
+/** A business with full contributions, taxed on the scale. */
+export const business = (monthly: number, costs = 0, terms: Partial<Business['business']> = {}, patch: Partial<Business> = {}): Business => ({
+  id: `b${counter++}`,
+  name: 'Firma',
+  kind: 'business',
+  personId: 'anna',
+  monthly: pln(monthly),
+  from: '2025-01-01',
+  to: null,
+  business: { costs: pln(costs), tax: { form: 'scale' }, social: { kind: 'full' }, sickness: true, ...terms },
   ...patch,
 });
 

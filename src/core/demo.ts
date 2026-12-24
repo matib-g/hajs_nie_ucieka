@@ -1,6 +1,6 @@
 import { addMonths, dayInMonth, monthOf, yearOf, type IsoDate } from './dates';
 import { annuity } from './loans';
-import { emptyHousehold, type AssetEvent, type Expense, type Household } from './model';
+import { emptyHousehold, type AssetEvent, type Expense, type Household, type Limit } from './model';
 import { fromPln, round } from './money';
 
 /** Opening balance that amortises to `end` after `count` equal instalments. */
@@ -22,8 +22,12 @@ export function demoHousehold(today: IsoDate): Household {
 
   data.person.push({ id: 'anna', name: 'Anna' }, { id: 'piotr', name: 'Piotr' });
   data.taxSettings.push({ id: 'tax', joint: true, deductIkze: true });
+  const child = (id: string, name: string, birthDate: IsoDate) =>
+    data.child.push({ id, name, birthDate, parentIds: ['anna', 'piotr'], studyUntil: null, disabled: false });
+  child('zosia', 'Zosia', dayInMonth(addMonths(thisMonth, -113), 14));
+  child('stas', 'Staś', dayInMonth(addMonths(thisMonth, -62), 3));
 
-  const base = { account: 'regular', personId: null, currency: 'PLN', okiKind: 'investment', bondRates: [] } as const;
+  const base = { account: 'regular', personId: null, currency: 'PLN', okiKind: 'investment', bondRates: [], listing: null } as const;
   data.asset.push(
     { ...base, id: 'flat', name: 'Mieszkanie', class: 'property', bondRates: [] },
     { ...base, id: 'studio', name: 'Kawalerka na wynajem', class: 'property', bondRates: [] },
@@ -157,6 +161,15 @@ export function demoHousehold(today: IsoDate): Household {
   spend('Nowa pralka', 'home', 2_300, month(1, 16));
   spend('Narty', 'fun', 4_200, month(2, 6));
   spend('Remont łazienki', 'home', 9_800, month(4, 12));
+
+  const limit = (category: Limit['category'], amount: number, from: IsoDate) =>
+    data.limit.push({ id: `${category}@${monthOf(from)}`, category, from, amount: fromPln(amount) });
+  limit('home', 1_200, month(-3, 1));
+  limit('food', 2_400, month(-3, 1));
+  limit('food', 2_600, month(0, 1));
+  limit('transport', 500, month(-3, 1));
+  limit('fun', 400, month(-3, 1));
+  limit('other', 1_000, month(-3, 1));
 
   const goal = (id: string, name: string, target: number, due: IsoDate | null, assetIds: string[] = [], closed: IsoDate | null = null) =>
     data.goal.push({ id, name, target: fromPln(target), due, assetIds, closed });
