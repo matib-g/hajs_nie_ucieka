@@ -85,11 +85,16 @@ test('two computers share a folder and settle a conflict', async ({ world }) => 
   const laptop = await world.start('laptop');
   await unlockWallet(laptop.page);
 
+  // A form closes once its change is in the folder, so the other computer can read it.
+  const save = async (page: typeof mac.page) => {
+    await page.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+  };
   const addPerson = async (page: typeof mac.page, name: string) => {
     await goTo(page, 'Ustawienia');
     await page.getByRole('button', { name: 'Dodaj osobę' }).click();
     await page.getByLabel('Imię').fill(name);
-    await page.getByRole('button', { name: 'Zapisz' }).click();
+    await save(page);
   };
   const sync = (page: typeof mac.page) => page.evaluate(() => window.dispatchEvent(new Event('focus')));
 
@@ -106,10 +111,11 @@ test('two computers share a folder and settle a conflict', async ({ world }) => 
   for (const { page } of [mac, laptop]) await page.getByRole('button', { name: 'Edytuj: Anna' }).click();
   await mac.page.getByLabel('Imię').fill('Ania');
   await laptop.page.getByLabel('Imię').fill('Hania');
-  for (const { page } of [mac, laptop]) await page.getByRole('button', { name: 'Zapisz' }).click();
+  await Promise.all([save(mac.page), save(laptop.page)]);
   await sync(mac.page);
   await mac.page.getByRole('button', { name: 'Porównaj' }).click();
   await mac.page.locator('.notice', { hasText: 'nazwa: Ania' }).getByRole('button', { name: 'Zachowaj tę' }).click();
+  await expect(mac.page.getByRole('button', { name: 'Porównaj' })).toBeHidden();
   await sync(laptop.page);
   for (const { page } of [mac, laptop]) {
     await expect(page.getByRole('button', { name: 'Edytuj: Ania' })).toBeVisible();
