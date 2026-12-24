@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { demoHousehold } from '../src/core/demo';
 import { emptyHousehold, type Household, type Loan } from '../src/core/model';
 import { breakEven, DEFAULT_ASSUMPTIONS, inTodaysMoney, simulate, simulationOptions, type Assumptions } from '../src/core/simulation';
-import { asset, event, income, lease, loan, pln } from './helpers';
+import { asset, business, event, income, lease, loan, pln } from './helpers';
 
 const TODAY = '2027-01-10';
 
@@ -131,6 +131,18 @@ describe('other cases', () => {
       income: [income({ personId: 'anna', monthly: pln(8_200) }), income({ personId: 'piotr', monthly: pln(14_000) })],
     });
     expect(run('ikze', 10, { data, amount: 12_039.6 }).refund).toBe(pln(3_852));
+  });
+
+  it('prefers a person taxed with the linear tax over a lower rate on the scale', () => {
+    const data = family({
+      person: [{ id: 'anna', name: 'Anna' }, { id: 'piotr', name: 'Piotr' }],
+      income: [
+        income({ personId: 'piotr', monthly: pln(8_200) }),
+        business(20_000, 4_000, { tax: { form: 'linear' }, social: { kind: 'none' } }),
+      ],
+    });
+    // 19% of the deposit, which fits in the higher limit of a business owner.
+    expect(run('ikze', 10, { data, amount: 18_000 }).refund).toBe(pln(3_420));
   });
 
   it('offers unpaid loans, and no IKE or IKZE when the limits are not known', () => {

@@ -87,11 +87,11 @@ describe('tax accounts', () => {
   });
 
   it('counts limits per person and year', () => {
-    expect(contributionLimit(contributions, 'anna', 'IKZE', rules)).toEqual({
+    expect(contributionLimit({ contribution: contributions, income: incomes }, 'anna', 'IKZE', rules)).toEqual({
       paid: pln(4_500),
       limit: pln(11_304),
       left: pln(6_804),
     });
-    expect(contributionLimit(contributions, 'piotr', 'IKZE', rules).left).toBe(0);
+    expect(contributionLimit({ contribution: contributions, income: incomes }, 'piotr', 'IKZE', rules).left).toBe(0);
   });
 });

@@ -42,6 +42,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Wyceny | Pobierane z internetu, z możliwością ręcznej zmiany |
 | Pierwsza wersja | Majątek, kredyty z nadpłatą, stałe dochody z podatkiem oraz wydatki przeszłe i planowane |
 | Dochody w pierwszej wersji | Umowa o pracę; w szkicu jest też najem i inne dochody. Działalność gospodarcza na późniejszym etapie |
+| Działalność gospodarcza | Skala, podatek liniowy i ryczałt razem ze składkami (`docs/specs/dzialalnosc-gospodarcza.md`). Mati zgodził się na nią 24 grudnia razem z resztą listy kolejnych prac: „tak, zajmij się wszystkimi rzeczami, które wymieniłeś w takiej kolejności, jaką uznasz za najlepszą”. Szczegóły zaproponował Claude |
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
 | Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu |

@@ -10,6 +10,7 @@ const PATHS = {
   gold: 'M3 18l2.5-8h13L21 18zM8 10l1-4h6l1 4',
   percent: 'M19 5L5 19M7 9.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM17 19.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
+  store: 'M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0M10 20v-5h4v5',
   plus: 'M12 5v14M5 12h14',
   race: 'M5 21V4M5 5h13l-3 4 3 4H5',
   receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
@@ -43,4 +44,4 @@ export const ASSET_ICONS: Record<Asset['class'], IconName> = {
 
 export const LIABILITY_ICONS: Record<Liability['kind'], IconName> = { mortgage: 'home', cash: 'percent', lease: 'car' };
 
-export const INCOME_ICONS: Record<Income['kind'], IconName> = { employment: 'briefcase', rental: 'building', other: 'plus' };
+export const INCOME_ICONS: Record<Income['kind'], IconName> = { employment: 'briefcase', rental: 'building', business: 'store', other: 'plus' };

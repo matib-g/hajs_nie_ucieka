@@ -78,15 +78,29 @@ export const liabilitySchema = z.discriminatedUnion('kind', [
   z.object({ id, name, kind: z.literal('lease'), firstPayment: date, lease: leaseTerms }),
 ]);
 
-export const incomeSchema = z.object({
-  id,
-  name,
-  kind: z.enum(['employment', 'rental', 'other']),
-  personId: id,
-  monthly: money,
-  from: date,
-  to: date.nullable(),
+const businessTerms = z.object({
+  /** Monthly costs without social contributions. */
+  costs: money,
+  tax: z.discriminatedUnion('form', [
+    z.object({ form: z.enum(['scale', 'linear']) }),
+    z.object({ form: z.literal('lump'), rate: percent }),
+  ]),
+  /** none: only the health contribution is due, for example next to a full-time job. */
+  social: z.discriminatedUnion('kind', [
+    z.object({ kind: z.enum(['none', 'reduced', 'full']) }),
+    z.object({ kind: z.literal('custom'), base: money }),
+  ]),
+  /** Whether the voluntary sickness contribution is paid. */
+  sickness: z.boolean(),
 });
+
+const incomeFields = { id, name, personId: id, monthly: money, from: date, to: date.nullable() };
+
+export const incomeSchema = z.discriminatedUnion('kind', [
+  z.object({ ...incomeFields, kind: z.enum(['employment', 'rental', 'other']) }),
+  /** `monthly` is revenue without VAT. */
+  z.object({ ...incomeFields, kind: z.literal('business'), business: businessTerms }),
+]);
 
 export const EXPENSE_CATEGORIES = ['home', 'food', 'transport', 'instalments', 'fun', 'other'] as const;
 
@@ -166,6 +180,7 @@ export type Liability = z.infer<typeof liabilitySchema>;
 export type Loan = Extract<Liability, { loan: LoanTerms }>;
 export type Lease = Extract<Liability, { kind: 'lease' }>;
 export type Income = z.infer<typeof incomeSchema>;
+export type Business = Extract<Income, { kind: 'business' }>;
 export type Expense = z.infer<typeof expenseSchema>;
 export type PaymentMark = z.infer<typeof paymentMarkSchema>;
 export type Contribution = z.infer<typeof contributionSchema>;

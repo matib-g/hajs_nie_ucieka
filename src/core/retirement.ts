@@ -1,5 +1,6 @@
 import { yearOf } from './dates';
-import type { Contribution } from './model';
+import { ikzeLimit } from './business';
+import type { Household } from './model';
 import { round } from './money';
 import type { TaxRules } from './taxRules';
 
@@ -10,15 +11,15 @@ export interface Limit {
 }
 
 export function contributionLimit(
-  contributions: Contribution[],
+  data: Pick<Household, 'contribution' | 'income'>,
   personId: string,
   account: 'IKE' | 'IKZE',
   rules: TaxRules,
 ): Limit {
-  const paid = contributions
+  const paid = data.contribution
     .filter((item) => item.personId === personId && item.account === account && yearOf(item.date) === rules.year)
     .reduce((sum, item) => sum + item.amount, 0);
-  const limit = account === 'IKE' ? rules.ikeLimit : rules.ikzeLimit;
+  const limit = account === 'IKE' ? rules.ikeLimit : ikzeLimit(personId, data.income, rules);
   return { paid, limit, left: Math.max(0, limit - paid) };
 }
 

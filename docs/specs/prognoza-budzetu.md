@@ -13,7 +13,7 @@ Rodzina wybiera miesiąc i od razu widzi, ile pieniędzy zostanie albo ilu zabra
 ### Dochód na rękę
 
 - Liczymy tylko dochody aktywne w danym miesiącu.
-- Składki i podatek liczymy dla każdej osoby za cały rok i dzielimy na miesiące proporcjonalnie do przychodu. Pracę i najem dzielimy osobno.
+- Składki i podatek liczymy dla każdej osoby za cały rok i dzielimy na miesiące proporcjonalnie do przychodu. Pracę, najem i działalność dzielimy osobno.
 - Nie dodajemy korzyści ze wspólnego rozliczenia i z IKZE. Te pieniądze wracają dopiero po rocznym rozliczeniu, więc nie można ich wydać w danym miesiącu. Dlatego kwota jest niższa niż średnia na ekranie dochodów.
 - Gdy nie znamy zasad podatkowych na dany rok, prognozy nie ma. Nie zgadujemy stawek.
 

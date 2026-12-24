@@ -50,7 +50,7 @@ Nikt nie zna przyszłych cen, więc każdą wartość widać i można ją zmieni
 
 - Zasady podatkowe pochodzą z ostatniego znanego roku i obowiązują w obliczeniach przez cały okres. Aplikacja mówi, z którego roku są.
 - Limit IKE i IKZE jest sumą wolnych limitów wszystkich osób w bieżącym roku. Bez wpisanych osób to limit jednej osoby. Gdy limitów na ten rok nie znamy, IKE i IKZE nie można wybrać.
-- Wpłata na IKZE trafia najpierw do osoby z najwyższą podstawą podatku.
+- Wpłata na IKZE trafia najpierw do osoby, która odzyska najwięcej podatku z każdej wpłaconej złotówki.
 - Zwolnienie OKI pomniejsza to, co osoby już mają na OKI.
 - Wykup obligacji przed upływem 10 lat kosztuje 3 zł od każdych 100 zł, ale nie więcej niż narosłe odsetki. Po 10 latach kupujemy nowe na tych samych warunkach.
 

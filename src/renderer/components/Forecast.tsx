@@ -40,7 +40,7 @@ function SurplusHints({ month, surplus, shortfall, navigate }: { month: IsoMonth
   const year = yearOf(month);
   const rules = taxRules(year);
   const limit = (account: 'IKE' | 'IKZE') =>
-    rules ? data.person.reduce((sum, person) => sum + contributionLimit(data.contribution, person.id, account, rules).left, 0) : 0;
+    rules ? data.person.reduce((sum, person) => sum + contributionLimit(data, person.id, account, rules).left, 0) : 0;
   const ike = limit('IKE');
   const ikze = limit('IKZE');
   const date = endOfMonth(month);
