@@ -47,7 +47,7 @@ h1, h2, h3, p { margin: 0; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: 0.55; }
-button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f5a524; outline-offset: 2px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f5a524; outline-offset: 2px; }
 input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
 
 .serif { font-family: 'Brygada 1918', Georgia, serif; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; }
@@ -80,6 +80,8 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .split > .narrow { flex: 2 1 280px; min-width: 0; }
 .footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; font-size: 14px; color: var(--mut); }
 .footer .author { display: flex; align-items: center; gap: 8px; }
+.footer a { color: inherit; text-underline-offset: 3px; border-radius: 4px; }
+.footer a:hover { color: var(--accent); }
 .footer .coin { transition: transform 0.35s cubic-bezier(0.3, 1.8, 0.5, 1); }
 .footer:hover .coin { transform: translateY(-6px) rotate(360deg); }
 .coin { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 50%; background: #f4bb35; box-shadow: inset 0 0 0 2px #c98a12; }

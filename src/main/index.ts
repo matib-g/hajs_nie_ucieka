@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { MARKET_SOURCES } from '../core/market';
 import { ENTITY_TYPES, mutationSchema, type EntityType, type Mutation, type Quote } from '../core/model';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../core/nbp';
-import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type MoveResult, type Reply } from '../shared';
+import { AUTHOR_PAGE, MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type MoveResult, type Reply } from '../shared';
 import { PasswordSetError, WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
 import {
   DamagedVaultError,
@@ -273,8 +273,11 @@ async function createWindow(): Promise<void> {
   window.on('closed', () => {
     window = null;
   });
-  // The app is a single local page. It never opens or navigates to anything else.
-  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // The app is a single local page. It never navigates, and only the author's page may open, in the browser.
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    if (url === AUTHOR_PAGE) void shell.openExternal(AUTHOR_PAGE);
+    return { action: 'deny' };
+  });
   window.webContents.on('will-navigate', (event) => event.preventDefault());
 
   const devUrl = app.isPackaged ? undefined : process.env['ELECTRON_RENDERER_URL'];
