@@ -3,6 +3,7 @@ import type { AnyEntity, EntityType, Listing } from '../../core/model';
 import type { Conflict } from '../../storage/changes';
 import { longDate, plural, zlGr } from '../format';
 import { ERROR_TEXT, useStore } from '../store';
+import { MoveNotices } from './MoveWallet';
 import { Dialog } from './ui';
 
 const TYPE_NAMES: Record<EntityType, string> = {
@@ -139,6 +140,7 @@ export function Notices({ onSettings }: { onSettings(): void }) {
           </button>
         </div>
       )}
+      <MoveNotices />
       {choosing && conflicts.length > 0 && <ConflictDialog key={conflicts[0]!.id} onClose={() => setChoosing(false)} />}
     </>
   );

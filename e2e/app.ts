@@ -34,10 +34,7 @@ export const test = base.extend<{ world: World }>({
         const app = await _electron.launch(executablePath ? { args, executablePath } : { args });
         apps.push(app);
         const page = await app.firstWindow();
-        // The native folder picker cannot be clicked by a test.
-        await app.evaluate(({ dialog }, path) => {
-          dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] });
-        }, folder);
+        await pickFolder(app, folder);
         if (!started.has(name) && !options) await page.getByRole('button', { name: 'Pomiń' }).click();
         started.add(name);
         return { app, page };
@@ -47,6 +44,12 @@ export const test = base.extend<{ world: World }>({
     await rm(root, { recursive: true, force: true });
   },
 });
+
+/** The native folder picker cannot be clicked by a test, so it answers with this folder. */
+export const pickFolder = (app: ElectronApplication, folder: string) =>
+  app.evaluate(({ dialog }, path) => {
+    dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [path] });
+  }, folder);
 
 /** Returns the recovery key shown for the new wallet. */
 export async function createWallet(page: Page): Promise<string> {

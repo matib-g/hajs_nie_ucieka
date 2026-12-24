@@ -1,13 +1,24 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, net, session, type IpcMainInvokeEvent } from 'electron';
+import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { MARKET_SOURCES } from '../core/market';
 import { ENTITY_TYPES, mutationSchema, type EntityType, type Mutation, type Quote } from '../core/model';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../core/nbp';
-import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type Reply } from '../shared';
+import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type MoveResult, type Reply } from '../shared';
 import { PasswordSetError, WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
-import { DamagedVaultError, hasRecoveryKey, hasVault, isWithoutPassword, Repository, type State } from '../storage/repository';
+import {
+  DamagedVaultError,
+  hasRecoveryKey,
+  hasVault,
+  isWithoutPassword,
+  OtherHouseholdError,
+  Repository,
+  SameFolderError,
+  type Place,
+  type State,
+} from '../storage/repository';
 import { loadConfig, saveConfig, type Config } from './config';
 import { MarketError, MarketPrices } from './market';
 
@@ -27,6 +38,8 @@ function errorCode(error: unknown): ErrorCode {
   if (error instanceof PasswordSetError) return 'password-set';
   if (error instanceof WrongRecoveryKeyError) return 'wrong-recovery-key';
   if (error instanceof DamagedVaultError) return 'damaged-vault';
+  if (error instanceof SameFolderError) return 'same-folder';
+  if (error instanceof OtherHouseholdError) return 'other-household';
   if (error instanceof LockedError) return 'locked';
   if (error instanceof NetworkError) return 'network';
   if (error instanceof MarketError) return error.code;
@@ -62,20 +75,56 @@ async function info(): Promise<Info> {
   };
 }
 
-async function chooseFolder(): Promise<Info> {
+/** Null when the user closes the picker. */
+async function pickFolder(title: string, buttonLabel: string, defaultPath?: string): Promise<string | null> {
   const options = {
-    title: 'Wybierz folder na dane',
-    buttonLabel: 'Wybierz',
+    title,
+    // macOS shows no title on this window.
+    message: title,
+    buttonLabel,
+    ...(defaultPath !== undefined && { defaultPath }),
     properties: ['openDirectory', 'createDirectory'] as ('openDirectory' | 'createDirectory')[],
   };
   const result = await (window ? dialog.showOpenDialog(window, options) : dialog.showOpenDialog(options));
-  const folder = result.filePaths[0];
-  if (!result.canceled && folder) {
+  return result.canceled ? null : (result.filePaths[0] ?? null);
+}
+
+async function chooseFolder(): Promise<Info> {
+  const folder = await pickFolder('Wybierz folder na dane', 'Wybierz');
+  if (folder) {
     config = { ...config, folder };
     repository = null;
     await saveConfig(configPath(), config);
   }
   return info();
+}
+
+/** Only opens the picker in a handy place. Google Drive can also be kept elsewhere. */
+async function googleDrive(): Promise<string | undefined> {
+  const clouds = join(app.getPath('home'), 'Library', 'CloudStorage');
+  const account = (await readdir(clouds).catch(() => [])).find((name) => name.startsWith('GoogleDrive-'));
+  if (!account) return undefined;
+  const root = join(clouds, account);
+  const drive = (await readdir(root).catch(() => [])).find((name) => ['My Drive', 'Mój dysk'].includes(name.normalize('NFC')));
+  return drive ? join(root, drive) : root;
+}
+
+async function move(to: Place): Promise<MoveResult | null> {
+  const old = unlocked();
+  const from = dataFolder();
+  const chosen = await (to === 'drive'
+    ? pickFolder('Wybierz folder w Dysku Google', 'Przenieś tutaj', await googleDrive())
+    : pickFolder('Wybierz folder na tym komputerze', 'Przenieś tutaj', app.getPath('documents')));
+  if (!chosen) return null;
+  const { repository: next, folder, joined } = await old.copyTo(chosen);
+  const moved = { ...config, folder };
+  await saveConfig(configPath(), moved);
+  config = moved;
+  // The window may have been closed in the meantime, which locks the household.
+  if (repository === old) repository = next;
+  // The move is already complete, so a failed note must not report it as failed.
+  await old.markMoved(to, folder).catch(() => undefined);
+  return { state: next.state(), from, joined };
 }
 
 function dataFolder(): string {
@@ -113,12 +162,12 @@ async function fetchQuotes(symbol: Quote['symbol']): Promise<Quote[]> {
 }
 
 async function refreshQuotes(): Promise<State> {
-  const repo = unlocked();
-  const { asset, quote } = repo.state().household;
+  const { asset, quote } = unlocked().state().household;
   const results = await Promise.allSettled(neededSymbols(asset).map(fetchQuotes));
   const fetched = results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []));
   const mutations = quotesToSave(fetched, quote).map((data): Mutation => ({ type: 'quote', id: data.id, data }));
-  const state = await repo.save(mutations);
+  // The household may have moved to another folder while the quotes were on their way.
+  const state = await unlocked().save(mutations);
   if (results.some((result) => result.status === 'rejected')) throw new NetworkError();
   return state;
 }
@@ -161,6 +210,8 @@ function registerHandlers(): void {
   );
   handle('searchListings', (text) => reply(async () => market.search(unlocked(), z.string().trim().min(1).max(100).parse(text))));
   handle('refreshMarket', () => reply(async () => market.refresh(unlocked())));
+  handle('move', (to) => reply(async () => move(z.enum(['drive', 'computer']).parse(to))));
+  handle('stay', () => reply(async () => unlocked().stay()));
 }
 
 function buildMenu(): void {

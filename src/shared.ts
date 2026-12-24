@@ -1,6 +1,6 @@
 import type { FoundListing, MarketSource } from './core/market';
 import type { EntityType, MarketQuote, Mutation } from './core/model';
-import type { State } from './storage/repository';
+import type { Place, State } from './storage/repository';
 
 /** What the window may ask the main process to do. */
 export interface Api {
@@ -28,6 +28,10 @@ export interface Api {
   chooseMarket(source: MarketSource, key: string | null): Promise<Reply<MarketState>>;
   searchListings(text: string): Promise<Reply<FoundListing[]>>;
   refreshMarket(): Promise<Reply<MarketState>>;
+  /** Asks for a folder and moves the household there. Null when the user closes the picker. */
+  move(to: Place): Promise<Reply<MoveResult | null>>;
+  /** Keeps this computer in a folder that it had left. */
+  stay(): Promise<Reply<State>>;
 }
 
 export interface MarketState {
@@ -35,6 +39,14 @@ export interface MarketState {
   /** Whether a key to EODHD is saved here. The key itself never goes back to the window. */
   hasKey: boolean;
   quotes: MarketQuote[];
+}
+
+export interface MoveResult {
+  state: State;
+  /** The previous folder, whose files stay where they are. */
+  from: string;
+  /** The new folder already had this household, so both were joined. */
+  joined: boolean;
 }
 
 export interface Info {
@@ -50,6 +62,8 @@ export type ErrorCode =
   | 'password-set'
   | 'wrong-recovery-key'
   | 'damaged-vault'
+  | 'same-folder'
+  | 'other-household'
   | 'locked'
   | 'folder'
   | 'network'

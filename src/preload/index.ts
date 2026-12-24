@@ -19,6 +19,8 @@ const api: Api = {
   chooseMarket: (source, key) => ipcRenderer.invoke('chooseMarket', source, key),
   searchListings: (text) => ipcRenderer.invoke('searchListings', text),
   refreshMarket: () => ipcRenderer.invoke('refreshMarket'),
+  move: (to) => ipcRenderer.invoke('move', to),
+  stay: () => ipcRenderer.invoke('stay'),
 };
 
 contextBridge.exposeInMainWorld('hajs', api);
