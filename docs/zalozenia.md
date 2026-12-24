@@ -28,6 +28,10 @@ Po przetestowaniu pierwszej wersji, 24 grudnia 2026:
 
 > potestowałem aplikację i bardzo mi się podoba. Przyszło mi do głowy, że przydałaby się taka funkcjonalność, że na podstawie dochodów oraz planowanych i prognozowanych wydatków powinna pojawiać się prognozowana kwota nadwyżki (lub, że braknie budżetu) poto, żeby albo te pieniądze gdzieś zainwestować, albo obniżyć planowane wydatki lub dołożyć pieniędzy do budżetu na dany miesiac z oszczędności.
 
+Odpowiedź na listę kolejnych prac (ceny ETF-ów i akcji, działalność gospodarcza, Windows, limity wydatków na kategorie, ulgi w podatku), również z 24 grudnia 2026:
+
+> tak, zajmij się wszystkimi rzeczami, które wymieniłeś w takiej kolejności, jaką uznasz za najlepszą
+
 ## 2. Decyzje z wywiadu
 
 Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
@@ -46,6 +50,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
 | Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu |
 | Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe (`docs/specs/cele-finansowe.md`), import z banku (`docs/specs/import-z-banku.md`). Mati potwierdził ją 24 grudnia |
+| Limity wydatków | Miesięczne limity na kategorie (`docs/specs/limity-wydatkow.md`). Mati zgodził się na nie 24 grudnia, a szczegóły zaproponował Claude |
 | Banki w imporcie | „uwzględnij wszystkie popularne duże banki w polsce” |
 | Technologia | Electron i TypeScript |
 | Język | Aplikacja po polsku, kod i README po angielsku |
@@ -63,7 +68,7 @@ To interpretacje, nie słowa Matiego.
 - „Smaczki”: drobne animacje, żywy język i postać Grosika. Nigdy nie zasłaniają liczb ani nie spowalniają pracy.
 - „Podział na klasy aktywów”: udziały liczymy od sumy aktywów, bez odejmowania zobowiązań.
 - „Stałe dochody” i podatek: skoro uwaga dotyczyła szkicu pierwszej wersji, wchodzą do jej zakresu.
-- „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie zostają na kolejną wersję.
+- „Sekcja z wydatkami”: historia i plan wydatków. Limity na kategorie doszły później.
 - „Prognozowana kwota nadwyżki”: dochód na rękę minus wydatki zapłacone, zaplanowane i typowe codzienne wydatki z wcześniejszych miesięcy. Aplikacja podpowiada możliwości, a decyzję podejmuje rodzina.
 - „Mam X PLN, co się stanie”: ile zostanie po wybranym czasie z każdej możliwości osobno, po podatkach i kosztach. Kwoty nie dzielimy między możliwości.
 - „Ustawienie celów finansowych”: kwota, opcjonalny termin i postęp. Cel liczy zapisane przy nim wpłaty albo wartość wybranych aktywów. Wpłata na cel nie przelewa pieniędzy i nie zmienia majątku.

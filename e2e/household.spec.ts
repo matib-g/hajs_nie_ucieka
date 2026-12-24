@@ -202,6 +202,49 @@ test('a goal follows an asset, which counts towards one goal only', async ({ wor
   await expect(page.getByTestId('goal')).toHaveCount(4);
 });
 
+test('a limit warns about spending, changes from a chosen month and survives a restart', async ({ world }) => {
+  const { app, page } = await world.start();
+  await createWallet(page);
+  await goTo(page, 'Wydatki');
+  const card = page.getByRole('region', { name: 'Na co idzie' });
+  const food = page.getByTestId('category-food');
+  const dialog = page.getByRole('dialog');
+  await card.getByRole('button', { name: 'Ustaw limity' }).click();
+  await dialog.getByLabel('Jedzenie').fill('dużo');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(dialog.getByText('Wpisz kwotę, na przykład 1250,50.')).toBeVisible();
+  await dialog.getByLabel('Jedzenie').fill('1 000');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(food).toContainText(amount('Zostało 1 000 zł.'));
+  await expect(card).toContainText('Wszystkie całe.');
+
+  const form = page.locator('form');
+  const spend = async (value: string) => {
+    await form.getByLabel('Nazwa').fill('Zakupy');
+    await form.getByLabel('Kwota').fill(value);
+    await form.getByRole('button', { name: 'Zapisz' }).click();
+  };
+  await spend('900');
+  await expect(page.getByText(/Jedzenie, .*: zostało 100.zł/)).toBeVisible();
+  await spend('100,50');
+  await expect(food).toContainText(amount('Limit przekroczony o 0,50 zł.'));
+  await expect(card).toContainText('Poza limitem: 1.');
+
+  // A higher limit from the next month leaves this month as it was.
+  await page.locator('.month[aria-pressed="true"] + .month').click();
+  await expect(food).toContainText(amount('Zostało 1 000 zł.'));
+  await card.getByRole('button', { name: 'Zmień limity' }).click();
+  await dialog.getByLabel('Jedzenie').fill('1500');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(food).toContainText(amount('Zostało 1 500 zł.'));
+  await app.close();
+
+  const again = await world.start();
+  await unlockWallet(again.page);
+  await goTo(again.page, 'Wydatki');
+  await expect(again.page.getByTestId('category-food')).toContainText(amount('z 1 000 zł'));
+});
+
 test('a bank statement fills in the expenses once and can be undone', async ({ world }) => {
   const { page } = await world.start();
   await createWallet(page);

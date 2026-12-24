@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { AnyEntity, EntityType } from '../../core/model';
+import type { AnyEntity, EntityType, Expense } from '../../core/model';
 import type { Conflict } from '../../storage/changes';
-import { longDate, plural, zlGr } from '../format';
+import { CATEGORY_NAMES, longDate, plural, zlGr } from '../format';
 import { ERROR_TEXT, useStore } from '../store';
 import { Dialog } from './ui';
 
@@ -13,6 +13,7 @@ const TYPE_NAMES: Record<EntityType, string> = {
   liability: 'Zobowiązanie',
   income: 'Dochód',
   expense: 'Wydatek',
+  limit: 'Limit wydatków',
   paymentMark: 'Oznaczenie płatności',
   contribution: 'Wpłata na IKE lub IKZE',
   goal: 'Cel',
@@ -60,12 +61,13 @@ function ConflictDialog({ onClose }: { onClose(): void }) {
   const [busy, setBusy] = useState(false);
   const conflict = conflicts[0];
   if (!conflict) return null;
-  const known = conflict.versions.find((version) => version.data)?.data as { name?: string; assetId?: string; sourceId?: string; goalId?: string } | undefined;
+  const known = conflict.versions.find((version) => version.data)?.data as { name?: string; assetId?: string; sourceId?: string; goalId?: string; category?: Expense['category'] } | undefined;
   const name =
     known?.name ??
     data.asset.find((asset) => asset.id === known?.assetId)?.name ??
     [...data.expense, ...data.liability].find((item) => item.id === known?.sourceId)?.name ??
-    data.goal.find((goal) => goal.id === known?.goalId)?.name;
+    data.goal.find((goal) => goal.id === known?.goalId)?.name ??
+    (known?.category && CATEGORY_NAMES[known.category]);
   return (
     <Dialog title="Którą wersję zachować?" onClose={onClose}>
       <p style={{ margin: '14px 0' }}>
