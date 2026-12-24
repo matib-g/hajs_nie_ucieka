@@ -4,6 +4,7 @@ import { Hero } from '../components/Hero';
 import { Icon } from '../components/icons';
 import { Dialog, TextField } from '../components/ui';
 import { FormDialog } from '../forms/FormDialog';
+import { newPasswordProblem, type PasswordProblem } from '../forms/newPassword';
 import { useForm } from '../forms/useForm';
 import { plural } from '../format';
 import { ERROR_TEXT, newId, useStore } from '../store';
@@ -33,7 +34,8 @@ function PersonForm({ person, onClose }: { person?: Person; onClose(): void }) {
   );
 }
 
-function NewKeyForm({ replaces, onClose }: { replaces: boolean; onClose(): void }) {
+/** `unknown`: there is a key on paper, but the wallet cannot show it. */
+function NewKeyForm({ replaces, unknown, onClose }: { replaces: boolean; unknown: boolean; onClose(): void }) {
   const { createRecoveryKey } = useStore();
   const [password, setPassword] = useState('');
   const [problem, setProblem] = useState<string>();
@@ -54,6 +56,7 @@ function NewKeyForm({ replaces, onClose }: { replaces: boolean; onClose(): void 
           if (!busy && password) void submit();
         }}
       >
+        {unknown && <p>Ten portfel powstał w starszej wersji aplikacji, która nie zachowywała klucza, więc nie można wydrukować go ponownie. Nowy wydrukujecie już zawsze.</p>}
         {replaces && <p>Poprzedni klucz przestanie działać, więc zniszczcie starą kartkę.</p>}
         <TextField label="Obecne hasło" type="password" autoFocus value={password} error={problem} onChange={setPassword} />
         <div className="row">
@@ -69,10 +72,63 @@ function NewKeyForm({ replaces, onClose }: { replaces: boolean; onClose(): void 
   );
 }
 
-export function Settings() {
-  const { data, info, phase, unreadable, leave } = useStore();
+function SetPasswordForm({ onClose }: { onClose(): void }) {
+  const { setPassword: protect } = useStore();
+  const [password, setPassword] = useState('');
+  const [repeated, setRepeated] = useState('');
+  const [problem, setProblem] = useState<PasswordProblem | null>(null);
+  const [failure, setFailure] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const submit = async () => {
+    const wrong = newPasswordProblem(password, repeated);
+    setProblem(wrong);
+    if (wrong) return;
+    setBusy(true);
+    const error = await protect(password);
+    if (!error) return onClose();
+    setFailure(ERROR_TEXT[error]);
+    setBusy(false);
+  };
+  return (
+    <Dialog title="Ustal wspólne hasło" onClose={onClose}>
+      <form
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (!busy) void submit();
+        }}
+      >
+        <p>Od następnego otwarcia aplikacja zapyta o hasło na każdym komputerze. Dostaniecie też klucz odzyskiwania.</p>
+        <div className="fields">
+          <TextField label="Hasło" type="password" autoFocus value={password} error={problem?.field === 'password' ? problem.text : undefined} onChange={setPassword} />
+          <TextField label="Powtórz hasło" type="password" value={repeated} error={problem?.field === 'repeated' ? problem.text : undefined} onChange={setRepeated} />
+        </div>
+        <p className="small muted">
+          Wcześniejsza kopia pliku vault.json nadal otworzy dane bez hasła. Jeśli folder jest na Dysku Google, usuńcie ją na stronie Dysku: prawy przycisk na pliku, a potem zarządzanie wersjami.
+        </p>
+        {failure && (
+          <div className="message error" role="alert">
+            {failure}
+          </div>
+        )}
+        <div className="row">
+          <button className="button" disabled={busy || password === ''}>
+            Ustal hasło
+          </button>
+          <button type="button" className="button quiet" onClick={onClose}>
+            Anuluj
+          </button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+export function Settings({ onTutorial }: { onTutorial(): void }) {
+  const { data, info, phase, unreadable, leave, showRecoveryKey } = useStore();
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
-  const [creatingKey, setCreatingKey] = useState(false);
+  const [creatingKey, setCreatingKey] = useState<'new' | 'unknown' | null>(null);
+  const [settingPassword, setSettingPassword] = useState(false);
   const demo = phase === 'demo';
   return (
     <div className="screen">
@@ -115,10 +171,11 @@ export function Settings() {
                 <span className="muted">Ten komputer:</span> {info.device}
               </p>
               <p style={{ marginTop: 10 }}>
-                Pliki są zaszyfrowane hasłem, którego aplikacja nigdzie nie zapisuje.{' '}
-                {info.hasRecoveryKey
-                  ? 'Gdy je zapomnicie, pomoże klucz odzyskiwania z kartki.'
-                  : 'Nie macie klucza odzyskiwania, więc bez hasła nikt nie odczyta danych.'}
+                {info.withoutPassword
+                  ? 'Portfel nie ma hasła. Dane przeczyta każdy, kto ma dostęp do tego komputera lub folderu, a na Dysku Google także do Waszego konta Google.'
+                  : info.hasRecoveryKey
+                    ? 'Pliki są zaszyfrowane hasłem, którego aplikacja nigdzie nie zapisuje. Gdy je zapomnicie, pomoże klucz odzyskiwania. Jeśli kartka się zgubi, wydrukujcie go jeszcze raz.'
+                    : 'Pliki są zaszyfrowane hasłem, którego aplikacja nigdzie nie zapisuje. Nie macie klucza odzyskiwania, więc bez hasła nikt nie odczyta danych.'}
               </p>
               {unreadable.length > 0 && (
                 <div className="message error" style={{ marginTop: 14 }}>
@@ -133,13 +190,23 @@ export function Settings() {
             </>
           )}
           <div className="row" style={{ marginTop: 16 }}>
-            {!demo && (
-              <button type="button" className={info.hasRecoveryKey ? 'button quiet' : 'button'} onClick={() => setCreatingKey(true)}>
-                {info.hasRecoveryKey ? 'Nowy klucz odzyskiwania' : 'Utwórz klucz odzyskiwania'}
+            {!demo && info.withoutPassword && (
+              <button type="button" className="button" onClick={() => setSettingPassword(true)}>
+                Ustal hasło
+              </button>
+            )}
+            {!demo && info.hasRecoveryKey && (
+              <button type="button" className="button" onClick={async () => (await showRecoveryKey()) || setCreatingKey('unknown')}>
+                Wydrukuj klucz odzyskiwania
+              </button>
+            )}
+            {!demo && !info.withoutPassword && (
+              <button type="button" className={info.hasRecoveryKey ? 'button quiet' : 'button'} onClick={() => setCreatingKey('new')}>
+                {info.hasRecoveryKey ? 'Nowy klucz' : 'Utwórz klucz odzyskiwania'}
               </button>
             )}
             <button type="button" className="button quiet" onClick={() => void leave()}>
-              {demo ? 'Wyjdź z demo' : 'Zablokuj'}
+              {demo ? 'Wyjdź z demo' : info.withoutPassword ? 'Zamknij portfel' : 'Zablokuj'}
             </button>
           </div>
         </section>
@@ -150,8 +217,20 @@ export function Settings() {
           <p>Kursy walut i cena złota pochodzą z publicznego API NBP. Aplikacja wysyła tylko nazwę waluty, nigdy Waszych kwot.</p>
           <p style={{ marginTop: 10 }}>Ceny ETF-ów i akcji na razie wpisujecie ręcznie na ekranie aktywa.</p>
         </section>
+        <section className="card">
+          <h2 className="serif" style={{ marginBottom: 10 }}>
+            Pomoc
+          </h2>
+          <p>Cztery krótkie kroki: od czego zacząć, gdzie są dane i jak działa klucz odzyskiwania.</p>
+          <div className="row" style={{ marginTop: 16 }}>
+            <button type="button" className="button quiet" onClick={onTutorial}>
+              Pokaż samouczek
+            </button>
+          </div>
+        </section>
       </div>
-      {creatingKey && <NewKeyForm replaces={info.hasRecoveryKey} onClose={() => setCreatingKey(false)} />}
+      {creatingKey && <NewKeyForm replaces={info.hasRecoveryKey} unknown={creatingKey === 'unknown'} onClose={() => setCreatingKey(null)} />}
+      {settingPassword && <SetPasswordForm onClose={() => setSettingPassword(false)} />}
       {editing && <PersonForm {...(editing !== 'new' && { person: editing })} onClose={() => setEditing(null)} />}
     </div>
   );

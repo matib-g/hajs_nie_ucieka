@@ -3,6 +3,7 @@ import { followPointer } from './components/Grosik';
 import { Icon, type IconName } from './components/icons';
 import { Notices } from './components/Notices';
 import { RecoveryKey } from './components/RecoveryKey';
+import { Tutorial } from './components/Tutorial';
 import { AssetDetail } from './screens/AssetDetail';
 import { DebtDetail } from './screens/DebtDetail';
 import { Debts } from './screens/Debts';
@@ -46,6 +47,8 @@ function sectionOf(route: Route): Section {
 }
 
 const THEME_KEY = 'theme';
+/** Remembered by this computer only, once the tutorial is finished or skipped. */
+const TUTORIAL_KEY = 'tutorial';
 
 function useTheme(): [boolean, () => void] {
   const [dark, setDark] = useState(() => {
@@ -59,7 +62,7 @@ function useTheme(): [boolean, () => void] {
   return [dark, flip];
 }
 
-function Screen({ route, navigate, simulation }: { route: Route; navigate: Navigate; simulation: ReactNode }) {
+function Screen({ route, navigate, simulation, onTutorial }: { route: Route; navigate: Navigate; simulation: ReactNode; onTutorial(): void }) {
   const { data } = useStore();
   switch (route.name) {
     case 'asset': {
@@ -91,7 +94,7 @@ function Screen({ route, navigate, simulation }: { route: Route; navigate: Navig
     case 'accounts':
       return <TaxAccounts navigate={navigate} />;
     case 'settings':
-      return <Settings />;
+      return <Settings onTutorial={onTutorial} />;
   }
   // Also where an entry deleted on another computer leads back to.
   return <Wealth navigate={navigate} />;
@@ -101,6 +104,7 @@ export function App() {
   const { phase } = useStore();
   const [route, setRoute] = useState<Route>({ name: 'wealth' });
   const [scenario, setScenario] = useState<Scenario>(newScenario);
+  const [tutorial, setTutorial] = useState(() => localStorage.getItem(TUTORIAL_KEY) === null);
   const [dark, flip] = useTheme();
   const section = sectionOf(route);
   const inside = phase === 'open' || phase === 'demo';
@@ -161,12 +165,26 @@ export function App() {
           <>
             <RecoveryKey />
             <Notices onSettings={() => setRoute({ name: 'settings' })} />
-            <Screen key={JSON.stringify(route)} route={route} navigate={navigate} simulation={<Simulation scenario={scenario} onChange={setScenario} />} />
+            <Screen
+              key={JSON.stringify(route)}
+              route={route}
+              navigate={navigate}
+              simulation={<Simulation scenario={scenario} onChange={setScenario} />}
+              onTutorial={() => setTutorial(true)}
+            />
           </>
         ) : (
           <Welcome />
         )}
         {footer}
+        {tutorial && (
+          <Tutorial
+            onClose={() => {
+              localStorage.setItem(TUTORIAL_KEY, 'seen');
+              setTutorial(false);
+            }}
+          />
+        )}
       </div>
     </div>
   );

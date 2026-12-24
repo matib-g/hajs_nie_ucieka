@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { savedOn } from '../src/core/goals';
 import type { Mutation, Person } from '../src/core/model';
-import { DamagedVaultError, hasRecoveryKey, hasVault, Repository } from '../src/storage/repository';
-import { WrongPasswordError, WrongRecoveryKeyError } from '../src/storage/crypto';
+import { parseRecoveryKey } from '../src/core/recoveryKey';
+import { DamagedVaultError, hasRecoveryKey, hasVault, isWithoutPassword, Repository } from '../src/storage/repository';
+import { PasswordSetError, WrongPasswordError, WrongRecoveryKeyError } from '../src/storage/crypto';
 import { goal, goalEntry, pln } from './helpers';
 
 const PASSWORD = 'zażółć gęślą jaźń';
@@ -102,7 +103,7 @@ describe('recovery key', () => {
   it('can be added to a household created without one', async () => {
     const { mac, recoveryKey } = await twoComputers();
     const path = join(folder, 'vault.json');
-    const { recovery: _, ...old } = JSON.parse(await readFile(path, 'utf8'));
+    const { recovery: _, recoveryCopy: __, ...old } = JSON.parse(await readFile(path, 'utf8'));
     await writeFile(path, JSON.stringify(old));
     expect(await hasRecoveryKey(folder)).toBe(false);
     await expect(Repository.unlock(folder, 'x', PASSWORD)).resolves.toBeDefined();
@@ -111,10 +112,86 @@ describe('recovery key', () => {
     expect(await hasRecoveryKey(folder)).toBe(true);
   });
 
-  it('is never written to the folder', async () => {
+  it('can be read again by every computer that opened the wallet', async () => {
+    const { mac, laptop, recoveryKey } = await twoComputers();
+    expect(await laptop.recoveryKey()).toBe(recoveryKey);
+    const next = await mac.newRecoveryKey(PASSWORD);
+    expect(await laptop.recoveryKey()).toBe(next);
+  });
+
+  it('is unknown to a wallet from an older version until it is used or replaced', async () => {
+    const { mac, recoveryKey } = await twoComputers();
+    const path = join(folder, 'vault.json');
+    const forgetCopy = async () => {
+      const { recoveryCopy: _, ...old } = JSON.parse(await readFile(path, 'utf8'));
+      await writeFile(path, JSON.stringify(old));
+    };
+    await forgetCopy();
+    expect(await hasRecoveryKey(folder)).toBe(true);
+    expect(await mac.recoveryKey()).toBeNull();
+    const recovered = await Repository.recover(folder, 'x', recoveryKey, PASSWORD);
+    expect(await recovered.recoveryKey()).toBe(recoveryKey);
+    await forgetCopy();
+    const next = await mac.newRecoveryKey(PASSWORD);
+    expect(await mac.recoveryKey()).toBe(next);
+  });
+
+  it('is not shown when it would not open the wallet', async () => {
+    const { mac } = await twoComputers();
+    const path = join(folder, 'vault.json');
+    const { recoveryCopy } = JSON.parse(await readFile(path, 'utf8'));
+    await mac.newRecoveryKey(PASSWORD);
+    await writeFile(path, JSON.stringify({ ...JSON.parse(await readFile(path, 'utf8')), recoveryCopy }));
+    expect(await mac.recoveryKey()).toBeNull();
+  });
+
+  it('is never readable in the folder', async () => {
     const { recoveryKey } = await twoComputers();
-    expect(await readFile(join(folder, 'vault.json'), 'utf8')).not.toContain(recoveryKey);
+    const text = await readFile(join(folder, 'vault.json'), 'utf8');
+    expect(text).not.toContain(recoveryKey);
+    expect(text).not.toContain(Buffer.from(parseRecoveryKey(recoveryKey)!).toString('base64'));
     expect((await readdir(folder)).sort()).toEqual(['changes', 'vault.json']);
+  });
+});
+
+describe('a wallet without a password', () => {
+  async function unprotected() {
+    const { repository: mac, recoveryKey } = await Repository.create(folder, 'mac', null);
+    expect(recoveryKey).toBeNull();
+    await mac.save([person('1', 'Anna')]);
+    return { mac, laptop: await Repository.unlock(folder, 'laptop', null) };
+  }
+
+  it('opens on every computer and has no recovery key', async () => {
+    const { laptop } = await unprotected();
+    expect(names(laptop.state().household.person)).toEqual(['Anna']);
+    expect(await isWithoutPassword(folder)).toBe(true);
+    expect(await hasRecoveryKey(folder)).toBe(false);
+    expect(await laptop.recoveryKey()).toBeNull();
+    await expect(laptop.newRecoveryKey(PASSWORD)).rejects.toThrow();
+  });
+
+  it('can get a password later, while another computer has it open', async () => {
+    const { mac, laptop } = await unprotected();
+    const recoveryKey = await mac.setPassword(PASSWORD);
+    expect(await isWithoutPassword(folder)).toBe(false);
+    expect(await readFile(join(folder, 'vault.json'), 'utf8')).not.toContain('unprotectedKey');
+    await expect(Repository.unlock(folder, 'x', null)).rejects.toBeInstanceOf(PasswordSetError);
+    await expect(Repository.unlock(folder, 'x', 'wrong')).rejects.toBeInstanceOf(WrongPasswordError);
+
+    await laptop.save([person('2', 'Piotr')]);
+    await expect(laptop.setPassword('inne wspólne hasło')).rejects.toBeInstanceOf(PasswordSetError);
+    expect(await laptop.recoveryKey()).toBe(recoveryKey);
+    const again = await Repository.unlock(folder, 'x', PASSWORD);
+    expect(names(again.state().household.person)).toEqual(['Anna', 'Piotr']);
+    await expect(Repository.recover(folder, 'x', recoveryKey, 'nowe wspólne hasło')).resolves.toBeDefined();
+  });
+
+  it('is reported as damaged when its key is cut short', async () => {
+    await unprotected();
+    const path = join(folder, 'vault.json');
+    await writeFile(path, JSON.stringify({ ...JSON.parse(await readFile(path, 'utf8')), unprotectedKey: 'AAAA' }));
+    await expect(Repository.unlock(folder, 'x', null)).rejects.toBeInstanceOf(DamagedVaultError);
   });
 });
 

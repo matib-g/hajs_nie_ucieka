@@ -1,6 +1,6 @@
 # Hajs nie ucieka
 
-A desktop app that shows a family where its money is: assets, debts, expenses, income and the tax on it. Everything stays on your own computer or in a folder you share, encrypted with a password.
+A desktop app that shows a family where its money is: assets, debts, expenses, income and the tax on it. Everything stays on your own computer or in a folder you share, encrypted with a password unless you choose to go without one.
 
 The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and income tax.
 
@@ -18,6 +18,7 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 - **Goals:** an amount and a date, for example for a holiday. The app says how much to put aside every month and whether the recent pace is enough. A goal counts its own deposits or follows the value of chosen assets.
 - **Income and tax:** employment, private rental and other income, with the yearly tax, joint filing and IKZE deductions.
 - **IKE, IKZE, OKI:** yearly limits, deposits and an estimate of the OKI tax.
+- **Tutorial:** four short steps on the first start: what to enter, where the data is and how to get back in after losing the password.
 - **Demo:** a made-up family to click through. It saves nothing.
 
 ![Monthly forecast with a predicted shortfall and ways to cover it](docs/images/forecast.png)
@@ -25,6 +26,8 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 ![Simulation that compares overpaying two loans, a fund on IKE and gold](docs/images/simulation.png)
 
 ![Goals shown as jars that fill up with coins](docs/images/goals.png)
+
+![First step of the tutorial, told by Grosik the coin](docs/images/tutorial.png)
 
 ![Overpayment calculator with sliders and two balance curves](docs/images/debts.png)
 
@@ -47,7 +50,8 @@ Pick a folder that Google Drive syncs, and open the same folder on the other com
 - Each computer only adds files to its own directory, so two people never overwrite each other's file.
 - The app merges the changes. If two people edit the same item, it asks which version to keep.
 - Files are encrypted with AES-256-GCM. The key is protected by the password through scrypt.
-- A new wallet comes with a recovery key to print. It sets a new password if you forget the old one. Without the password and the key, nobody can read the data.
+- A new wallet comes with a recovery key to print, now or at any time while the wallet is open. It sets a new password if you forget the old one. Without the password and the key, nobody can read the data.
+- You can also create a wallet without a password. It opens on its own, but anyone with access to the computer or the folder can read it. A password can be added later.
 
 The only network requests go to the public API of the National Bank of Poland, for exchange rates and the gold price. They name a currency or gold, never your amounts.
 
