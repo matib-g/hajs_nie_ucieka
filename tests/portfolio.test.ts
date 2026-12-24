@@ -11,7 +11,7 @@ import {
   priceOn,
   timeline,
 } from '../src/core/portfolio';
-import { asset, event, loan, pln } from './helpers';
+import { asset, event, loan, pln, prices } from './helpers';
 
 describe('examples from docs/specs/pierwsza-wersja.md', () => {
   it('capitalises bond interest every year', () => {
@@ -38,22 +38,22 @@ describe('prices', () => {
   const events = [event('buy', '2026-01-10', 1_000, 10), event('price', '2026-03-01', 120)];
 
   it('uses the last known price and never looks into the future', () => {
-    expect(assetValueOn(fund, events, [], '2026-01-09')).toBe(0);
-    expect(assetValueOn(fund, events, [], '2026-02-28')).toBe(pln(1_000));
-    expect(assetValueOn(fund, events, [], '2026-12-01')).toBe(pln(1_200));
+    expect(assetValueOn(fund, events, prices(), '2026-01-09')).toBe(0);
+    expect(assetValueOn(fund, events, prices(), '2026-02-28')).toBe(pln(1_000));
+    expect(assetValueOn(fund, events, prices(), '2026-12-01')).toBe(pln(1_200));
   });
 
   it('converts foreign prices with the last available rate', () => {
     const quotes = [{ id: 'q', symbol: 'EUR' as const, date: '2026-02-27', value: 4.25 }];
-    expect(assetValueOn(asset({ currency: 'EUR' }), events, quotes, '2026-03-01')).toBe(pln(5_100));
+    expect(assetValueOn(asset({ currency: 'EUR' }), events, prices(quotes), '2026-03-01')).toBe(pln(5_100));
   });
 
   it('prefers a manual price over a quote from the same day', () => {
     const gold = asset({ class: 'gold' });
     const quote = (date: string, value: number) => ({ id: date, symbol: 'XAU' as const, date, value });
     const quotes = [quote('2026-03-01', 500), quote('2026-03-02', 510)];
-    expect(priceOn(gold, events, quotes, '2026-03-01')).toMatchObject({ value: pln(120), source: 'manual' });
-    expect(priceOn(gold, events, quotes, '2026-03-02')).toMatchObject({ value: pln(510), source: 'quote' });
+    expect(priceOn(gold, events, prices(quotes), '2026-03-01')).toMatchObject({ value: pln(120), source: 'manual' });
+    expect(priceOn(gold, events, prices(quotes), '2026-03-02')).toMatchObject({ value: pln(510), source: 'quote' });
   });
 });
 
@@ -65,9 +65,9 @@ describe('manual values', () => {
       event('value', '2024-01-01', 400_000),
       event('sell', '2026-01-01', 450_000),
     ];
-    expect(assetValueOn(home, events, [], '2025-01-01')).toBe(pln(400_000));
-    expect(assetValueOn(home, events, [], '2026-01-01')).toBe(0);
-    expect(assetResult(home, events, [], '2025-01-01').gain).toBe(pln(100_000));
+    expect(assetValueOn(home, events, prices(), '2025-01-01')).toBe(pln(400_000));
+    expect(assetValueOn(home, events, prices(), '2026-01-01')).toBe(0);
+    expect(assetResult(home, events, prices(), '2025-01-01').gain).toBe(pln(100_000));
   });
 
   it('adds later deposits and withdrawals to an account balance', () => {
@@ -76,7 +76,7 @@ describe('manual values', () => {
       event('buy', '2026-01-05', 500),
       event('sell', '2026-01-06', 200),
     ];
-    expect(assetValueOn(asset({ class: 'account' }), events, [], '2026-02-01')).toBe(pln(1_300));
+    expect(assetValueOn(asset({ class: 'account' }), events, prices(), '2026-02-01')).toBe(pln(1_300));
   });
 });
 
@@ -87,7 +87,7 @@ it('sells the oldest bonds first', () => {
     event('buy', '2025-06-01', 500, 5),
     event('sell', '2026-01-01', 1_200, 12),
   ];
-  expect(assetValueOn(bond, events, [], '2026-02-01')).toBe(pln(300));
+  expect(assetValueOn(bond, events, prices(), '2026-02-01')).toBe(pln(300));
 });
 
 it('subtracts debts from assets over time', () => {

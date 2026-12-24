@@ -17,6 +17,8 @@ Dysk Google to dla aplikacji zwykły folder na komputerze, który synchronizuje 
 
 Hasło i klucz odzyskiwania się nie zmieniają, bo `vault.json` jest kopiowany bez zmian.
 
+Portfel bez hasła (`dostep-i-samouczek.md`) po przeniesieniu nadal go nie ma. Przy opcji „Na Dysk Google” aplikacja ostrzega, że odczyta go każdy, kto ma dostęp do folderu lub konta, i radzi najpierw ustalić hasło. Tak samo ostrzega, gdy wpisy dołączyły do portfela bez hasła w nowym folderze.
+
 ### Wybrany folder
 
 | Co jest w folderze | Co robi aplikacja |

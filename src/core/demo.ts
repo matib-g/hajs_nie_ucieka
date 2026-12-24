@@ -23,7 +23,7 @@ export function demoHousehold(today: IsoDate): Household {
   data.person.push({ id: 'anna', name: 'Anna' }, { id: 'piotr', name: 'Piotr' });
   data.taxSettings.push({ id: 'tax', joint: true, deductIkze: true });
 
-  const base = { account: 'regular', personId: null, currency: 'PLN', okiKind: 'investment', bondRates: [] } as const;
+  const base = { account: 'regular', personId: null, currency: 'PLN', okiKind: 'investment', bondRates: [], listing: null } as const;
   data.asset.push(
     { ...base, id: 'flat', name: 'Mieszkanie', class: 'property', bondRates: [] },
     { ...base, id: 'studio', name: 'Kawalerka na wynajem', class: 'property', bondRates: [] },

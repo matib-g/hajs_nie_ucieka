@@ -133,7 +133,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose():
         onClose();
       }}
     >
-      <div className="row between">
+      <div className="row between" style={{ flexWrap: 'nowrap' }}>
         <h2 id={titleId} className="serif">
           {title}
         </h2>

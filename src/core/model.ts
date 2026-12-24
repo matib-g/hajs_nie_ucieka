@@ -15,6 +15,13 @@ export const ACCOUNT_TYPES = ['regular', 'IKE', 'IKZE', 'OKI'] as const;
 export const OKI_KINDS = ['investment', 'savings', 'other'] as const;
 export const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CHF'] as const;
 
+/** Where the price of a fund or share comes from. GBX is a penny, a hundredth of a pound. */
+export const listingSchema = z.object({
+  /** Code and exchange, for example VWCE.XETRA. */
+  symbol: z.string().max(40).regex(/^[A-Z0-9][A-Z0-9_-]*\.[A-Z]+$/),
+  currency: z.enum([...CURRENCIES, 'GBX']),
+});
+
 export const assetSchema = z.object({
   id,
   name,
@@ -27,6 +34,8 @@ export const assetSchema = z.object({
   okiKind: z.enum(OKI_KINDS),
   /** Annual bond rates in percent; the last one applies to all later years. */
   bondRates: z.array(percent).max(40),
+  /** Null when the price is typed in. Missing in data from older versions. */
+  listing: listingSchema.nullable().default(null),
 });
 
 export const assetEventSchema = z.object({
@@ -49,6 +58,17 @@ export const quoteSchema = z.object({
   symbol: z.enum(['EUR', 'USD', 'GBP', 'CHF', 'XAU']),
   date,
   value: z.number().positive().max(1e9),
+});
+
+/**
+ * A closing price of a listing. It is not part of the shared household: the provider
+ * lets only the owner of the key use it, so it stays on the computer that fetched it.
+ */
+export const marketQuoteSchema = z.object({
+  symbol: listingSchema.shape.symbol,
+  date,
+  price: z.number().positive().max(1e9),
+  currency: z.enum(CURRENCIES),
 });
 
 const rate = z.object({ from: date, percent });
@@ -161,6 +181,8 @@ export type Person = z.infer<typeof personSchema>;
 export type Asset = z.infer<typeof assetSchema>;
 export type AssetEvent = z.infer<typeof assetEventSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
+export type Listing = z.infer<typeof listingSchema>;
+export type MarketQuote = z.infer<typeof marketQuoteSchema>;
 export type LoanTerms = z.infer<typeof loanTerms>;
 export type Liability = z.infer<typeof liabilitySchema>;
 export type Loan = Extract<Liability, { loan: LoanTerms }>;
@@ -176,12 +198,16 @@ export type TaxSettings = z.infer<typeof taxSettingsSchema>;
 export type EntityType = keyof typeof schemas;
 export type EntityOf<T extends EntityType> = z.infer<(typeof schemas)[T]>;
 export type AnyEntity = EntityOf<EntityType>;
-export type Household = { [T in EntityType]: EntityOf<T>[] };
+export type Household = { [T in EntityType]: EntityOf<T>[] } & {
+  /** Known only to this computer and never saved with the rest. */
+  marketQuote: MarketQuote[];
+};
+export type Prices = Pick<Household, 'quote' | 'marketQuote'>;
 
 export const ENTITY_TYPES = Object.keys(schemas) as EntityType[];
 
 export function emptyHousehold(): Household {
-  return Object.fromEntries(ENTITY_TYPES.map((type) => [type, []])) as unknown as Household;
+  return { ...Object.fromEntries(ENTITY_TYPES.map((type) => [type, []])), marketQuote: [] } as unknown as Household;
 }
 
 /** One save: `data` is null when the entity is deleted. */

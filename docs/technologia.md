@@ -1,6 +1,6 @@
 # Technologia
 
-**Status:** Mati wybrał Electron i TypeScript 23 grudnia 2026. Pozostałe punkty to propozycje Claude.
+**Status:** Mati wybrał Electron i TypeScript 23 grudnia 2026. Mati wybrał też źródła cen ETF-ów i akcji. Pozostałe punkty to propozycje Claude.
 
 ## Aplikacja
 
@@ -25,17 +25,19 @@ Większy rozmiar to cena za jeden język i prostsze testy, które Claude może u
 - Komputer, który przeniósł portfel do innego folderu, zostawia w swoim katalogu `changes/<komputer>/` zaszyfrowany plik `moved.json`. Zmiany są zbiorem, więc kopie z dwóch folderów łączą się tak samo jak pliki z dwóch komputerów (`docs/specs/przenoszenie-danych.md`).
 - Dane szyfruje losowy klucz (AES-256-GCM), a ten klucz chroni wspólne hasło (scrypt). Hasła nigdzie nie zapisujemy.
 - Drugą kopię klucza danych chroni losowy, 160-bitowy klucz odzyskiwania. Nowe hasło lub nowy klucz zmienia tylko `vault.json`. Wcześniejsza kopia tego pliku, na przykład z historii Dysku Google, nadal otwiera się starym hasłem lub kluczem.
+- Klucz odzyskiwania leży w `vault.json` zaszyfrowany kluczem danych, więc otwarty portfel może go wydrukować ponownie.
+- Rodzina może wybrać portfel bez hasła. Klucz danych leży wtedy w `vault.json` wprost i szyfrowanie niczego nie chroni. Szczegóły są w `docs/specs/dostep-i-samouczek.md`.
 
 ## Wyceny
 
 | Aktywa | Źródło | Uwagi |
 | --- | --- | --- |
 | Waluty i złoto | [API NBP](https://api.nbp.pl/) | Oficjalne; dokumentacja nie wspomina o kluczu. Do 93 dni w jednym zapytaniu |
-| ETF-y i akcje | Na razie wpis ręczny; źródło do wyboru po próbie na prawdziwych tickerach | [Stooq wymaga klucza i ma limit dzienny](https://github.com/api-evangelist/stooq). [Podobny projekt](https://github.com/kacperpaluch/portfolio-tracker) używa Yahoo Finance bez klucza oraz EODHD i Alpha Vantage z kluczem |
+| ETF-y i akcje | Wpis ręczny, Yahoo Finance albo [EODHD](https://eodhd.com/) z własnym darmowym kluczem | Wybór Matiego z 24 grudnia 2026. Porównanie i zasady są w `docs/specs/notowania.md` |
 | Obligacje skarbowe | Obliczenia z warunków emisji | Oprocentowanie serii wpisuje użytkownik |
 | Konta, nieruchomości, samochody | Wpis ręczny | Aplikacja może przypominać o aktualizacji |
 
-Źródło notowań ma być wymienne. Gdy zawiedzie, aplikacja pokazuje ostatnią znaną cenę z datą. Przed wyborem trzeba sprawdzić regulamin dostawcy, bo projekt jest publiczny.
+Gdy źródło zawiedzie, aplikacja pokazuje ostatnią znaną cenę z datą. Klucz i pobrane ceny nie trafiają do wspólnego folderu, bo regulamin EODHD nie pozwala ich przekazywać. Każde źródło ma własny plik (`src/core/yahoo.ts`, `src/core/eodhd.ts`), więc jego zmiana nie rusza reszty aplikacji.
 
 ## Koszt wydania
 

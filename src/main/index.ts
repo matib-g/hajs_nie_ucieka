@@ -3,12 +3,24 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { MARKET_SOURCES } from '../core/market';
 import { ENTITY_TYPES, mutationSchema, type EntityType, type Mutation, type Quote } from '../core/model';
 import { nbpUrl, neededSymbols, parseNbp, quotesToSave } from '../core/nbp';
 import { MIN_PASSWORD_LENGTH, type ErrorCode, type Info, type MoveResult, type Reply } from '../shared';
-import { WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
-import { DamagedVaultError, hasRecoveryKey, hasVault, OtherHouseholdError, Repository, SameFolderError, type Place, type State } from '../storage/repository';
+import { PasswordSetError, WrongPasswordError, WrongRecoveryKeyError } from '../storage/crypto';
+import {
+  DamagedVaultError,
+  hasRecoveryKey,
+  hasVault,
+  isWithoutPassword,
+  OtherHouseholdError,
+  Repository,
+  SameFolderError,
+  type Place,
+  type State,
+} from '../storage/repository';
 import { loadConfig, saveConfig, type Config } from './config';
+import { MarketError, MarketPrices } from './market';
 
 const directory = fileURLToPath(new URL('.', import.meta.url));
 const configPath = () => join(app.getPath('userData'), 'household.json');
@@ -16,18 +28,21 @@ const configPath = () => join(app.getPath('userData'), 'household.json');
 let window: BrowserWindow | null = null;
 let config: Config;
 let repository: Repository | null = null;
+let market: MarketPrices;
 
 class LockedError extends Error {}
 class NetworkError extends Error {}
 
 function errorCode(error: unknown): ErrorCode {
   if (error instanceof WrongPasswordError) return 'wrong-password';
+  if (error instanceof PasswordSetError) return 'password-set';
   if (error instanceof WrongRecoveryKeyError) return 'wrong-recovery-key';
   if (error instanceof DamagedVaultError) return 'damaged-vault';
   if (error instanceof SameFolderError) return 'same-folder';
   if (error instanceof OtherHouseholdError) return 'other-household';
   if (error instanceof LockedError) return 'locked';
   if (error instanceof NetworkError) return 'network';
+  if (error instanceof MarketError) return error.code;
   if (typeof (error as NodeJS.ErrnoException)?.code === 'string') return 'folder';
   return 'unknown';
 }
@@ -51,7 +66,13 @@ function unlocked(): Repository {
 async function info(): Promise<Info> {
   const { folder, device } = config;
   const check = (test: (path: string) => Promise<boolean>) => (folder === null ? false : test(folder).catch(() => false));
-  return { folder, device, hasVault: await check(hasVault), hasRecoveryKey: await check(hasRecoveryKey) };
+  return {
+    folder,
+    device,
+    hasVault: await check(hasVault),
+    hasRecoveryKey: await check(hasRecoveryKey),
+    withoutPassword: await check(isWithoutPassword),
+  };
 }
 
 /** Null when the user closes the picker. */
@@ -111,13 +132,13 @@ function dataFolder(): string {
   return config.folder;
 }
 
-async function create(password: string): Promise<{ state: State; recoveryKey: string }> {
+async function create(password: string | null): Promise<{ state: State; recoveryKey: string | null }> {
   const created = await Repository.create(dataFolder(), config.device, password);
   repository = created.repository;
   return { state: repository.state(), recoveryKey: created.recoveryKey };
 }
 
-async function unlock(password: string): Promise<State> {
+async function unlock(password: string | null): Promise<State> {
   repository = await Repository.unlock(dataFolder(), config.device, password);
   return repository.state();
 }
@@ -153,6 +174,7 @@ async function refreshQuotes(): Promise<State> {
 
 const password = z.string().min(1).max(1000);
 const newPassword = password.min(MIN_PASSWORD_LENGTH);
+const marketKey = z.string().trim().min(1).max(200).nullable();
 const entityType = z.enum(ENTITY_TYPES as [EntityType, ...EntityType[]]);
 
 function handle(channel: string, listener: (...args: unknown[]) => unknown): void {
@@ -165,10 +187,12 @@ function handle(channel: string, listener: (...args: unknown[]) => unknown): voi
 function registerHandlers(): void {
   handle('info', info);
   handle('chooseFolder', chooseFolder);
-  handle('create', (value) => reply(async () => create(newPassword.parse(value))));
-  handle('unlock', (value) => reply(async () => unlock(password.parse(value))));
+  handle('create', (value) => reply(async () => create(newPassword.nullable().parse(value))));
+  handle('unlock', (value) => reply(async () => unlock(password.nullable().parse(value))));
   handle('recover', (key, value) => reply(async () => recover(z.string().max(200).parse(key), newPassword.parse(value))));
+  handle('recoveryKey', () => reply(async () => unlocked().recoveryKey()));
   handle('newRecoveryKey', (value) => reply(async () => unlocked().newRecoveryKey(password.parse(value))));
+  handle('setPassword', (value) => reply(async () => unlocked().setPassword(newPassword.parse(value))));
   handle('lock', () => {
     repository = null;
   });
@@ -180,6 +204,12 @@ function registerHandlers(): void {
     reply(async () => unlocked().resolve(entityType.parse(type), z.string().parse(id), z.string().parse(changeId))),
   );
   handle('refreshQuotes', () => reply(refreshQuotes));
+  handle('market', () => reply(async () => market.state(unlocked())));
+  handle('chooseMarket', (source, key) =>
+    reply(async () => market.choose(unlocked(), z.enum(MARKET_SOURCES).parse(source), marketKey.parse(key))),
+  );
+  handle('searchListings', (text) => reply(async () => market.search(unlocked(), z.string().trim().min(1).max(100).parse(text))));
+  handle('refreshMarket', () => reply(async () => market.refresh(unlocked())));
   handle('move', (to) => reply(async () => move(z.enum(['drive', 'computer']).parse(to))));
   handle('stay', () => reply(async () => unlocked().stay()));
 }
@@ -277,6 +307,7 @@ if (!app.requestSingleInstanceLock()) {
     session.defaultSession.setSpellCheckerLanguages([]);
     session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     config = await loadConfig(configPath());
+    market = new MarketPrices(app.getPath('userData'));
     buildMenu();
     registerHandlers();
     await createWindow();

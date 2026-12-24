@@ -44,7 +44,14 @@ export function MoveWallet({ onClose }: { onClose(): void }) {
           <p style={{ overflowWrap: 'anywhere' }}>
             <span className="muted">Nowy folder:</span> {info.folder}
           </p>
-          {done.joined && <p>Ten portfel był już w tym folderze, więc połączyłem wpisy z obu miejsc. Obowiązuje tamto hasło i tamten klucz odzyskiwania.</p>}
+          {done.joined && (
+            <p>
+              Ten portfel był już w tym folderze, więc połączyłem wpisy z obu miejsc.{' '}
+              {info.withoutPassword
+                ? 'Tam nie ma hasła, więc odczyta go każdy, kto ma dostęp do tego folderu. Hasło ustalicie w Ustawieniach.'
+                : 'Obowiązuje tamto hasło i tamten klucz odzyskiwania.'}
+            </p>
+          )}
           {done.to === 'drive' && (
             <p>Poczekajcie, aż Dysk Google wyśle pliki. Potem na drugim komputerze wybierzcie ten sam folder i otwórzcie portfel tak jak tutaj.</p>
           )}
@@ -76,6 +83,11 @@ export function MoveWallet({ onClose }: { onClose(): void }) {
             <span className="grow">
               <span className="line-title">{title}</span>
               <span className="line-note">{note}</span>
+              {to === 'drive' && info.withoutPassword && (
+                <span className="line-note missing">
+                  Portfel nie ma hasła, więc odczyta go każdy, kto ma dostęp do tego folderu lub konta Google. Najlepiej najpierw ustalcie hasło w Ustawieniach.
+                </span>
+              )}
             </span>
             <Icon name="right" size={18} className="arrow" />
           </button>
