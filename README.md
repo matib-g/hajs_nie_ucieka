@@ -46,9 +46,12 @@ The interface is in Polish and follows Polish rules for IKE, IKZE, OKI and incom
 
 ## Install it
 
-Download the `.dmg` from the [latest release](https://github.com/matib-g/hajs_nie_ucieka/releases/latest) and drag Grosik to Applications. One file works on Apple silicon and Intel Macs.
+Download the file for your computer from the [latest release](https://github.com/matib-g/hajs_nie_ucieka/releases/latest):
 
-The app has no Apple developer certificate, so macOS asks for permission the first time. [Step-by-step instructions](docs/instalacja.md) (in Polish) cover that and updates.
+- **macOS:** open the `.dmg` and drag Grosik to Applications. One file works on Apple silicon and Intel Macs.
+- **Windows 10 and 11:** run the `.exe`. It needs no administrator rights.
+
+The app has no paid certificate, so both systems warn about it the first time. Windows 11 with Smart App Control turned on blocks it completely. [Step-by-step instructions](docs/instalacja.md) (in Polish) cover that and updates.
 
 ## Run it from source
 
@@ -58,11 +61,12 @@ You need [Node.js](https://nodejs.org/) 22.12 or newer.
 npm install
 npm run dev        # start the app
 npm run dist:mac   # build a .dmg into dist/ (on a Mac)
+npm run dist:win   # build an installer into dist/ (on Windows)
 ```
 
 `npm run dist:mac:universal` builds the file for both kinds of Macs. `npm run icon` redraws the app icon from the same component that draws Grosik in the app.
 
-To release a version, change `version` in `package.json` and start the CI workflow by hand on `main`. It tests the packaged app and drafts a GitHub release with it.
+To release a version, change `version` in `package.json` and start the CI workflow by hand on `main`. It tests the packaged app on macOS and Windows and drafts a GitHub release with it.
 
 ## How sharing works
 

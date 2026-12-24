@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, open as openFile, readdir, readFile, realpath, rename, rm } from 'node:fs/promises';
-import { basename, isAbsolute, join, relative, sep } from 'node:path';
+import { basename, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
 import type { EntityType, Household, Mutation } from '../core/model';
 import { mutationSchema } from '../core/model';
@@ -88,12 +89,28 @@ async function writeSynced(path: string, content: string | Uint8Array): Promise<
   }
 }
 
+/** On Windows an antivirus or Google Drive can hold a new file for a moment, and then it cannot be renamed. */
+async function renameWhenFree(from: string, to: string): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await rename(from, to);
+    } catch (error) {
+      const held = ['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '');
+      if (process.platform !== 'win32' || !held || attempt === 6) throw error;
+      await wait(attempt * 100);
+    }
+  }
+}
+
+/** Windows cannot resolve paths on some virtual disks, and Google Drive is one. A missing folder fails later, when it is read. */
+const realPath = (path: string) => realpath(path).catch(() => resolve(path));
+
 /** Goes through a temporary file, so other computers never sync a half-written change. */
 export async function writeAtomically(directory: string, name: string, content: string | Uint8Array): Promise<void> {
   const temporary = join(directory, `.${name}.${randomUUID()}.tmp`);
   try {
     await writeSynced(temporary, content);
-    await rename(temporary, join(directory, name));
+    await renameWhenFree(temporary, join(directory, name));
   } catch (error) {
     await rm(temporary, { force: true });
     throw error;
@@ -142,7 +159,7 @@ async function placeIn(chosen: string): Promise<string> {
   if (others.length === 0) return chosen;
   const folder = join(chosen, NEW_FOLDER);
   await mkdir(folder, { recursive: true });
-  return realpath(folder);
+  return realPath(folder);
 }
 
 export class Repository {
@@ -222,8 +239,8 @@ export class Repository {
    */
   copyTo(chosen: string): Promise<{ repository: Repository; folder: string; joined: boolean }> {
     return this.enqueue(async () => {
-      const source = await realpath(this.folder);
-      const target = await realpath(chosen);
+      const source = await realPath(this.folder);
+      const target = await realPath(chosen);
       if (isInside(source, target)) throw new SameFolderError();
       const folder = await placeIn(target);
       if (folder === source) throw new SameFolderError();

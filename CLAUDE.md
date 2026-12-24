@@ -15,7 +15,7 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 
 - Aplikacja działa w pełni lokalnie. Dane leżą na komputerze albo na Google Drive, żeby rodzina mogła je współdzielić.
 - Funkcje: aktywa i pasywa z historią wartości (także IKE, IKZE, OKI), zobowiązania z nadpłatami, stałe dochody z podatkiem dochodowym, budżet miesięczny z prognozami, symulacje „mam X PLN”, cele finansowe.
-- Pierwsza wersja: program na macOS (później Windows) z majątkiem, kredytami z nadpłatą, wydatkami przeszłymi i planowanymi oraz stałymi dochodami i podatkiem. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Kolejne funkcje doszły później i mają własne specyfikacje.
+- Pierwsza wersja: program na macOS (Windows doszedł później) z majątkiem, kredytami z nadpłatą, wydatkami przeszłymi i planowanymi oraz stałymi dochodami i podatkiem. Każdą pozycję można otworzyć i zobaczyć jej historię oraz transakcje. Kolejne funkcje doszły później i mają własne specyfikacje.
 - Na dole aplikacji jest informacja, że stworzył ją Mateusz Nowicki-Gorol.
 - Interfejs jest bardzo przejrzysty, ładny i prosty w obsłudze, ale nie nudny: ma drobne smaczki, które po prostu cieszą.
 
@@ -37,6 +37,7 @@ Aplikacja open source do monitorowania rodzinnego budżetu i majątku. Projekt p
 - `npm run typecheck`: sprawdzenie typów.
 - `npm test`: testy obliczeń i zapisu. Jeden plik: `npx vitest run tests/loans.test.ts`.
 - `npm run test:e2e`: testy uruchomionej aplikacji. W Linuksie bez ekranu: `xvfb-run -a npm run test:e2e`.
+- `npm run dist:win`: instalator `.exe` w `dist/`, tylko na Windows. Sprawdza go zadanie `windows` w CI.
 - `npm run dist:mac`: plik `.dmg` w `dist/`, tylko na macOS. `npm run dist:mac:universal` robi jeden plik na procesory Apple i Intel.
 - `npm run icon`: ikona programu z rysunku Grosika w aplikacji. Uruchom po zmianie `Grosik.tsx`.
 

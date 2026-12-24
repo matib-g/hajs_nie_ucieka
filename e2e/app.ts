@@ -29,7 +29,7 @@ export const test = base.extend<{ world: World }>({
         const args = [`--user-data-dir=${join(root, name)}`, '.'];
         // Chromium's sandbox needs privileges that CI containers do not have.
         if (process.platform === 'linux') args.unshift('--no-sandbox');
-        // CI also runs the tests against the packaged macOS app.
+        // CI also runs the tests against the packaged app.
         const executablePath = process.env['HAJS_APP'];
         const app = await _electron.launch(executablePath ? { args, executablePath } : { args });
         apps.push(app);
@@ -41,7 +41,8 @@ export const test = base.extend<{ world: World }>({
       },
     });
     await Promise.all(apps.map((app) => app.close().catch(() => undefined)));
-    await rm(root, { recursive: true, force: true });
+    // Windows frees the files of a closed app after a moment.
+    await rm(root, { recursive: true, force: true, maxRetries: 10 });
   },
 });
 
