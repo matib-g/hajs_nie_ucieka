@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { addMonths, monthOf, yearOf } from '../../core/dates';
+import { addMonths, monthOf, yearOf, type IsoMonth } from '../../core/dates';
 import { byCategory, endExpense, markId, nextDate, recentAverage, summariseMonths, type Occurrence } from '../../core/expenses';
 import { forecastMonths } from '../../core/forecast';
 import { instalmentsOf } from '../../core/loans';
@@ -8,7 +8,7 @@ import type { Navigate } from '../App';
 import { balanceLabel, Forecast } from '../components/Forecast';
 import { Hero, Stats } from '../components/Hero';
 import { Icon } from '../components/icons';
-import { SelectField, TextField } from '../components/ui';
+import { CoinCheck, SelectField, TextField } from '../components/ui';
 import { CATEGORY_OPTIONS, ExpenseForm, REPEAT_OPTIONS } from '../forms/ExpenseForm';
 import { useForm } from '../forms/useForm';
 import { CATEGORY_NAMES, dayMonth, longDate, monthName, monthYear, REPEAT_NAMES, zl, zlGr } from '../format';
@@ -16,7 +16,7 @@ import { newId, useStore } from '../store';
 
 const WINDOW = 12;
 
-function AddExpense({ onAdded }: { onAdded(expense: Expense): void }) {
+function AddExpense({ onAdded, onImport }: { onAdded(expense: Expense): void; onImport(): void }) {
   const { today, put } = useStore();
   const [message, setMessage] = useState('');
   const form = useForm({
@@ -49,8 +49,13 @@ function AddExpense({ onAdded }: { onAdded(expense: Expense): void }) {
   return (
     <section className="card">
       <div className="card-head">
-        <h2 className="serif">Dodaj wydatek</h2>
-        <div className="small muted">Data z przyszłości oznacza plan, a do dziś zapłacony wydatek.</div>
+        <div>
+          <h2 className="serif">Dodaj wydatek</h2>
+          <div className="small muted">Data z przyszłości oznacza plan, a do dziś zapłacony wydatek.</div>
+        </div>
+        <button type="button" className="button quiet" onClick={onImport}>
+          Wczytaj z banku
+        </button>
       </div>
       <form
         className="fields"
@@ -76,21 +81,10 @@ function AddExpense({ onAdded }: { onAdded(expense: Expense): void }) {
   );
 }
 
-function PaidButton({ item, onToggle }: { item: Occurrence; onToggle(): void }) {
-  return (
-    <button type="button" className="icon-button" aria-pressed={item.paid} aria-label={`${item.name}, zapłacone`} onClick={onToggle}>
-      <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="10.5" fill={item.paid ? '#f4bb35' : 'transparent'} stroke={item.paid ? '#c98a12' : 'var(--mut)'} strokeWidth="1.6" />
-        {item.paid && <path d="M7 12.5l3.5 3.5L17 9" fill="none" stroke="#3a2500" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />}
-      </svg>
-    </button>
-  );
-}
-
-export function Expenses({ navigate }: { navigate: Navigate }) {
+export function Expenses({ navigate, initial }: { navigate: Navigate; initial?: IsoMonth | undefined }) {
   const { data, today, put } = useStore();
-  const [month, setMonth] = useState(monthOf(today));
-  const [first, setFirst] = useState(() => addMonths(monthOf(today), -5));
+  const [month, setMonth] = useState(initial ?? monthOf(today));
+  const [first, setFirst] = useState(() => addMonths(month, -5));
   const [editing, setEditing] = useState<Expense | null>(null);
 
   const months = useMemo(() => summariseMonths(data, Array.from({ length: WINDOW }, (_, index) => addMonths(first, index)), today), [data, first, today]);
@@ -191,7 +185,7 @@ export function Expenses({ navigate }: { navigate: Navigate }) {
 
       <Forecast forecast={forecast} summary={current} navigate={navigate} onMonth={show} onEdit={open} />
 
-      <AddExpense onAdded={(expense) => show(monthOf(expense.date))} />
+      <AddExpense onAdded={(expense) => show(monthOf(expense.date))} onImport={() => navigate({ name: 'import' })} />
 
       <div className="split">
         <section className="card wide">
@@ -201,8 +195,9 @@ export function Expenses({ navigate }: { navigate: Navigate }) {
           {current.occurrences.length === 0 && <p className="empty">Pusto. Grosik lubi takie miesiące.</p>}
           {current.occurrences.map((item) => (
             <div className="line" key={markId(item.sourceId, item.date)}>
-              <PaidButton
-                item={item}
+              <CoinCheck
+                on={item.paid}
+                label={`${item.name}, zapłacone`}
                 onToggle={() => {
                   const id = markId(item.sourceId, item.date);
                   void put('paymentMark', { id, sourceId: item.sourceId, date: item.date, paid: !item.paid });
