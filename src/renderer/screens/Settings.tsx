@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Person } from '../../core/model';
 import { Hero } from '../components/Hero';
 import { Icon } from '../components/icons';
+import { MoveWallet } from '../components/MoveWallet';
 import { Dialog, TextField } from '../components/ui';
 import { FormDialog } from '../forms/FormDialog';
 import { newPasswordProblem, type PasswordProblem } from '../forms/newPassword';
@@ -129,6 +130,7 @@ export function Settings({ onTutorial }: { onTutorial(): void }) {
   const [editing, setEditing] = useState<Person | 'new' | null>(null);
   const [creatingKey, setCreatingKey] = useState<'new' | 'unknown' | null>(null);
   const [settingPassword, setSettingPassword] = useState(false);
+  const [moving, setMoving] = useState(false);
   const demo = phase === 'demo';
   return (
     <div className="screen">
@@ -205,6 +207,11 @@ export function Settings({ onTutorial }: { onTutorial(): void }) {
                 {info.hasRecoveryKey ? 'Nowy klucz' : 'Utwórz klucz odzyskiwania'}
               </button>
             )}
+            {!demo && (
+              <button type="button" className="button quiet" onClick={() => setMoving(true)}>
+                Przenieś portfel
+              </button>
+            )}
             <button type="button" className="button quiet" onClick={() => void leave()}>
               {demo ? 'Wyjdź z demo' : info.withoutPassword ? 'Zamknij portfel' : 'Zablokuj'}
             </button>
@@ -231,6 +238,7 @@ export function Settings({ onTutorial }: { onTutorial(): void }) {
       </div>
       {creatingKey && <NewKeyForm replaces={info.hasRecoveryKey} unknown={creatingKey === 'unknown'} onClose={() => setCreatingKey(null)} />}
       {settingPassword && <SetPasswordForm onClose={() => setSettingPassword(false)} />}
+      {moving && <MoveWallet onClose={() => setMoving(false)} />}
       {editing && <PersonForm {...(editing !== 'new' && { person: editing })} onClose={() => setEditing(null)} />}
     </div>
   );

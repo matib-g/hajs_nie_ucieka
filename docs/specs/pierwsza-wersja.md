@@ -90,6 +90,7 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”.
 - „Nie pamiętam hasła” przyjmuje klucz i ustala nowe hasło. Dane zostają, stare hasło przestaje działać na wszystkich komputerach, a klucz działa dalej.
 - W Ustawieniach można utworzyć nowy klucz po podaniu obecnego hasła. Poprzedni przestaje wtedy działać. Tak samo dodaje się klucz do portfela, który go jeszcze nie ma.
 - Zmiany z dwóch komputerów łączą się bez utraty wpisów. Zmiana tej samej pozycji w dwóch miejscach wywołuje pytanie, którą wersję zachować.
+- Przenoszenie portfela między komputerem a Dyskiem Google opisuje `przenoszenie-danych.md`.
 - Brakujący lub uszkodzony plik nie kasuje pozostałych danych, a aplikacja wskazuje, którego pliku nie odczytała.
 
 ## Przykłady liczbowe

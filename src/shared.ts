@@ -1,5 +1,5 @@
 import type { EntityType, Mutation } from './core/model';
-import type { State } from './storage/repository';
+import type { Place, State } from './storage/repository';
 
 /** What the window may ask the main process to do. */
 export interface Api {
@@ -22,6 +22,18 @@ export interface Api {
   save(mutations: Mutation[]): Promise<Reply<State>>;
   resolve(type: EntityType, id: string, changeId: string): Promise<Reply<State>>;
   refreshQuotes(): Promise<Reply<State>>;
+  /** Asks for a folder and moves the household there. Null when the user closes the picker. */
+  move(to: Place): Promise<Reply<MoveResult | null>>;
+  /** Keeps this computer in a folder that it had left. */
+  stay(): Promise<Reply<State>>;
+}
+
+export interface MoveResult {
+  state: State;
+  /** The previous folder, whose files stay where they are. */
+  from: string;
+  /** The new folder already had this household, so both were joined. */
+  joined: boolean;
 }
 
 export interface Info {
@@ -32,7 +44,17 @@ export interface Info {
   device: string;
 }
 
-export type ErrorCode = 'wrong-password' | 'password-set' | 'wrong-recovery-key' | 'damaged-vault' | 'locked' | 'folder' | 'network' | 'unknown';
+export type ErrorCode =
+  | 'wrong-password'
+  | 'password-set'
+  | 'wrong-recovery-key'
+  | 'damaged-vault'
+  | 'same-folder'
+  | 'other-household'
+  | 'locked'
+  | 'folder'
+  | 'network'
+  | 'unknown';
 export type Reply<T> = { ok: true; value: T } | { ok: false; error: ErrorCode };
 
 export const MIN_PASSWORD_LENGTH = 10;

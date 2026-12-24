@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, open as openFile, readdir, readFile, rename, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { mkdir, open as openFile, readdir, readFile, realpath, rename, rm } from 'node:fs/promises';
+import { basename, isAbsolute, join, relative, sep } from 'node:path';
+import { z } from 'zod';
 import type { EntityType, Household, Mutation } from '../core/model';
 import { mutationSchema } from '../core/model';
 import { ChangeLog, changeSchema, type Change, type Conflict } from './changes';
@@ -26,18 +27,28 @@ import {
  *   vault.json                       data key, protected by the password and the recovery key,
  *                                    or stored openly if the household chose no password
  *   changes/<device>/<number>.json   encrypted changes, written once
+ *   changes/<device>/moved.json      encrypted note that this computer now uses another folder
  * Each computer writes changes only to its own directory. vault.json is rewritten
  * only for a new password or recovery key, and always holds the same data key.
  */
 const VAULT = 'vault.json';
 const CHANGES = 'changes';
+const MOVED = 'moved.json';
 const FILE_NAME = /^\d{8}\.json$/;
+/** Created when the chosen folder already holds something else. */
+const NEW_FOLDER = 'Hajs nie ucieka';
+
+const moveSchema = z.object({ at: z.iso.datetime(), to: z.enum(['drive', 'computer']), folder: z.string() });
+export type Place = z.infer<typeof moveSchema>['to'];
+/** A computer that left this folder and saves its changes somewhere else. */
+export type Move = z.infer<typeof moveSchema> & { device: string };
 
 export interface State {
   household: Household;
   conflicts: Conflict[];
   /** Files that could not be read. Everything else is still loaded. */
   unreadable: string[];
+  moves: Move[];
 }
 
 export class DamagedVaultError extends Error {
@@ -47,9 +58,23 @@ export class DamagedVaultError extends Error {
   }
 }
 
+export class SameFolderError extends Error {
+  constructor() {
+    super('The household is already in this folder');
+    this.name = 'SameFolderError';
+  }
+}
+
+export class OtherHouseholdError extends Error {
+  constructor() {
+    super('The folder holds another household');
+    this.name = 'OtherHouseholdError';
+  }
+}
+
 const isMissing = (error: unknown) => (error as NodeJS.ErrnoException).code === 'ENOENT';
 
-async function writeSynced(path: string, content: string): Promise<void> {
+async function writeSynced(path: string, content: string | Uint8Array): Promise<void> {
   // 'wx' refuses to replace an existing file.
   const file = await openFile(path, 'wx');
   try {
@@ -61,7 +86,7 @@ async function writeSynced(path: string, content: string): Promise<void> {
 }
 
 /** Goes through a temporary file, so other computers never sync a half-written change. */
-async function writeAtomically(directory: string, name: string, content: string): Promise<void> {
+async function writeAtomically(directory: string, name: string, content: string | Uint8Array): Promise<void> {
   const temporary = join(directory, `.${name}.${randomUUID()}.tmp`);
   try {
     await writeSynced(temporary, content);
@@ -100,10 +125,28 @@ export async function hasVault(folder: string): Promise<boolean> {
   }
 }
 
+/** True also for the folder itself. */
+function isInside(folder: string, path: string): boolean {
+  const way = relative(folder, path);
+  return way !== '..' && !way.startsWith(`..${sep}`) && !isAbsolute(way);
+}
+
+/** Where the household goes when the user points at `chosen`, which may be the whole Google Drive. */
+async function placeIn(chosen: string): Promise<string> {
+  if (await hasVault(chosen)) return chosen;
+  // A directory of changes without a vault is left by a move that was interrupted.
+  const others = (await readdir(chosen)).filter((name) => !name.startsWith('.') && name !== 'desktop.ini' && name !== CHANGES);
+  if (others.length === 0) return chosen;
+  const folder = join(chosen, NEW_FOLDER);
+  await mkdir(folder, { recursive: true });
+  return realpath(folder);
+}
+
 export class Repository {
   private readonly log = new ChangeLog();
   private readonly loaded = new Set<string>();
   private unreadable: string[] = [];
+  private moves: Move[] = [];
   /** Saves and reloads run one after another. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -166,25 +209,72 @@ export class Repository {
 
   /** Reads files that arrived since the last time and retries the unreadable ones. */
   reload(): Promise<State> {
+    return this.enqueue(() => this.read());
+  }
+
+  /**
+   * Copies the household to another folder and opens it there. If that folder
+   * already holds the same household, changes from both places are joined.
+   * This folder stays as it was, because other computers may still use it.
+   */
+  copyTo(chosen: string): Promise<{ repository: Repository; folder: string; joined: boolean }> {
     return this.enqueue(async () => {
-      this.unreadable = [];
-      for (const device of await this.list(CHANGES)) {
-        for (const name of await this.list(join(CHANGES, device))) {
-          // Google Drive may add its own files and "copy (1)" duplicates.
-          if (!FILE_NAME.test(name)) continue;
-          const path = `${device}/${name}`;
-          if (this.loaded.has(path)) continue;
-          try {
-            const sealed = sealedSchema.parse(JSON.parse(await readFile(join(this.folder, CHANGES, device, name), 'utf8')));
-            const changes = changeSchema.array().parse(JSON.parse(open(this.key, sealed, path).toString('utf8')));
-            changes.forEach((change) => this.log.add(change as Change));
-            this.loaded.add(path);
-          } catch {
-            this.unreadable.push(path);
-          }
-        }
+      const source = await realpath(this.folder);
+      const target = await realpath(chosen);
+      if (isInside(source, target)) throw new SameFolderError();
+      const folder = await placeIn(target);
+      if (folder === source) throw new SameFolderError();
+
+      await this.read();
+      await readVault(source);
+      const vault = await readFile(join(source, VAULT), 'utf8');
+      const joined = await hasVault(folder);
+      const copy = new Repository(folder, this.device, this.key);
+      await copy.read();
+      const existing = new Set(await copy.files());
+      // The same data key means the same household, even if its password has changed since.
+      const same = copy.loaded.size > 0 || (joined ? (await readFile(join(folder, VAULT), 'utf8')) === vault : existing.size === 0);
+      if (!same) throw new OtherHouseholdError();
+
+      // Byte for byte, so that entries saved by a newer version of the app survive.
+      for (const path of await this.files()) {
+        if (existing.has(path)) continue;
+        const [device, name] = path.split('/') as [string, string];
+        const directory = join(folder, CHANGES, device);
+        await mkdir(directory, { recursive: true });
+        await writeAtomically(directory, name, await readFile(join(source, CHANGES, device, name)));
       }
-      return this.state();
+      await copy.read();
+      // This computer may have used the same file number in both folders.
+      await copy.append(this.log.missingFrom(copy.log));
+      await rm(copy.ownMove(), { force: true });
+      // Last, so that an interrupted copy never looks like a complete household.
+      if (!joined) await writeAtomically(folder, VAULT, vault);
+
+      const repository = new Repository(folder, this.device, this.key);
+      await repository.read();
+      await readVault(folder);
+      if (this.log.missingFrom(repository.log).length > 0) throw new Error('The copy is incomplete');
+      return { repository, folder, joined };
+    });
+  }
+
+  /** Tells the computers that still use this folder that this one has left. */
+  markMoved(to: Place, folder: string): Promise<void> {
+    return this.enqueue(async () => {
+      const move: z.infer<typeof moveSchema> = { at: new Date().toISOString(), to, folder: basename(folder) };
+      const directory = join(this.folder, CHANGES, this.device);
+      await mkdir(directory, { recursive: true });
+      const sealed = seal(this.key, Buffer.from(JSON.stringify(move)), `${this.device}/${MOVED}`);
+      await writeAtomically(directory, MOVED, JSON.stringify(sealed));
+    });
+  }
+
+  /** This computer keeps using the folder it had left. */
+  stay(): Promise<State> {
+    return this.enqueue(async () => {
+      await rm(this.ownMove(), { force: true });
+      return this.read();
     });
   }
 
@@ -209,7 +299,51 @@ export class Repository {
   }
 
   state(): State {
-    return { ...this.log.state(), unreadable: this.unreadable };
+    return { ...this.log.state(), unreadable: this.unreadable, moves: this.moves };
+  }
+
+  private async read(): Promise<State> {
+    this.unreadable = [];
+    this.moves = [];
+    for (const path of await this.files()) {
+      if (this.loaded.has(path)) continue;
+      const changes = await this.decrypt(path, changeSchema.array());
+      if (!changes) continue;
+      changes.forEach((change) => this.log.add(change as Change));
+      this.loaded.add(path);
+    }
+    for (const device of await this.list(CHANGES)) {
+      if (!(await this.list(join(CHANGES, device))).includes(MOVED)) continue;
+      const move = await this.decrypt(`${device}/${MOVED}`, moveSchema);
+      if (move) this.moves.push({ ...move, device });
+    }
+    return this.state();
+  }
+
+  /** Paths of change files, as `<device>/<number>.json`. */
+  private async files(): Promise<string[]> {
+    const paths: string[] = [];
+    for (const device of await this.list(CHANGES)) {
+      const names = await this.list(join(CHANGES, device));
+      // Google Drive may add its own files and "copy (1)" duplicates.
+      paths.push(...names.filter((name) => FILE_NAME.test(name)).map((name) => `${device}/${name}`));
+    }
+    return paths;
+  }
+
+  /** Null, and an entry in `unreadable`, when the file is damaged or not there yet. */
+  private async decrypt<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
+    try {
+      const sealed = sealedSchema.parse(JSON.parse(await readFile(join(this.folder, CHANGES, path), 'utf8')));
+      return schema.parse(JSON.parse(open(this.key, sealed, path).toString('utf8')));
+    } catch {
+      this.unreadable.push(path);
+      return null;
+    }
+  }
+
+  private ownMove(): string {
+    return join(this.folder, CHANGES, this.device, MOVED);
   }
 
   private change(mutation: Mutation, replaces: Change[]): Change {

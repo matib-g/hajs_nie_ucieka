@@ -34,6 +34,10 @@ Pomysły na łatwiejszy start i dostęp, również z 24 grudnia 2026 (fragment w
 > * powinna być opcja używania aplikacji bez logowania - jeśli użytkownik tak wybierze na początku
 > * przy pierwszym otwarciu powinien wyświetlać się prostu i krótki samouczek, jak koszystać z aplikacji z informacjami, że dane nigdzie nie są wysyłane itd oraz że kod do odzyskiwania konta można wydrukować z aplikacji zawsze po zalogowaniu oraz inne niezbędne informacje
 
+Z kolejnej listy uwag, 24 grudnia 2026:
+
+> możliwość migracji danych z dysku lokalnego na google drive i odwrotnie
+
 ## 2. Decyzje z wywiadu
 
 Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
@@ -76,6 +80,7 @@ To interpretacje, nie słowa Matiego.
 - „Prognozowana kwota nadwyżki”: dochód na rękę minus wydatki zapłacone, zaplanowane i typowe codzienne wydatki z wcześniejszych miesięcy. Aplikacja podpowiada możliwości, a decyzję podejmuje rodzina.
 - „Mam X PLN, co się stanie”: ile zostanie po wybranym czasie z każdej możliwości osobno, po podatkach i kosztach. Kwoty nie dzielimy między możliwości.
 - „Ustawienie celów finansowych”: kwota, opcjonalny termin i postęp. Cel liczy zapisane przy nim wpłaty albo wartość wybranych aktywów. Wpłata na cel nie przelewa pieniędzy i nie zmienia majątku.
+- „Migracja danych”: aplikacja kopiuje portfel do wybranego folderu, sprawdza kopię i dopiero wtedy się przełącza. Starych plików nie usuwa, a pozostałe komputery dostają informację (`docs/specs/przenoszenie-danych.md`).
 - „Wszystkie popularne duże banki”: PKO BP, Pekao, Erste (dawny Santander), ING, mBank, Millennium, Alior, BNP Paribas, Credit Agricole, VeloBank i Revolut. Aplikacja rozpoznaje kolumny po nazwach, więc nie jest ograniczona do tej listy.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
 
