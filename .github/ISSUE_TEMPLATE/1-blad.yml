@@ -1,0 +1,63 @@
+name: Coś nie działa
+description: Aplikacja się myli, zawiesza albo pokazuje coś dziwnego.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **To zgłoszenie zobaczy każdy.** Nie wklejaj prawdziwych wyciągów, kwot, numerów kont ani nazwisk, także na zrzutach ekranu. Zamień je na zmyślone albo pokaż błąd w trybie demo.
+
+        Hasło lub dane da się odczytać bez uprawnień? Nie pisz o tym tutaj, tylko [zgłoś to prywatnie](https://github.com/matib-g/hajs_nie_ucieka/security/advisories/new).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Co się stało?
+      description: Napisz też, czego się spodziewasz zamiast tego.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Jak to powtórzyć?
+      placeholder: |
+        1. Otwieram „Wydatki”.
+        2. Klikam…
+        3. Widzę…
+    validations:
+      required: true
+  - type: dropdown
+    id: demo
+    attributes:
+      label: Czy to samo dzieje się w trybie demo?
+      options:
+        - Tak
+        - Nie
+        - Nie wiem
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows 11
+        - Windows 10
+        - Linux, uruchomione z kodu
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Wersja aplikacji
+      description: Na Macu kliknij „Hajs nie ucieka” na pasku u góry ekranu, na Windows „Pomoc” u góry okna. Potem wybierz „O aplikacji”.
+      placeholder: 0.2.0
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Prywatność
+      options:
+        - label: W tym zgłoszeniu nie ma prawdziwych danych finansowych ani osobowych.
+          required: true

@@ -120,6 +120,10 @@ npm run test:e2e
 
 The project is built with Claude Code from written [specifications](docs/specs). Their numeric examples are unit tests. Documents in `docs` are in Polish.
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome, in Polish or English. Start with [CONTRIBUTING.md](CONTRIBUTING.md), and report security problems [privately](SECURITY.md). Never post real financial data.
+
 ## License
 
 [MIT](LICENSE). Created by Mateusz Nowicki-Gorol.
