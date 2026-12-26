@@ -20,7 +20,7 @@ Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Change the code
 
-Small fixes can go straight to a pull request. For a first one, look for the [good first issue](https://github.com/matib-g/hajs_nie_ucieka/labels/good%20first%20issue) label.
+Small fixes can go straight to a pull request. If you want something bigger, look for the [help wanted](https://github.com/matib-g/hajs_nie_ucieka/labels/help%20wanted) label. Those tasks need something that an AI tool doesn't have: your own documents, a conversation with someone, your taste or a real measurement. Some of them need no code at all.
 
 Open an issue and wait for an answer before you start on:
 
@@ -61,10 +61,18 @@ npm run dev
    ```
 
    On Linux without a display, use `xvfb-run -a npm run test:e2e` for the last one.
-4. Say what changed and why. If it is visible, add a screenshot from demo mode.
+4. Fill in the template: what changed and why, the proof that it works, and how you used AI. The proof can be a test, a measurement before and after, or a screenshot from demo mode.
 
 GitHub runs the same checks on Linux, and tests the packaged app on macOS and Windows. For new contributors they may wait until the maintainer starts them. Only the maintainer merges changes.
 
-You can use AI tools. This project is built with Claude Code too. Read and test the result first, and be ready to explain it.
+### Working with AI tools
+
+Use them if you like. This project is built with Claude Code too. When code is quick to write, checking it is the part that counts, so every pull request answers three questions:
+
+- **What did you hand over to AI?** The task in your own words is enough. You don't need to paste the whole conversation.
+- **What did you check yourself?** Say what you ran, compared or clicked, not that "tests pass".
+- **What did you reject or change, and why?** If nothing, say so.
+
+If you didn't use AI, write that and answer only the second question. Send only changes that you understand and can explain. A pull request without proof that it works may be closed without a review.
 
 By sending a pull request, you agree to publish your change under the [MIT license](LICENSE).
