@@ -100,6 +100,13 @@ describe('example from docs/specs/import-z-banku.md', () => {
   });
 });
 
+it('knows popular shops and services', () => {
+  const rows = ['INTERMARCHÉ POZNAŃ', 'POLO MARKET 12', 'POLOMARKET', 'EUROSPAR', 'FLIXBUS.PL', 'TRAFICAR', 'BLABLACAR', 'STORYTEL'];
+  const { operations } = read(`Data operacji;Opis operacji;Kwota\n${rows.map((name) => `2026-12-10;${name};-20,00`).join('\n')}`);
+  const { proposals } = planImport(operations, emptyHousehold(), TODAY);
+  expect(proposals.map((item) => item.category)).toEqual(['food', 'food', 'food', 'food', 'transport', 'transport', 'transport', 'fun']);
+});
+
 describe('repeated operations', () => {
   const header = 'Data operacji;Opis operacji;Kwota\n';
   const planFor = (rows: string, known: Expense[]) => planImport(read(header + rows).operations, { ...emptyHousehold(), expense: known }, TODAY).proposals;
