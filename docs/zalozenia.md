@@ -79,6 +79,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Wydania | Darmowe, na GitHubie, bez konta Apple i bez płatnych certyfikatów. Instrukcja dla rodziny: `docs/instalacja.md` |
 | Język | Aplikacja po polsku, kod i README po angielsku |
 | Licencja | MIT |
+| Współtwórcy | Repozytorium jest otwarte dla innych. 26 grudnia Mati zgodził się na zasady dla współtwórców: każdy może zmieniać aplikację u siebie, a do repozytorium trafia tylko to, co Mati zatwierdzi. Szczegóły w `CONTRIBUTING.md` i `SECURITY.md` zaproponował Claude |
 | Informacja o autorze | Na dole aplikacji widać, że stworzył ją Mateusz Nowicki-Gorol. Imię i nazwisko to link do jego profilu na LinkedInie |
 
 ## 3. Jak Claude to rozumie

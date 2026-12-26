@@ -1,0 +1,27 @@
+name: Mam pomysł
+description: Czegoś brakuje albo coś mogłoby działać prościej.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **To zgłoszenie zobaczy każdy**, więc opisz pomysł bez prawdziwych kwot i danych.
+
+        Nie każdy pomysł trafi do aplikacji, bo ma ona zostać prosta. Jeśli chcesz napisać kod, poczekaj najpierw na odpowiedź.
+  - type: textarea
+    id: need
+    attributes:
+      label: Co chcesz zrobić i co Ci w tym przeszkadza?
+      placeholder: Na przykład „Chcę wiedzieć, ile wydajemy na psa, a wszystko trafia do kategorii Inne”.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Jak mogłoby to działać?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Pomoc
+      options:
+        - label: Mogę przygotować tę zmianę w kodzie.
