@@ -719,6 +719,20 @@ test('the demo opens every screen and writes nothing', async ({ world }) => {
   expect(errors).toEqual([]);
 });
 
+test('the keyboard moves along the net worth chart', async ({ world }) => {
+  const { page } = await world.start();
+  await page.getByRole('button', { name: 'Zobacz demo' }).click();
+  const chart = page.getByRole('slider').first();
+  const last = (await chart.getAttribute('aria-valuemax'))!;
+  await chart.focus();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  for (const [key, position] of [['Home', '0'], ['ArrowLeft', '0'], ['ArrowRight', '1'], ['End', last], ['ArrowRight', last]] as const) {
+    await page.keyboard.press(key);
+    await expect(chart).toHaveAttribute('aria-valuenow', position);
+  }
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrolled);
+});
+
 test('children and other reliefs lower the yearly tax', async ({ world }) => {
   const { page } = await world.start();
   await createWallet(page);

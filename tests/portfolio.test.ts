@@ -110,6 +110,9 @@ it('averages OKI value over the months that have passed', () => {
 it('reads Polish amounts', () => {
   expect(parseMoney('1 234,56 zł')).toBe(123_456);
   expect(parseMoney('12.5')).toBe(1_250);
+  expect(parseMoney('1234 PLN')).toBe(123_400);
+  expect(parseMoney('1 234,56 ZŁ')).toBe(123_456);
+  expect(parseMoney('100 EUR')).toBeNull();
   expect(parseMoney('abc')).toBeNull();
   expect(parseMoney('')).toBeNull();
 });

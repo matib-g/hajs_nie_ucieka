@@ -20,7 +20,7 @@ Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## Change the code
 
-Small fixes can go straight to a pull request. For a first one, look for the [good first issue](https://github.com/matib-g/hajs_nie_ucieka/labels/good%20first%20issue) label.
+Small fixes can go straight to a pull request. Looking for an idea? Pick any one task with the [help wanted](https://github.com/matib-g/hajs_nie_ucieka/labels/help%20wanted) label. Each says how hard it is and whether it needs code. Most don't, and doing a part of one already helps.
 
 Open an issue and wait for an answer before you start on:
 
@@ -61,10 +61,10 @@ npm run dev
    ```
 
    On Linux without a display, use `xvfb-run -a npm run test:e2e` for the last one.
-4. Say what changed and why. If it is visible, add a screenshot from demo mode.
+4. Say what changed and how you checked that it works. One sentence or a screenshot from demo mode is enough. If something is missing, we will simply ask.
 
 GitHub runs the same checks on Linux, and tests the packaged app on macOS and Windows. For new contributors they may wait until the maintainer starts them. Only the maintainer merges changes.
 
-You can use AI tools. This project is built with Claude Code too. Read and test the result first, and be ready to explain it.
+You can use AI tools. This project is built with Claude Code too. Just try the result yourself before you send it. If you like, tell us how AI helped, because we are curious what works for others.
 
 By sending a pull request, you agree to publish your change under the [MIT license](LICENSE).

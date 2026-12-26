@@ -59,8 +59,11 @@ export function LineChart(props: { points: ChartPoint[]; label: string; marks?: 
           aria-valuenow={shown}
           aria-valuetext={`${longDate(current.date)}: ${zl(current.value)}`}
           onKeyDown={(event) => {
-            const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-            if (move) setHovered(Math.max(0, Math.min(last, shown + move)));
+            const target = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 0, End: last }[event.key];
+            if (target === undefined) return;
+            // Home and End would also scroll the page.
+            event.preventDefault();
+            setHovered(Math.max(0, Math.min(last, target)));
           }}
           onBlur={() => setHovered(null)}
           onMouseLeave={() => setHovered(null)}

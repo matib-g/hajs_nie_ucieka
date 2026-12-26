@@ -14,9 +14,9 @@ export function roundToPln(grosze: number): number {
   return round(grosze / 100) * 100;
 }
 
-/** Reads "1 234,56" or "1234.56". Returns null for anything that is not a number. */
+/** Reads "1 234,56", "1234.56" or "1234 PLN". Returns null for anything that is not a number. */
 export function parseDecimal(text: string): number | null {
-  const clean = text.replace(/[\s\u00a0\u202f]|zł/g, '').replace(',', '.');
+  const clean = text.replace(/[\s\u00a0\u202f]|zł|pln/gi, '').replace(',', '.');
   if (!/^-?\d+(\.\d+)?$/.test(clean)) return null;
   return Number(clean);
 }

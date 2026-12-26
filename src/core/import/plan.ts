@@ -7,9 +7,9 @@ type Category = Expense['category'];
 
 /** Known shops and services. The first match wins, so narrower names go first. */
 const MERCHANTS: [Category, RegExp][] = [
-  ['food', /\b(uber ?eats|bolt ?food|pyszne|glovo|wolt|biedronka|lidl|zabka|auchan|carrefour|kaufland|dino|netto|stokrotka|lewiatan|aldi|selgros|makro|frisco|delikatesy|piekarnia|cukiernia|restauracja|pizzeria|pizza|sushi|kebab|bistro|cafe|kawiarnia|starbucks|costa|mcdonald ?s?|kfc|burger|subway)\b/],
-  ['fun', /\b(netflix|spotify|hbo|disney|youtube|google play|cinema|multikino|helios|kino|teatr|steam|playstation|nintendo|empik|audioteka|legimi|booking|airbnb|hotel|multisport)\b/],
-  ['transport', /\b(orlen|shell|bp|circle ?k|moya|amic|lotos|pkp|intercity|koleje|polregio|koleo|mpk|ztm|mzk|jakdojade|skycash|mpay|uber|bolt|freenow|parking|autostrada|e ?toll|ryanair|wizz ?air|lot)\b/],
+  ['food', /\b(uber ?eats|bolt ?food|pyszne|glovo|wolt|biedronka|lidl|zabka|auchan|carrefour|kaufland|dino|netto|intermarche|polo ?market|(euro)?spar|stokrotka|lewiatan|aldi|selgros|makro|frisco|delikatesy|piekarnia|cukiernia|restauracja|pizzeria|pizza|sushi|kebab|bistro|cafe|kawiarnia|starbucks|costa|mcdonald ?s?|kfc|burger|subway)\b/],
+  ['fun', /\b(netflix|spotify|hbo|disney|youtube|google play|cinema|multikino|helios|kino|teatr|steam|playstation|nintendo|empik|audioteka|legimi|storytel|booking|airbnb|hotel|multisport)\b/],
+  ['transport', /\b(orlen|shell|bp|circle ?k|moya|amic|lotos|pkp|intercity|koleje|polregio|koleo|mpk|ztm|mzk|jakdojade|skycash|mpay|uber|bolt|freenow|traficar|flixbus|blablacar|parking|autostrada|e ?toll|ryanair|wizz ?air|lot)\b/],
   ['home', /\b(pge|tauron|enea|energa|e on|pgnig|veolia|wodociagi|orange|t mobile|polkomtel|upc|vectra|netia|inea|czynsz|wspolnota|spoldzielnia|administracja|ikea|leroy|castorama|obi|jysk|agata|black red white)\b/],
   ['instalments', /\b(rata|raty|kredyt\w*|leasing\w*)\b/],
 ];
