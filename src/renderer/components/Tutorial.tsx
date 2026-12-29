@@ -32,7 +32,7 @@ const STEPS: Step[] = [
     pattern: 'income',
     points: [
       { icon: 'home', lead: 'Aplikacja nigdzie nie wysyła Waszych danych.', text: 'Nie ma konta ani serwera. Pliki leżą w folderze, który sami wybieracie.' },
-      { icon: 'chart', lead: 'Internet służy tylko do notowań.', text: 'Aplikacja pyta NBP o kursy i złoto, a jeśli zechcecie, Yahoo albo EODHD o ceny ETF-ów i akcji. Nie wysyła kwot ani liczby sztuk.' },
+      { icon: 'chart', lead: 'Internet służy tylko do notowań.', text: 'Aplikacja pyta NBP o kursy i złoto, a jeśli zechcecie, Yahoo albo EODHD o ceny ETF-ów, akcji i innych kruszców. Nie wysyła kwot ani liczby sztuk.' },
       { icon: 'people', lead: 'Rodzina może mieć wspólny folder.', text: 'Na Dysku Google jego program wysyła pliki do Google i na Wasze komputery.' },
     ],
   },

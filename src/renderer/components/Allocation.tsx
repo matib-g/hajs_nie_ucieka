@@ -1,32 +1,49 @@
 import { useState } from 'react';
-import { ASSET_CLASSES, type Asset } from '../../core/model';
-import { allocation, type Share } from '../../core/portfolio';
-import { CLASS_NAMES, percent, zl } from '../format';
+import type { Asset, AssetKind } from '../../core/model';
+import { allocation, groupOf, GROUPS, type Group } from '../../core/portfolio';
+import { GROUP_NAMES, KIND_PLURALS, percent, zl } from '../format';
 import { Segmented } from './ui';
 
-/** The colour belongs to the class, so filtering never repaints the others. */
-export const classColor = (name: Asset['class']) => `var(--c${ASSET_CLASSES.indexOf(name) + 1})`;
+/** The colour belongs to the group, so filtering never repaints the others. */
+export const groupColor = (group: Group) => `var(--c${GROUPS.indexOf(group) + 1})`;
 const GAP = 0.7;
 
-export function Allocation({ items }: { items: { name: string; class: Asset['class']; value: number }[] }) {
+type Item = Pick<Asset, 'class' | 'type' | 'name'> & { value: number };
+/** A group, or one kind of asset inside it. */
+interface Active {
+  group: Group;
+  kind: AssetKind | null;
+}
+
+export function Allocation({ items }: { items: Item[] }) {
   const [withProperty, setWithProperty] = useState(true);
-  const [active, setActive] = useState<Asset['class'] | null>(null);
+  const [active, setActive] = useState<Active | null>(null);
   const hasProperty = items.some((item) => item.class === 'property' && item.value > 0);
   const hasOther = items.some((item) => item.class !== 'property' && item.value > 0);
   const all = withProperty || !hasProperty || !hasOther;
   const visible = all ? items : items.filter((item) => item.class !== 'property');
   const shares = allocation(visible);
   const total = shares.reduce((sum, share) => sum + share.value, 0);
-  const selected = shares.find((share) => share.class === active);
 
+  /** A group with one kind of asset is called by that kind, because "Lokaty" says more than "Konta i lokaty". */
+  const nameOf = ({ group, parts }: (typeof shares)[number]) =>
+    parts.length === 1 && (group === 'account' || group === 'fund') && parts[0]!.kind !== group ? KIND_PLURALS[parts[0]!.kind] : GROUP_NAMES[group];
+  const isActive = (group: Group, kind: AssetKind) => active?.group === group && (active.kind === null || active.kind === kind);
+  const activeShare = shares.find((share) => share.group === active?.group);
+  const activePart = activeShare?.parts.find((part) => part.kind === active?.kind);
+  const selected = activeShare && { name: activePart ? KIND_PLURALS[activePart.kind] : nameOf(activeShare), ...(activePart ?? activeShare) };
+
+  // Kinds of one group share its colour and are told apart by the gaps.
+  const pieces = shares.flatMap((share) => share.parts.map((part) => ({ group: share.group, ...part })));
   let start = 0;
-  const arcs = shares.map((share) => {
-    const arc = { share, offset: -(start + (shares.length > 1 ? GAP / 2 : 0)) };
-    start += share.percent;
+  const arcs = pieces.map((piece) => {
+    const arc = { piece, offset: -(start + (pieces.length > 1 ? GAP / 2 : 0)) };
+    start += piece.percent;
     return arc;
   });
-  const members = (share: Share) =>
-    visible.filter((item) => item.class === share.class && item.value > 0 && item.name !== CLASS_NAMES[share.class]).map((item) => item.name).join(', ');
+  const members = (group: Group, name: string) =>
+    visible.filter((item) => groupOf(item) === group && item.value > 0 && item.name !== name).map((item) => item.name).join(', ');
+  const hover = (next: Active) => ({ onMouseEnter: () => setActive(next), onMouseLeave: () => setActive(null) });
 
   return (
     <section className="card">
@@ -49,32 +66,31 @@ export function Allocation({ items }: { items: { name: string; class: Asset['cla
       </div>
       <div className="row" style={{ gap: '24px 44px' }}>
         <div className="donut">
-          <svg role="img" aria-label={shares.map((share) => `${CLASS_NAMES[share.class]} ${percent(share.percent)}`).join(', ')} viewBox="0 0 120 120" style={{ display: 'block', width: '100%' }}>
+          <svg role="img" aria-label={shares.map((share) => `${nameOf(share)} ${percent(share.percent)}`).join(', ')} viewBox="0 0 120 120" style={{ display: 'block', width: '100%' }}>
             <circle cx="60" cy="60" r="57" fill="none" stroke="var(--line)" strokeWidth="3" strokeDasharray="1 2" />
             <g transform="rotate(-90 60 60)">
-              {arcs.map(({ share, offset }) => (
+              {arcs.map(({ piece, offset }) => (
                 <circle
-                  key={share.class}
+                  key={`${piece.group} ${piece.kind}`}
                   className="arc"
                   cx="60"
                   cy="60"
                   r="43"
                   pathLength={100}
                   fill="none"
-                  stroke={classColor(share.class)}
-                  strokeWidth={active === share.class ? 17 : 13}
-                  strokeDasharray={`${shares.length > 1 ? Math.max(0.2, share.percent - GAP) : 100} 200`}
+                  stroke={groupColor(piece.group)}
+                  strokeWidth={isActive(piece.group, piece.kind) ? 17 : 13}
+                  strokeDasharray={`${pieces.length > 1 ? Math.max(0.2, piece.percent - GAP) : 100} 200`}
                   strokeDashoffset={offset}
-                  opacity={active === null || active === share.class ? 1 : 0.35}
-                  onMouseEnter={() => setActive(share.class)}
-                  onMouseLeave={() => setActive(null)}
+                  opacity={active === null || isActive(piece.group, piece.kind) ? 1 : 0.35}
+                  {...hover({ group: piece.group, kind: piece.kind })}
                 />
               ))}
             </g>
           </svg>
           <div className="middle">
             <div className="small muted" style={{ maxWidth: 130, lineHeight: 1.2 }}>
-              {selected ? CLASS_NAMES[selected.class] : all ? 'Wszystkie aktywa' : 'Bez nieruchomości'}
+              {selected ? selected.name : all ? 'Wszystkie aktywa' : 'Bez nieruchomości'}
             </div>
             <div className="serif" style={{ fontSize: selected ? 34 : 26, lineHeight: 1.2, fontWeight: 700 }}>
               {selected ? percent(selected.percent) : zl(total)}
@@ -84,16 +100,32 @@ export function Allocation({ items }: { items: { name: string; class: Asset['cla
         </div>
         <div style={{ flex: '1 1 340px', minWidth: 0 }}>
           {shares.map((share) => (
-            <div key={share.class} className={active === share.class ? 'share active' : 'share'} onMouseEnter={() => setActive(share.class)} onMouseLeave={() => setActive(null)}>
-              <span className="swatch" style={{ background: classColor(share.class) }} />
-              <span className="grow">
-                <span className="line-title">{CLASS_NAMES[share.class]}</span>
-                <span className="line-note">{members(share)}</span>
-              </span>
-              <span className="nowrap">{zl(share.value)}</span>
-              <strong className="right nowrap" style={{ width: 66 }}>
-                {percent(share.percent)}
-              </strong>
+            <div key={share.group} data-testid={`share-${share.group}`}>
+              <div className={active?.group === share.group && active.kind === null ? 'share active' : 'share'} {...hover({ group: share.group, kind: null })}>
+                <span className="swatch" style={{ background: groupColor(share.group) }} />
+                <span className="grow">
+                  <span className="line-title">{nameOf(share)}</span>
+                  {share.parts.length === 1 && <span className="line-note">{members(share.group, nameOf(share))}</span>}
+                </span>
+                <span className="nowrap">{zl(share.value)}</span>
+                <strong className="right nowrap" style={{ width: 66 }}>
+                  {percent(share.percent)}
+                </strong>
+              </div>
+              {share.parts.length > 1 &&
+                share.parts.map((part) => (
+                  <div
+                    key={part.kind}
+                    className={active?.group === share.group && active.kind === part.kind ? 'share part active' : 'share part'}
+                    {...hover({ group: share.group, kind: part.kind })}
+                  >
+                    <span className="grow">{KIND_PLURALS[part.kind]}</span>
+                    <span className="nowrap">{zl(part.value)}</span>
+                    <span className="right nowrap" style={{ width: 66 }}>
+                      {percent(part.percent)}
+                    </span>
+                  </div>
+                ))}
             </div>
           ))}
         </div>

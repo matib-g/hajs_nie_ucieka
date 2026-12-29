@@ -2,7 +2,7 @@ import { addMonths, monthOf, yearOf, type IsoDate, type IsoMonth } from './dates
 import { summariseMonths, type MonthSummary, type Occurrence } from './expenses';
 import { EXPENSE_CATEGORIES, type Expense, type Household } from './model';
 import { round } from './money';
-import { assetValueOn, eventsOf } from './portfolio';
+import { assetValueOn, eventsOf, isAccount } from './portfolio';
 import { monthlyNet } from './tax';
 import { taxRules } from './taxRules';
 
@@ -86,6 +86,6 @@ export function adjustable(month: MonthSummary): Occurrence[] {
 /** Money on ordinary accounts and deposits. Tax-advantaged accounts are left out, because withdrawals have consequences. */
 export function availableSavings(data: Household, today: IsoDate): number {
   return data.asset
-    .filter((asset) => asset.class === 'account' && asset.account === 'regular')
+    .filter((asset) => isAccount(asset) && asset.account === 'regular')
     .reduce((total, asset) => total + assetValueOn(asset, eventsOf(data, asset.id), data, today), 0);
 }

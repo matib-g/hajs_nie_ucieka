@@ -1,7 +1,8 @@
 import { addMonths, endOfMonth, monthOf, type IsoDate } from './dates';
 import { bondValue, BOND_FACE_VALUE } from './bonds';
 import { balanceOn, instalmentsOf } from './loans';
-import { ASSET_CLASSES, type Asset, type AssetEvent, type Household, type Prices, type Quote } from './model';
+import { listingOf } from './market';
+import { ASSET_TYPES, kindOf, type Asset, type AssetEvent, type AssetKind, type Household, type Prices, type Quote } from './model';
 import { round } from './money';
 
 const byDate = <T extends { date: IsoDate }>(items: T[]) => [...items].sort((a, b) => a.date.localeCompare(b.date));
@@ -24,7 +25,7 @@ export interface Price {
   /** PLN grosze for one unit, not rounded. */
   value: number;
   date: IsoDate;
-  /** quote: gold from NBP; market: a closing price from an exchange. */
+  /** quote: gold from NBP; market: a closing price of a listing or a metal. */
   source: 'manual' | 'quote' | 'market' | 'purchase';
 }
 
@@ -41,6 +42,22 @@ const rateOn = (quotes: Quote[], currency: Asset['currency'], date: IsoDate): nu
   currency === 'PLN' ? 1 : (lastQuote(quotes, currency, date)?.value ?? null);
 
 /**
+ * PLN for one unit of an account's currency. A balance older than the oldest known rate uses that
+ * rate, because the alternative is an account that looks empty. Null when no rate is known at all.
+ */
+export function accountRate(currency: Asset['currency'], quotes: Quote[], date: IsoDate): { value: number; date: IsoDate } | null {
+  const last = currency === 'PLN' ? null : lastQuote(quotes, currency, date);
+  if (last) return last;
+  const all = quotes.filter((quote) => quote.symbol === currency);
+  return all.reduce<Quote | null>((first, quote) => (!first || quote.date < first.date ? quote : first), null);
+}
+
+/** Whether the value is a number of units times a price. */
+export const isPriced = (asset: Pick<Asset, 'class'>): boolean => asset.class === 'fund' || asset.class === 'gold' || asset.class === 'metal';
+/** Whether the value is a balance that deposits raise and withdrawals lower. */
+export const isAccount = (asset: Pick<Asset, 'class'>): boolean => asset.class === 'account' || asset.class === 'foreign';
+
+/**
  * The newest known price wins. On the same day a manual price beats a quote,
  * and a quote beats the price implied by a purchase.
  */
@@ -54,10 +71,11 @@ export function priceOn(asset: Asset, events: AssetEvent[], prices: Prices, date
     if (quote) candidates.push({ value: quote.value * 100, date: quote.date, source: 'quote' });
   }
 
-  if (asset.class === 'fund' && asset.listing) {
-    const quote = lastQuote(prices.marketQuote, asset.listing.symbol, date);
+  const listed = listingOf(asset);
+  if (listed) {
+    const quote = lastQuote(prices.marketQuote, listed.listing.symbol, date);
     const rate = quote && rateOn(prices.quote, quote.currency, date);
-    if (rate) candidates.push({ value: quote.price * 100 * rate, date: quote.date, source: 'market' });
+    if (rate) candidates.push({ value: (quote.price * 100 * rate) / listed.units, date: quote.date, source: 'market' });
   }
 
   const manual = events.findLast((event) => event.kind === 'price' && event.date <= date);
@@ -69,7 +87,7 @@ export function priceOn(asset: Asset, events: AssetEvent[], prices: Prices, date
 }
 
 export function assetValueOn(asset: Asset, events: AssetEvent[], prices: Prices, date: IsoDate): number {
-  if (asset.class === 'fund' || asset.class === 'gold') {
+  if (isPriced(asset)) {
     const units = unitsOn(events, date);
     if (units === 0) return 0;
     return round(units * (priceOn(asset, events, prices, date)?.value ?? 0));
@@ -88,6 +106,12 @@ export function assetValueOn(asset: Asset, events: AssetEvent[], prices: Prices,
     return value;
   }
 
+  const balance = ownValueOn(asset, events, date);
+  return asset.class === 'foreign' ? round(balance * (accountRate(asset.currency, prices.quote, date)?.value ?? 0)) : balance;
+}
+
+/** The typed value or balance with later transactions, in the asset's own currency. */
+export function ownValueOn(asset: Asset, events: AssetEvent[], date: IsoDate): number {
   let value = 0;
   const valued = events.findLast((event) => event.kind === 'value' && event.date <= date);
   if (valued) value = valued.amount;
@@ -95,14 +119,14 @@ export function assetValueOn(asset: Asset, events: AssetEvent[], prices: Prices,
     // A valuation describes the end of its day, so same-day transactions are already in it.
     if (event.date > date || (valued && event.date <= valued.date)) continue;
     if (event.kind === 'buy') value += event.amount;
-    if (event.kind === 'sell') value = asset.class === 'account' ? value - event.amount : 0;
+    if (event.kind === 'sell') value = isAccount(asset) ? value - event.amount : 0;
   }
   return Math.max(0, value);
 }
 
 export interface AssetResult {
   value: number;
-  /** Money put in minus money taken out. Null when no purchase was recorded. */
+  /** Money put in minus money taken out. Null when no purchase was recorded, and for a foreign account. */
   cost: number | null;
   gain: number | null;
 }
@@ -112,9 +136,19 @@ export function assetResult(asset: Asset, events: AssetEvent[], prices: Prices, 
   const sum = (kind: AssetEvent['kind']) =>
     events.filter((event) => event.kind === kind && event.date <= date).reduce((total, e) => total + e.amount, 0);
   const bought = sum('buy');
-  if (bought === 0) return { value, cost: null, gain: null };
+  if (bought === 0 || asset.class === 'foreign') return { value, cost: null, gain: null };
   const cost = bought - sum('sell');
   return { value, cost, gain: value - cost };
+}
+
+/** Money put into an asset after `since` in PLN, so a deposit never looks like a gain. */
+export function newMoney(asset: Asset, events: AssetEvent[], prices: Prices, since: IsoDate): number {
+  return events
+    .filter((event) => event.date > since && (event.kind === 'buy' || event.kind === 'sell'))
+    .reduce((sum, event) => {
+      const rate = asset.class === 'foreign' ? (accountRate(asset.currency, prices.quote, event.date)?.value ?? 0) : 1;
+      return sum + round(event.amount * rate) * (event.kind === 'buy' ? 1 : -1);
+    }, 0);
 }
 
 export interface Snapshot {
@@ -153,19 +187,39 @@ export function netWorthHistory(data: Household, dates: IsoDate[]): Snapshot[] {
   }));
 }
 
+/** Groups of the breakdown. Foreign accounts belong to accounts, and all metals go together. */
+export const GROUPS = ['property', 'fund', 'account', 'car', 'bond', 'metal', 'other'] as const;
+export type Group = (typeof GROUPS)[number];
+
+export function groupOf({ class: name }: Pick<Asset, 'class'>): Group {
+  if (name === 'foreign') return 'account';
+  return name === 'gold' ? 'metal' : name;
+}
+
+/** The order of kinds inside a group. Assets without a type come last. */
+const KIND_ORDER: AssetKind[] = ['gold', ...ASSET_TYPES, 'foreign'];
+const place = (kind: AssetKind) => (KIND_ORDER.includes(kind) ? KIND_ORDER.indexOf(kind) : KIND_ORDER.length);
+
 export interface Share {
-  class: Asset['class'];
+  group: Group;
   value: number;
   percent: number;
+  /** The same money by the exact kind of asset. */
+  parts: { kind: AssetKind; value: number; percent: number }[];
 }
 
 /** Shares of the total assets. Debts do not reduce them. */
-export function allocation(items: { class: Asset['class']; value: number }[]): Share[] {
+export function allocation(items: (Pick<Asset, 'class' | 'type'> & { value: number })[]): Share[] {
   const total = items.reduce((sum, item) => sum + item.value, 0);
-  return ASSET_CLASSES.map((name) => {
-    const value = items.filter((item) => item.class === name).reduce((sum, item) => sum + item.value, 0);
-    return { class: name, value, percent: total === 0 ? 0 : (value / total) * 100 };
-  }).filter((share) => share.value > 0);
+  const share = (members: typeof items) => {
+    const value = members.reduce((sum, item) => sum + item.value, 0);
+    return { value, percent: total === 0 ? 0 : (value / total) * 100 };
+  };
+  return GROUPS.map((group) => {
+    const members = items.filter((item) => groupOf(item) === group && item.value > 0);
+    const kinds = [...new Set(members.map(kindOf))].sort((a, b) => place(a) - place(b));
+    return { group, ...share(members), parts: kinds.map((kind) => ({ kind, ...share(members.filter((item) => kindOf(item) === kind)) })) };
+  }).filter((item) => item.value > 0);
 }
 
 /** Average month-end value of one person's OKI assets, from January to today or to the end of the year. */

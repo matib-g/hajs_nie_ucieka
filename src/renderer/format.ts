@@ -1,5 +1,6 @@
 import { dayOf, type IsoDate, type IsoMonth } from '../core/dates';
-import type { Asset, Expense, Income } from '../core/model';
+import { kindOf, type Asset, type AssetKind, type Expense, type Income } from '../core/model';
+import type { Group } from '../core/portfolio';
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const MONTHS_GENITIVE = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
@@ -19,6 +20,10 @@ export function zlGr(grosze: number): string {
   const cents = String(value % 100).padStart(2, '0');
   return `${grosze < 0 ? '−' : ''}${group(String(Math.floor(value / 100)))},${cents}\u00a0zł`;
 }
+
+/** An amount in any currency: 1 234,50 EUR */
+export const inCurrency = (hundredths: number, currency: Asset['currency']) =>
+  currency === 'PLN' ? zlGr(hundredths) : zlGr(hundredths).replace(/zł$/, currency);
 
 export const number = (value: number, digits = 6) =>
   new Intl.NumberFormat('pl-PL', { maximumFractionDigits: digits }).format(value);
@@ -56,14 +61,78 @@ export function duration(months: number): string {
     .join(' i ');
 }
 
-export const CLASS_NAMES: Record<Asset['class'], string> = {
+/** Groups of the breakdown. */
+export const GROUP_NAMES: Record<Group, string> = {
   property: 'Nieruchomości',
   fund: 'ETF-y i akcje',
   account: 'Konta i lokaty',
   car: 'Samochody',
   bond: 'Obligacje',
-  gold: 'Złoto',
+  metal: 'Kruszce',
+  other: 'Inne',
 };
+
+/** One asset, in forms and next to its name. */
+export const KIND_NAMES: Record<AssetKind, string> = {
+  checking: 'Konto osobiste',
+  savings: 'Konto oszczędnościowe',
+  deposit: 'Lokata',
+  foreign: 'Konto walutowe',
+  account: 'Konto lub lokata',
+  etf: 'ETF',
+  stock: 'Akcje',
+  fund: 'ETF lub akcje',
+  bond: 'Obligacje skarbowe',
+  property: 'Nieruchomość',
+  car: 'Samochód',
+  gold: 'Złoto',
+  silver: 'Srebro',
+  platinum: 'Platyna',
+  palladium: 'Pallad',
+  metal: 'Inny kruszec',
+  other: 'Inne: zegarek, sztuka, kolekcja',
+};
+
+/** Many assets of one kind, in the breakdown. */
+export const KIND_PLURALS: Record<AssetKind, string> = {
+  ...KIND_NAMES,
+  checking: 'Konta osobiste',
+  savings: 'Konta oszczędnościowe',
+  deposit: 'Lokaty',
+  foreign: 'Konta walutowe',
+  account: 'Pozostałe konta',
+  etf: 'ETF-y',
+  fund: 'Pozostałe ETF-y i akcje',
+};
+
+/** What an asset is, for a line of text: "Lokata", "ETF na IKE" or "Konto IKE". */
+export function describeKind(asset: Pick<Asset, 'class' | 'type' | 'account'>): string {
+  if (asset.class === 'other') return 'Inne';
+  if (asset.account === 'regular') return KIND_NAMES[kindOf(asset)];
+  return asset.class === 'account' && asset.type === null ? `Konto ${asset.account}` : `${KIND_NAMES[kindOf(asset)]} na ${asset.account}`;
+}
+
+export const CURRENCY_NAMES: Record<Asset['currency'], string> = {
+  PLN: 'złoty',
+  EUR: 'euro',
+  USD: 'dolar amerykański',
+  GBP: 'funt szterling',
+  CHF: 'frank szwajcarski',
+  CZK: 'korona czeska',
+  NOK: 'korona norweska',
+  SEK: 'korona szwedzka',
+  DKK: 'korona duńska',
+  HUF: 'forint',
+  RON: 'lej rumuński',
+  UAH: 'hrywna',
+  TRY: 'lira turecka',
+  CAD: 'dolar kanadyjski',
+  AUD: 'dolar australijski',
+  JPY: 'jen',
+};
+
+/** Suggestions only. Any other name can be typed. */
+export const BANKS = ['Alior Bank', 'BNP Paribas', 'Credit Agricole', 'Erste', 'ING', 'mBank', 'Millennium', 'Pekao', 'PKO BP', 'Revolut', 'VeloBank'];
 
 export const CATEGORY_NAMES: Record<Expense['category'], string> = {
   home: 'Dom',

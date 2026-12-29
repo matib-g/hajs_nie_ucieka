@@ -21,13 +21,13 @@ describe('examples from docs/specs/pierwsza-wersja.md', () => {
 
   it('splits assets into classes', () => {
     const shares = allocation([
-      { class: 'property', value: pln(460_000) },
-      { class: 'property', value: pln(230_000) },
-      { class: 'fund', value: pln(115_950) },
-      { class: 'account', value: pln(68_400) },
-      { class: 'car', value: pln(58_000) },
-      { class: 'bond', value: pln(42_300) },
-      { class: 'gold', value: pln(26_900) },
+      { class: 'property', type: null, value: pln(460_000) },
+      { class: 'property', type: null, value: pln(230_000) },
+      { class: 'fund', type: null, value: pln(115_950) },
+      { class: 'account', type: null, value: pln(68_400) },
+      { class: 'car', type: null, value: pln(58_000) },
+      { class: 'bond', type: null, value: pln(42_300) },
+      { class: 'gold', type: null, value: pln(26_900) },
     ]);
     expect(shares.map((share) => share.percent.toFixed(1))).toEqual(['68.9', '11.6', '6.8', '5.8', '4.2', '2.7']);
   });

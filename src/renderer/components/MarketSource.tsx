@@ -27,7 +27,7 @@ export function MarketSource() {
   return (
     <>
       <fieldset className="choices" disabled={phase === 'demo'}>
-        <legend>Ceny ETF-ów i akcji</legend>
+        <legend>Ceny ETF-ów, akcji, srebra, platyny i palladu</legend>
         {OPTIONS.map(({ value, label, note }) => (
           <label key={value} className="choice">
             <input

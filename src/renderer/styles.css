@@ -11,17 +11,17 @@
 @import '@fontsource/brygada-1918/latin-700.css';
 @import '@fontsource/brygada-1918/latin-ext-700.css';
 
-/* Themes. --c1 to --c6 colour asset classes in the order of ASSET_CLASSES. */
+/* Themes. --c1 to --c7 colour the breakdown of assets in the order of GROUPS. */
 .light {
   color-scheme: light;
   --bg: #f4f8f5; --card: #ffffff; --soft: #e6efe9; --ink: #14231c; --mut: #50625a; --line: #d6e1da;
-  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #b0408f;
   --bad: #b3261e; --stake: #8a9790;
 }
 .dark {
   color-scheme: dark;
   --bg: #101815; --card: #191f1c; --soft: #232e29; --ink: #ecf3ef; --mut: #a5b7ae; --line: #2e3b35;
-  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #c05fa5;
   --bad: #ff9c92; --stake: #6d7c74;
 }
 
@@ -220,6 +220,7 @@ input[type='range'] { width: 100%; height: 44px; margin: 0; accent-color: var(--
 .donut .middle { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
 .share { padding: 9px 10px; border-radius: 10px; display: flex; align-items: center; gap: 12px; }
 .share.active { background: var(--soft); }
+.share.part { padding: 5px 10px 5px 36px; font-size: 15px; }
 .months { display: flex; gap: 6px; min-width: 660px; }
 .month { flex: 1 1 0; min-width: 0; padding: 8px 2px; border: 0; border-radius: 12px; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; }
 .month[aria-pressed='true'] { background: var(--soft); }

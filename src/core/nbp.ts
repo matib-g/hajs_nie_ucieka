@@ -38,6 +38,8 @@ export function quotesToSave(fetched: Quote[], known: Quote[]): Quote[] {
 export function neededSymbols(assets: Pick<Asset, 'class' | 'currency' | 'listing'>[]): Quote['symbol'][] {
   const symbols = assets.flatMap((asset) => {
     if (asset.class === 'gold') return ['XAU' as const];
+    // Other metals are quoted in dollars.
+    if (asset.class === 'metal') return ['USD' as const];
     const listed = asset.class === 'fund' ? asset.listing?.currency : undefined;
     return [asset.currency, ...(listed ? [listed === 'GBX' ? ('GBP' as const) : listed] : [])];
   });

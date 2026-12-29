@@ -11,10 +11,24 @@ const taxYear = z.number().int().min(2000).max(2100);
 
 export const personSchema = z.object({ id, name });
 
-export const ASSET_CLASSES = ['property', 'fund', 'account', 'car', 'bond', 'gold'] as const;
+/**
+ * What decides how an asset is valued. `foreign` (an account in another currency) and `metal`
+ * (anything but gold) are classes of their own, so that a version of the app which does not know
+ * them reports an unreadable file instead of counting euros as zlotys or silver as gold.
+ */
+export const ASSET_CLASSES = ['property', 'fund', 'account', 'car', 'bond', 'gold', 'foreign', 'metal', 'other'] as const;
+/** What an asset of these classes is exactly. The other classes need no type. */
+export const TYPES_OF = {
+  account: ['checking', 'savings', 'deposit'],
+  fund: ['etf', 'stock'],
+  metal: ['silver', 'platinum', 'palladium'],
+} as const satisfies Partial<Record<(typeof ASSET_CLASSES)[number], string[]>>;
+export const ASSET_TYPES = [...TYPES_OF.account, ...TYPES_OF.fund, ...TYPES_OF.metal] as const;
 export const ACCOUNT_TYPES = ['regular', 'IKE', 'IKZE', 'OKI'] as const;
 export const OKI_KINDS = ['investment', 'savings', 'other'] as const;
-export const CURRENCIES = ['PLN', 'EUR', 'USD', 'GBP', 'CHF'] as const;
+/** Currencies with a daily rate in table A of the Polish central bank. */
+export const FOREIGN_CURRENCIES = ['EUR', 'USD', 'GBP', 'CHF', 'CZK', 'NOK', 'SEK', 'DKK', 'HUF', 'RON', 'UAH', 'TRY', 'CAD', 'AUD', 'JPY'] as const;
+export const CURRENCIES = ['PLN', ...FOREIGN_CURRENCIES] as const;
 
 /** Where the price of a fund or share comes from. GBX is a penny, a hundredth of a pound. */
 export const listingSchema = z.object({
@@ -27,6 +41,10 @@ export const assetSchema = z.object({
   id,
   name,
   class: z.enum(ASSET_CLASSES),
+  /** Null when nobody has said yet. Missing in data from older versions. */
+  type: z.enum(ASSET_TYPES).nullable().default(null),
+  /** Where an account is kept. Missing in data from older versions. */
+  bank: z.string().trim().min(1).max(60).nullable().default(null),
   account: z.enum(ACCOUNT_TYPES),
   /** Null means the asset belongs to the whole household. */
   personId: id.nullable(),
@@ -47,6 +65,7 @@ export const assetEventSchema = z.object({
    * buy / sell: a transaction; `amount` is what was paid or received in PLN.
    * value: a manual valuation or balance in PLN.
    * price: a price of one unit in the asset's currency.
+   * On a foreign account every amount is in the account's currency.
    */
   kind: z.enum(['buy', 'sell', 'value', 'price']),
   amount: money,
@@ -56,7 +75,7 @@ export const assetEventSchema = z.object({
 /** A public market quote in PLN: a currency, or XAU for one gram of pure gold. */
 export const quoteSchema = z.object({
   id,
-  symbol: z.enum(['EUR', 'USD', 'GBP', 'CHF', 'XAU']),
+  symbol: z.enum([...FOREIGN_CURRENCIES, 'XAU']),
   date,
   value: z.number().positive().max(1e9),
 });
@@ -244,6 +263,8 @@ export const schemas = {
 
 export type Person = z.infer<typeof personSchema>;
 export type Asset = z.infer<typeof assetSchema>;
+/** The most exact name of what an asset is. A class stands for itself when it has no types, or when the type is unknown. */
+export type AssetKind = Asset['class'] | NonNullable<Asset['type']>;
 export type AssetEvent = z.infer<typeof assetEventSchema>;
 export type Quote = z.infer<typeof quoteSchema>;
 export type Listing = z.infer<typeof listingSchema>;
@@ -273,6 +294,22 @@ export type Household = { [T in EntityType]: EntityOf<T>[] } & {
   marketQuote: MarketQuote[];
 };
 export type Prices = Pick<Household, 'quote' | 'marketQuote'>;
+
+export const kindOf = ({ class: name, type }: Pick<Asset, 'class' | 'type'>): AssetKind => type ?? name;
+
+/** The other way round, for a form that asks only for the kind. */
+export function fromKind(kind: AssetKind): Pick<Asset, 'class' | 'type'> {
+  const type = ASSET_TYPES.find((item) => item === kind) ?? null;
+  const parent = Object.entries(TYPES_OF).find(([, types]) => (types as readonly string[]).includes(kind))?.[0];
+  return { class: (parent ?? kind) as Asset['class'], type };
+}
+
+/**
+ * Whether the asset was saved before its class had types, so the family can still say what it is.
+ * An IKE, IKZE or OKI account entered as one balance is fine without a type.
+ */
+export const needsType = (asset: Pick<Asset, 'class' | 'type' | 'account'>): boolean =>
+  asset.type === null && (asset.class === 'account' ? asset.account === 'regular' : asset.class in TYPES_OF);
 
 export const ENTITY_TYPES = Object.keys(schemas) as EntityType[];
 

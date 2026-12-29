@@ -13,7 +13,7 @@ Rodzina otwiera program i w kilka sekund wie, ile ma, ile jest winna i czy mają
 3. **Zobowiązanie:** wykres salda, raty z podziałem na kapitał i odsetki, data spłaty, harmonogram i kalkulator nadpłaty.
 4. **Wydatki:** miesiące obok siebie, zapłacone i zaplanowane wydatki, kategorie, lista na wybrany miesiąc, wydatki cykliczne i jeden formularz dodawania.
 5. **Dochody i podatek:** lista stałych dochodów, dodawanie kolejnych, podatek za rok i jego wyliczenie krok po kroku.
-6. **Konta podatkowe:** wpłaty i pozostały limit IKE i IKZE dla każdej osoby, szacowany podatek od OKI.
+6. **Konta podatkowe:** aktywa na IKE, IKZE i OKI z wartością, wpłaty i pozostały limit IKE i IKZE dla każdej osoby, szacowany podatek od OKI.
 7. **Ustawienia:** folder danych, klucz odzyskiwania, osoby, źródła notowań.
 
 Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”. Imię i nazwisko to link do profilu autora na LinkedInie. Otwiera się w przeglądarce, a okno aplikacji nie może otworzyć żadnego innego adresu.
@@ -33,11 +33,13 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”. Imię 
 
 | Typ aktywa | Skąd wartość |
 | --- | --- |
-| Konto, lokata | Saldo wpisane ręcznie, odsetki lokaty według oprocentowania |
+| Konto, lokata | Saldo wpisane ręcznie |
 | ETF, akcje | Liczba sztuk × cena × kurs NBP |
 | Obligacje skarbowe | Wartość nominalna i odsetki narosłe do dziś |
 | Złoto | Gramy czystego złota × cena NBP. Cena w skupie może być inna |
 | Nieruchomość, samochód | Wycena wpisana ręcznie |
+
+Konta walutowe, pozostałe kruszce, inne rzeczy i dokładniejszy podział opisuje `rodzaje-aktywow.md`.
 
 ### Zobowiązania
 
@@ -81,6 +83,7 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”. Imię 
 
 - Limity i stawki pochodzą z `docs/zasady-podatkowe.md` i mają rok obowiązywania.
 - Limit IKE i IKZE liczymy osobno dla każdej osoby.
+- Wartość konta i tegoroczne wpłaty to dwa osobne wpisy. Wartość liczy się do majątku, a wpłaty zmniejszają pozostały limit. Aplikacja nie zgaduje wpłat z wartości ani z zakupów, tylko o nie pyta, gdy konto ma wartość, a w tym roku nie ma żadnej wpłaty.
 - Podatek od OKI jest szacunkiem na podstawie średniej wartości w roku.
 
 ### Dane

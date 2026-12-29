@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { AUTHOR_PAGE } from '../src/shared';
@@ -30,7 +30,7 @@ test('a family adds an asset, a loan and expenses, and sees them after a restart
 
   await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
   await page.getByLabel('Nazwa').fill('Konto wspólne');
-  await page.getByLabel('Wartość w PLN').fill('500 000');
+  await page.getByLabel('Saldo w PLN').fill('500 000');
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByTestId('net-worth')).toHaveText(amount('500 000 zł'));
 
@@ -208,7 +208,7 @@ test('Grosik speaks only after he comes back', async ({ world }) => {
   await expect(bubble).toContainText('Dodaj pierwsze aktywo');
   await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
   await page.getByLabel('Nazwa', { exact: true }).fill('Konto');
-  await page.getByLabel('Wartość w PLN').fill('5000');
+  await page.getByLabel('Saldo w PLN').fill('5000');
   await page.getByRole('button', { name: 'Zapisz' }).click();
   await expect(page.getByTestId('net-worth')).toHaveText(amount('5 000 zł'));
   await expect(bubble).toBeEmpty();
@@ -480,27 +480,27 @@ test('Grosik guides through everything the family owns and waits when interrupte
   await press('Dalej');
 
   await expect(guide.getByRole('heading')).toHaveText('Ile macie na kontach?');
-  await press('Dodaj konto lub lokatę');
+  await press('Konto osobiste');
   await expect(dialog.getByLabel('Rodzaj')).toBeHidden();
   await expect(dialog.getByLabel('Nazwa')).toBeFocused();
-  await expect(tip).toContainText('Nazwa, saldo i gotowe.');
-  await dialog.getByLabel('Wartość w PLN').focus();
-  await expect(tip).toHaveText('Przepiszcie saldo z aplikacji banku.');
+  await expect(tip).toContainText('Oszczędności i lokaty z tego samego banku dodacie osobno.');
+  await dialog.getByLabel('Saldo w PLN').focus();
+  await expect(tip).toContainText('Przepiszcie saldo tylko tego konta');
   await dialog.getByLabel('Nazwa').fill('Konto wspólne');
   await expect(tip).toContainText('Nazwijcie je po swojemu');
-  await dialog.getByLabel('Wartość w PLN').fill('12 000');
+  await dialog.getByLabel('Saldo w PLN').fill('12 000');
   await save();
   await expect(guide.getByRole('heading')).toHaveText(amount('Mam! Konto wspólne: 12 000 zł'));
   await expect(page.getByTestId('net-worth')).toHaveText(amount('12 000 zł'));
   // A closed form without an entry changes nothing.
-  await press('Dodaj konto lub lokatę');
+  await press('Lokata');
   await dialog.getByRole('button', { name: 'Anuluj' }).click();
   await expect(guide.getByRole('heading')).toHaveText('Ile macie na kontach?');
   await press('Dalej');
   await press('Nie mamy, dalej');
 
   // Shares are worth what was paid for them until today's price is known.
-  await press('Dodaj ETF lub akcje');
+  await press('Dodaj akcje');
   await dialog.getByLabel('Nazwa').fill('Zmyślona spółka');
   await dialog.getByLabel('Liczba sztuk').fill('10');
   await dialog.getByLabel('Zapłacona kwota w PLN').fill('1000');
@@ -547,6 +547,94 @@ test('Grosik guides through everything the family owns and waits when interrupte
   await go('Kończymy');
   await expect(guideAgain).toBeHidden();
   await expect(again.page.getByRole('button', { name: 'Wróć do Grosika' })).toBeHidden();
+});
+
+test('IKE and IKZE entered with Grosik appear among the tax accounts, and their deposits lower the limit', async ({ world }) => {
+  const { page } = await world.start();
+  await createWallet(page, { guide: 'keep' });
+  const guide = page.getByRole('region', { name: 'Przewodnik Grosika' });
+  const dialog = page.getByRole('dialog');
+  const press = (name: string) => guide.getByRole('button', { name, exact: true }).click();
+  const save = async () => {
+    await dialog.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  await press('Chodźmy');
+  await press('Dodaj osobę');
+  await dialog.getByLabel('Imię').fill('Anna');
+  await save();
+  await press('Dalej');
+  for (const [account, value] of [['IKE', '20 000'], ['IKZE', '7 000']] as const) {
+    await press('Konto oszczędnościowe');
+    await dialog.getByLabel('Nazwa').fill(`Moje ${account}`);
+    await dialog.getByLabel('Konto', { exact: true }).selectOption(account);
+    await dialog.getByLabel('Właściciel').selectOption('Anna');
+    await dialog.getByLabel('Saldo w PLN').fill(value);
+    await save();
+  }
+
+  // Leaving the question unanswered is what a family does that only types in balances.
+  await goTo(page, 'IKE, IKZE, OKI');
+  const accounts = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Wasze konta' }) });
+  await expect(accounts).toContainText(amount('27 000 zł'));
+  await expect(accounts.getByRole('button', { name: /^Moje IKE / })).toContainText('IKE, Anna');
+  await expect(accounts.getByRole('button', { name: /^Moje IKZE / })).toContainText(amount('7 000 zł'));
+
+  // The limit counts deposits, so the app asks for them where they are missing.
+  const deposits = page.locator('.card').filter({ has: page.getByRole('heading', { name: /^Wpłaty w/ }) });
+  await deposits.getByRole('button', { name: 'Zapisz wpłatę: IKZE, Anna' }).click();
+  await expect(dialog.getByLabel('Konto', { exact: true })).toHaveValue('IKZE');
+  await dialog.getByLabel('Kwota').fill('3 000');
+  await save();
+  await expect(deposits).toContainText(amount('3 000 zł z '));
+  await expect(deposits.getByRole('button', { name: 'Zapisz wpłatę: IKZE, Anna' })).toBeHidden();
+  await expect(deposits.getByRole('button', { name: 'Zapisz wpłatę: IKE, Anna' })).toBeVisible();
+
+  // Grosik asks the same right after the account is added.
+  await press('Konto oszczędnościowe');
+  await dialog.getByLabel('Nazwa').fill('Drugie IKE');
+  await dialog.getByLabel('Konto', { exact: true }).selectOption('IKE');
+  await dialog.getByLabel('Właściciel').selectOption('Anna');
+  await dialog.getByLabel('Saldo w PLN').fill('1 000');
+  await save();
+  await press('Zapisz wpłatę na IKE');
+  await dialog.getByLabel('Kwota').fill('500');
+  await save();
+  await expect(guide.getByRole('button', { name: 'Zapisz wpłatę na IKE' })).toBeHidden();
+  await expect(guide.getByRole('heading')).toHaveText(amount('Mam! Drugie IKE: 1 000 zł'));
+  await expect(accounts).toContainText(amount('28 000 zł'));
+
+  await accounts.getByRole('button', { name: /^Moje IKE / }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moje IKE');
+});
+
+test('a wallet from version 0.2.0 keeps its amounts, and the family says what each asset is', async ({ world }) => {
+  await cp(join(import.meta.dirname, '../tests/fixtures/wallet-0.2.0'), world.folder, { recursive: true });
+  const { app, page } = await world.start();
+  await page.getByRole('button', { name: 'Wybierz folder' }).click();
+  await page.getByRole('button', { name: 'Otwórz', exact: true }).click();
+  const netWorth = page.getByTestId('net-worth');
+  await expect(netWorth).toBeVisible();
+  await expect(page.locator('.notice')).toHaveCount(0);
+
+  await expect(page.getByText(/^2.pozycje czekają na wybór rodzaju/)).toBeVisible();
+  await page.getByRole('button', { name: 'Wybierz rodzaje' }).click();
+  const dialog = page.getByRole('dialog');
+  // The names say enough to suggest an answer.
+  await expect(dialog.getByLabel('Lokata na wakacje').getByRole('combobox').first()).toHaveValue('deposit');
+  await expect(dialog.getByRole('group', { name: 'ETF na cały świat' }).getByRole('combobox')).toHaveValue('etf');
+  await dialog.getByLabel('Bank').fill('Zmyślony Bank');
+  // Prices from the internet may arrive at any time, so compare the account alone.
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('button', { name: 'Wybierz rodzaje' })).toBeHidden();
+  const deposit = page.getByRole('button', { name: /^Lokata na wakacje/ });
+  await expect(deposit).toContainText('Lokata · Zmyślony Bank');
+  await expect(deposit).toContainText(amount('12 000 zł'));
+  await app.close();
+
+  const again = await world.start();
+  await expect(again.page.getByRole('button', { name: /^Lokata na wakacje/ })).toContainText('Lokata · Zmyślony Bank');
 });
 
 test('a wallet without a password opens on its own until it gets one', async ({ world }) => {
@@ -705,7 +793,7 @@ test('the demo opens every screen and writes nothing', async ({ world }) => {
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
   await page.getByRole('button', { name: 'Zobacz demo' }).click();
-  for (const name of [/^Mieszkanie/, /^ETF na IKE/, /^Konta i lokaty/, /^Obligacje skarbowe/, /^Złoto/, /^Leasing/]) {
+  for (const name of [/^Mieszkanie/, /^ETF na IKE/, /^Lokata na remont/, /^Konto w euro/, /^Obligacje skarbowe/, /^Złoto/, /^Leasing/]) {
     await page.locator('.position').filter({ has: page.locator('.line-title', { hasText: name }) }).first().click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
     await goTo(page, 'Majątek');

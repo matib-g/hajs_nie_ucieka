@@ -55,7 +55,8 @@ Symbol pozycji i dzień, od którego brakuje cen, a przy wyszukiwaniu wpisany te
 - Zapisujemy ostatnią cenę każdego miesiąca i najnowszą. Tyle wystarcza wykresom.
 - Bierzemy cenę bez korekty o późniejsze dywidendy.
 - Londyn podaje część cen w pensach. Aplikacja dzieli je przez 100 i używa kursu funta. Yahoo oznacza je `GBp`, co sprawdziliśmy. Przy EODHD zakładamy `GBX`, więc cenę z Londynu warto porównać z ceną u brokera.
-- Pozycje w walutach innych niż PLN, EUR, USD, GBP i CHF nie pojawiają się w wynikach, bo aplikacja nie ma do nich kursu.
+- Pozycje w walutach spoza listy z `rodzaje-aktywow.md` nie pojawiają się w wynikach, bo aplikacja nie ma do nich kursu.
+- Z tego samego źródła pochodzą ceny srebra, platyny i palladu (`rodzaje-aktywow.md`).
 - Połączenie z giełdą ustawia też walutę ręcznych cen, ale tylko wtedy, gdy nie ma jeszcze żadnej ręcznej ceny.
 
 ## Przykłady

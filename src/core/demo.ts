@@ -27,13 +27,16 @@ export function demoHousehold(today: IsoDate): Household {
   child('zosia', 'Zosia', dayInMonth(addMonths(thisMonth, -113), 14));
   child('stas', 'Staś', dayInMonth(addMonths(thisMonth, -62), 3));
 
-  const base = { account: 'regular', personId: null, currency: 'PLN', okiKind: 'investment', bondRates: [], listing: null } as const;
+  const base = { type: null, bank: null, account: 'regular', personId: null, currency: 'PLN', okiKind: 'investment', bondRates: [], listing: null } as const;
   data.asset.push(
     { ...base, id: 'flat', name: 'Mieszkanie', class: 'property', bondRates: [] },
     { ...base, id: 'studio', name: 'Kawalerka na wynajem', class: 'property', bondRates: [] },
-    { ...base, id: 'ike', name: 'ETF na IKE Anny', class: 'fund', account: 'IKE', personId: 'anna', bondRates: [] },
-    { ...base, id: 'ikze', name: 'ETF na IKZE Piotra', class: 'fund', account: 'IKZE', personId: 'piotr', bondRates: [] },
-    { ...base, id: 'savings', name: 'Konta i lokaty', class: 'account', bondRates: [] },
+    { ...base, id: 'ike', name: 'ETF na IKE Anny', class: 'fund', type: 'etf', account: 'IKE', personId: 'anna', bondRates: [] },
+    { ...base, id: 'ikze', name: 'ETF na IKZE Piotra', class: 'fund', type: 'etf', account: 'IKZE', personId: 'piotr', bondRates: [] },
+    { ...base, id: 'checking', name: 'Konto wspólne', class: 'account', type: 'checking', bank: 'mBank', bondRates: [] },
+    { ...base, id: 'savings', name: 'Oszczędności', class: 'account', type: 'savings', bank: 'ING', bondRates: [] },
+    { ...base, id: 'deposit', name: 'Lokata na remont', class: 'account', type: 'deposit', bank: 'mBank', bondRates: [] },
+    { ...base, id: 'euro', name: 'Konto w euro', class: 'foreign', currency: 'EUR', personId: 'anna', bank: 'Revolut', bondRates: [] },
     { ...base, id: 'car', name: 'Samochód', class: 'car', personId: 'piotr', bondRates: [] },
     { ...base, id: 'bonds', name: 'Obligacje skarbowe', class: 'bond', bondRates: [6, 5] },
     { ...base, id: 'gold', name: 'Złoto', class: 'gold', bondRates: [] },
@@ -75,8 +78,22 @@ export function demoHousehold(today: IsoDate): Household {
   event('bonds', 'buy', at(-21, 12), 20_000, 200);
   event('bonds', 'buy', at(-10, 10), 19_500, 195);
   [41200, 43900, 40100, 44800, 47300, 45900, 49200, 46100, 43800, 48500, 51200, 50400, 47900, 52300, 49800, 54100, 57600, 55200, 59300, 56700, 54900, 60800, 63500, 62100, 68400].forEach(
-    (value, index) => event('savings', 'value', at(index - 24, 20), value),
+    (total, index) => {
+      // One total split between the accounts, so that each of them has a history of its own.
+      const checking = 4_000 + (total % 5_000);
+      const deposit = index >= 10 ? 20_000 : 0;
+      const euro = index >= 14 ? 5_100 : 0;
+      const date = at(index - 24, 20);
+      event('checking', 'value', date, checking);
+      event('savings', 'value', date, total - checking - deposit - euro);
+    },
   );
+  event('deposit', 'value', at(-14, 20), 20_000);
+  event('euro', 'value', at(-10, 20), 1_200);
+  [4.31, 4.29, 4.3, 4.28, 4.27, 4.29, 4.26, 4.27, 4.25, 4.24, 4.25].forEach((value, index) => {
+    const date = at(index - 10, 31);
+    data.quote.push({ id: `EUR@${date}`, symbol: 'EUR', date, value });
+  });
   [345, 352, 368, 382, 405, 408, 402, 401, 405, 428, 455, 468, 480, 495, 512, 505, 498, 503, 509, 515, 520, 526, 530, 534, 538].forEach(
     (value, index) => {
       const date = at(index - 24, 31);

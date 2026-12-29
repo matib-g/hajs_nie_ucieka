@@ -1,17 +1,21 @@
 import { useMemo, useRef, useState } from 'react';
-import type { Asset, AssetEvent, Household } from '../../core/model';
+import { needsType, type Asset, type AssetEvent, type Household } from '../../core/model';
+import { listingOf } from '../../core/market';
 import { neededSymbols } from '../../core/nbp';
-import { assetHistory, assetResult, debtHistory, eventsOf, netWorthHistory, priceOn, timeline } from '../../core/portfolio';
+import {
+  accountRate, assetHistory, assetResult, debtHistory, eventsOf, groupOf, isAccount, isPriced, netWorthHistory, newMoney, ownValueOn, priceOn, timeline,
+} from '../../core/portfolio';
 import { instalmentsOf } from '../../core/loans';
-import { Allocation, classColor } from '../components/Allocation';
+import { Allocation, groupColor } from '../components/Allocation';
 import { GrosikFace, isNight } from '../components/Grosik';
 import { Hero } from '../components/Hero';
-import { ASSET_ICONS, LIABILITY_ICONS } from '../components/icons';
+import { assetIcon, LIABILITY_ICONS } from '../components/icons';
 import { LineChart } from '../components/LineChart';
 import { Position, Segmented } from '../components/ui';
 import { AssetForm } from '../forms/AssetForm';
+import { KindsForm } from '../forms/KindsForm';
 import { LiabilityForm } from '../forms/LiabilityForm';
-import { dayMonth, longDate, percent, prefersStill, zl, zlGr } from '../format';
+import { dayMonth, describeKind, inCurrency, longDate, number, percent, plural, prefersStill, zl, zlGr } from '../format';
 import type { Navigate } from '../App';
 import { useStore } from '../store';
 
@@ -28,23 +32,30 @@ export function changeText(from: number, to: number): string {
   return `${change < 0 ? '▼' : '▲'} ${zl(Math.abs(change))}${share}`;
 }
 
-/** Money put into an asset after `since`, so a deposit never looks like a gain. */
-export function newMoney(events: AssetEvent[], since: string): number {
-  return events
-    .filter((event) => event.date > since && (event.kind === 'buy' || event.kind === 'sell'))
-    .reduce((sum, event) => sum + (event.kind === 'buy' ? event.amount : -event.amount), 0);
-}
-
 export function valueNote(asset: Asset, events: AssetEvent[], data: Household, today: string): string {
   if (asset.class === 'bond') return 'z odsetkami do dziś';
-  if (asset.class === 'fund' || asset.class === 'gold') {
+  if (isPriced(asset)) {
     const price = priceOn(asset, events, data, today);
     if (!price) return 'brak ceny';
     const source = { manual: 'cena ręczna', quote: 'cena NBP', market: 'cena z giełdy', purchase: 'cena zakupu' }[price.source];
     return `${source}, ${dayMonth(price.date)}`;
   }
+  if (asset.class === 'foreign') {
+    const rate = accountRate(asset.currency, data.quote, today);
+    return rate ? `kurs NBP ${number(rate.value)}, ${dayMonth(rate.date)}` : `brak kursu ${asset.currency}, spróbuję ponownie przy odświeżaniu`;
+  }
   const last = events.findLast((event) => event.kind !== 'price');
-  return last ? `${asset.class === 'account' ? 'saldo' : 'wycena ręczna'}, ${longDate(last.date)}` : 'bez wyceny';
+  return last ? `${isAccount(asset) ? 'saldo' : 'wycena ręczna'}, ${longDate(last.date)}` : 'bez wyceny';
+}
+
+/** What the asset is, where it is and how its value is known. The icon already tells a flat from a car. */
+function listNote(asset: Asset, events: AssetEvent[], data: Household, today: string): string {
+  return [
+    ...(['account', 'foreign', 'fund', 'metal'].includes(asset.class) ? [describeKind(asset)] : []),
+    ...(asset.bank ? [asset.bank] : []),
+    ...(asset.class === 'foreign' ? [inCurrency(ownValueOn(asset, events, today), asset.currency)] : []),
+    valueNote(asset, events, data, today),
+  ].join(' · ');
 }
 
 /** Round amounts worth celebrating on the chart. */
@@ -64,7 +75,7 @@ function RefreshButton() {
   const { data, refreshQuotes } = useStore();
   const [text, setText] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const listed = data.asset.some((asset) => asset.class === 'fund' && asset.listing);
+  const listed = data.asset.some((asset) => listingOf(asset) !== null);
   if (!listed && neededSymbols(data.asset).length === 0) return null;
 
   const refresh = async () => {
@@ -126,7 +137,7 @@ function greeting(): string {
 export function Wealth({ navigate, onGuide }: { navigate: Navigate; onGuide?: (() => void) | undefined }) {
   const { data, today } = useStore();
   const [range, setRange] = useState(12);
-  const [adding, setAdding] = useState<'asset' | 'debt' | null>(null);
+  const [adding, setAdding] = useState<'asset' | 'debt' | 'kinds' | null>(null);
 
   const dates = useMemo(() => timeline(today, range), [today, range]);
   const history = useMemo(() => netWorthHistory(data, dates), [data, dates]);
@@ -155,6 +166,7 @@ export function Wealth({ navigate, onGuide }: { navigate: Navigate; onGuide?: ((
 
   const now = history.at(-1)!;
   const start = history[0]!;
+  const unsorted = data.asset.filter(needsType);
   const empty = data.asset.length === 0 && data.liability.length === 0;
   const step = now.net >= 100_000_000 ? 10_000_000 : now.net >= 10_000_000 ? 5_000_000 : 1_000_000;
   const target = (Math.floor(now.net / step) + 1) * step;
@@ -204,7 +216,17 @@ export function Wealth({ navigate, onGuide }: { navigate: Navigate; onGuide?: ((
               milestone={milestoneFor(history.map((point) => point.net))}
             />
           </section>
-          {now.assets > 0 && <Allocation items={assets.map(({ asset, value }) => ({ name: asset.name, class: asset.class, value }))} />}
+          {unsorted.length > 0 && (
+            <section className="card soft row between">
+              <p style={{ flex: '1 1 320px' }}>
+                {plural(unsorted.length, 'pozycja czeka', 'pozycje czekają', 'pozycji czeka')} na wybór rodzaju: lokata czy konto, ETF czy akcje. Podział majątku będzie wtedy dokładniejszy.
+              </p>
+              <button type="button" className="button" onClick={() => setAdding('kinds')}>
+                Wybierz rodzaje
+              </button>
+            </section>
+          )}
+          {now.assets > 0 && <Allocation items={assets.map(({ asset, value }) => ({ name: asset.name, class: asset.class, type: asset.type, value }))} />}
         </>
       )}
 
@@ -223,16 +245,16 @@ export function Wealth({ navigate, onGuide }: { navigate: Navigate; onGuide?: ((
             <h2 className="serif">Mamy</h2>
             <h2 className="serif">{zl(now.assets)}</h2>
           </div>
-          {assets.length === 0 && <p className="empty">Tu pojawią się konta, ETF-y, akcje, obligacje, złoto, nieruchomości i samochody.</p>}
+          {assets.length === 0 && <p className="empty">Tu pojawią się konta, lokaty, ETF-y, akcje, obligacje, kruszce, nieruchomości, samochody i inne cenne rzeczy.</p>}
           {assets.map(({ asset, events, before, value }) => (
             <Position
               key={asset.id}
-              icon={ASSET_ICONS[asset.class]}
-              tint={`color-mix(in srgb, ${classColor(asset.class)} 26%, var(--card))`}
+              icon={assetIcon(asset)}
+              tint={`color-mix(in srgb, ${groupColor(groupOf(asset))} 26%, var(--card))`}
               name={asset.name}
-              note={valueNote(asset, events, data, today)}
+              note={listNote(asset, events, data, today)}
               value={zl(value)}
-              change={before === 0 || newMoney(events, dates[0]!) !== 0 ? changeText(0, value - before) : changeText(before, value)}
+              change={before === 0 || newMoney(asset, events, data, dates[0]!) !== 0 ? changeText(0, value - before) : changeText(before, value)}
               onOpen={() => navigate({ name: 'asset', id: asset.id })}
             />
           ))}
@@ -262,6 +284,7 @@ export function Wealth({ navigate, onGuide }: { navigate: Navigate; onGuide?: ((
           </button>
         </section>
       </div>
+      {adding === 'kinds' && <KindsForm assets={unsorted} onClose={() => setAdding(null)} />}
       {adding === 'asset' && <AssetForm onClose={() => setAdding(null)} />}
       {adding === 'debt' && <LiabilityForm onClose={() => setAdding(null)} />}
     </div>

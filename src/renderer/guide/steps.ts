@@ -1,4 +1,4 @@
-import type { Asset, EntityType, Household, Liability } from '../../core/model';
+import { TYPES_OF, type Asset, type AssetKind, type EntityType, type Household, type Liability } from '../../core/model';
 import type { IconName } from '../components/icons';
 import type { Tips } from '../forms/FormDialog';
 
@@ -14,7 +14,7 @@ export type StepId = (typeof STEP_IDS)[number];
 /** Which form a button opens. */
 export type FormChoice =
   | { form: 'person' | 'income' | 'expense' }
-  | { form: 'asset'; class: Asset['class'] }
+  | { form: 'asset'; kinds: AssetKind[] }
   | { form: 'debt'; kind: Liability['kind'] };
 
 export interface GuideAction {
@@ -46,6 +46,26 @@ const assets = (data: Household, ...classes: Asset['class'][]) =>
 const OWNER = 'Czyje to jest? „Wspólne” też jest dobrą odpowiedzią.';
 const FUND_ACCOUNT = 'Gdzie leżą? Na IKE, IKZE i OKI obowiązują inne podatki, więc to ważne.';
 
+const BALANCE_DATE = 'Z którego dnia jest ta kwota? Dzisiejsza data już tu jest.';
+const BANK = 'Nazwa banku przyda się, gdy macie konta w kilku miejscach.';
+const accountTips = (form: string, name: string, amount: string): Tips => ({
+  form,
+  fields: { name, bank: BANK, account: 'Zostawcie „Zwykłe”, chyba że to konto IKE, IKZE albo OKI.', person: OWNER, date: BALANCE_DATE, amount },
+});
+
+const fundTips = (name: string): Tips => ({
+  form: 'Otwórzcie obok rachunek maklerski, a wpiszemy to raz-dwa.',
+  fields: {
+    name,
+    account: FUND_ACCOUNT,
+    person: 'Konto IKE, IKZE i OKI zawsze ma jednego właściciela.',
+    currency: 'W tej walucie podacie cenę jednej sztuki, jeśli będziecie wpisywać ją ręcznie.',
+    date: 'Było kilka zakupów? Wpiszcie je razem, z datą ostatniego. Dokładną historię możecie dodać później.',
+    units: 'Tyle, ile macie dzisiaj. Ułamki też liczę, na przykład 12,5.',
+    amount: 'Ile złotych kosztowały wszystkie te sztuki razem?',
+  },
+});
+
 const LOAN_TIPS: Tips['fields'] = {
   principal: 'Ile zostało do spłaty dzisiaj? To saldo kapitału z aplikacji banku, bez przyszłych odsetek.',
   months: 'Ile rat jeszcze zostało, a nie ile było na początku.',
@@ -71,41 +91,64 @@ export const STEPS: GuideStep[] = [
     name: 'Konta i lokaty',
     screen: 'wealth',
     question: 'Ile macie na kontach?',
-    text: 'Zacznijcie od konta, z którego płacicie, a potem dodajcie oszczędności i lokaty. Każde osobno.',
-    more: 'Jest jeszcze jakieś konto?',
+    text: 'Każde konto i każdą lokatę dodajcie osobno, z kwotą tylko tej jednej pozycji. Akcje, ETF-y i obligacje będą w następnych krokach.',
+    more: 'Jest jeszcze jakieś konto albo lokata, choćby w tym samym banku?',
     skip: 'Nie mamy, dalej',
     actions: [
       {
-        label: 'Dodaj konto lub lokatę',
+        label: 'Konto osobiste',
         icon: 'wallet',
-        opens: { form: 'asset', class: 'account' },
+        opens: { form: 'asset', kinds: ['checking'] },
+        tips: accountTips(
+          'Konto, z którego na co dzień płacicie. Oszczędności i lokaty z tego samego banku dodacie osobno.',
+          'Nazwijcie je po swojemu, na przykład „Konto wspólne”.',
+          'Przepiszcie saldo tylko tego konta, a nie sumę wszystkiego, co macie w banku.',
+        ),
+      },
+      {
+        label: 'Konto oszczędnościowe',
+        icon: 'coins',
+        opens: { form: 'asset', kinds: ['savings'] },
+        tips: accountTips('Nazwa, saldo i gotowe. Resztę możecie zostawić tak, jak jest.', 'Na przykład „Poduszka finansowa”.', 'Przepiszcie saldo tylko tego konta.'),
+      },
+      {
+        label: 'Lokata',
+        icon: 'lock',
+        opens: { form: 'asset', kinds: ['deposit'] },
+        tips: accountTips('Każdą lokatę dodajcie osobno.', 'Na przykład „Lokata na wakacje”.', 'Ile wpłaciliście? Odsetki dopiszecie, gdy lokata się skończy.'),
+      },
+      {
+        label: 'Konto walutowe',
+        icon: 'globe',
+        opens: { form: 'asset', kinds: ['foreign'] },
         tips: {
-          form: 'Nazwa, saldo i gotowe. Resztę możecie zostawić tak, jak jest.',
+          form: 'Kwotę wpiszcie w walucie konta, a na złotówki przeliczę ją sam. Lokata w walucie też tu pasuje.',
           fields: {
-            name: 'Nazwijcie je po swojemu, na przykład „Konto wspólne” albo „Lokata na wakacje”.',
-            account: 'Zostawcie „Zwykłe”, chyba że to konto IKE, IKZE albo OKI.',
+            name: 'Na przykład „Konto w euro”.',
+            bank: BANK,
+            accountCurrency: 'Kurs pobiorę z NBP, od razu i potem każdego dnia.',
             person: OWNER,
-            date: 'Z którego dnia jest to saldo? Dzisiejsza data już tu jest.',
-            amount: 'Przepiszcie saldo z aplikacji banku.',
+            date: BALANCE_DATE,
+            amount: 'Saldo w walucie konta, bez przeliczania na złotówki.',
           },
         },
       },
     ],
-    entries: (data) => assets(data, 'account'),
+    entries: (data) => assets(data, 'account', 'foreign'),
   },
   {
     id: 'property',
-    name: 'Nieruchomości i samochody',
+    name: 'Nieruchomości, samochody i inne',
     screen: 'wealth',
-    question: 'Macie mieszkanie, dom albo samochód?',
-    text: 'Wpiszcie całą dzisiejszą wartość, nawet jeśli je spłacacie. Kredyt dodamy za chwilę i sam go odejmę.',
+    question: 'Macie mieszkanie, samochód albo coś cennego?',
+    text: 'Wpiszcie całą dzisiejszą wartość, nawet jeśli coś jeszcze spłacacie. Kredyt dodamy za chwilę i sam go odejmę.',
     more: 'Coś jeszcze?',
     skip: 'Nie mamy, dalej',
     actions: [
       {
         label: 'Dodaj nieruchomość',
         icon: 'home',
-        opens: { form: 'asset', class: 'property' },
+        opens: { form: 'asset', kinds: ['property'] },
         tips: {
           form: 'Mieszkanie, dom, działka albo garaż. Wystarczy szacunek.',
           fields: {
@@ -119,7 +162,7 @@ export const STEPS: GuideStep[] = [
       {
         label: 'Dodaj samochód',
         icon: 'car',
-        opens: { form: 'asset', class: 'car' },
+        opens: { form: 'asset', kinds: ['car'] },
         tips: {
           form: 'Raz na pół roku wpiszcie nową wartość, bo auto powoli tanieje.',
           fields: {
@@ -130,8 +173,22 @@ export const STEPS: GuideStep[] = [
           },
         },
       },
+      {
+        label: 'Dodaj coś innego',
+        icon: 'watch',
+        opens: { form: 'asset', kinds: ['other'] },
+        tips: {
+          form: 'Zegarek, obraz, biżuteria, kolekcja. Wszystko, co dałoby się sprzedać.',
+          fields: {
+            name: 'Na przykład „Zegarek po dziadku” albo „Obraz z salonu”.',
+            person: OWNER,
+            date: 'Z którego dnia jest ta wycena? Dzisiejsza data już tu jest.',
+            amount: 'Za ile realnie dałoby się to sprzedać? Podpowiedzą zakończone aukcje podobnych rzeczy.',
+          },
+        },
+      },
     ],
-    entries: (data) => assets(data, 'property', 'car'),
+    entries: (data) => assets(data, 'property', 'car', 'other'),
   },
   {
     id: 'funds',
@@ -143,30 +200,25 @@ export const STEPS: GuideStep[] = [
     skip: 'Nie mamy, dalej',
     actions: [
       {
-        label: 'Dodaj ETF lub akcje',
+        label: 'Dodaj ETF',
         icon: 'chart',
-        opens: { form: 'asset', class: 'fund' },
-        tips: {
-          form: 'Otwórzcie obok rachunek maklerski, a wpiszemy to raz-dwa.',
-          fields: {
-            name: 'Na przykład nazwa spółki albo „ETF na cały świat”.',
-            account: FUND_ACCOUNT,
-            person: 'Konto IKE, IKZE i OKI zawsze ma jednego właściciela.',
-            currency: 'W tej walucie podacie cenę jednej sztuki, jeśli będziecie wpisywać ją ręcznie.',
-            date: 'Było kilka zakupów? Wpiszcie je razem, z datą ostatniego. Dokładną historię możecie dodać później.',
-            units: 'Tyle, ile macie dzisiaj. Ułamki też liczę, na przykład 12,5.',
-            amount: 'Ile złotych kosztowały wszystkie te sztuki razem?',
-          },
-        },
+        opens: { form: 'asset', kinds: ['etf'] },
+        tips: fundTips('Na przykład „ETF na cały świat”.'),
+      },
+      {
+        label: 'Dodaj akcje',
+        icon: 'briefcase',
+        opens: { form: 'asset', kinds: ['stock'] },
+        tips: fundTips('Na przykład nazwa spółki.'),
       },
     ],
     entries: (data) => assets(data, 'fund'),
   },
   {
     id: 'bonds',
-    name: 'Obligacje i złoto',
+    name: 'Obligacje i kruszce',
     screen: 'wealth',
-    question: 'A obligacje skarbowe lub złoto?',
+    question: 'A obligacje skarbowe, złoto lub srebro?',
     text: 'Każdy zakup obligacji dodajcie osobno, bo każdy ma swoje oprocentowanie. Złoto wycenię po cenie NBP.',
     more: 'Coś jeszcze?',
     skip: 'Nie mamy, dalej',
@@ -174,7 +226,7 @@ export const STEPS: GuideStep[] = [
       {
         label: 'Dodaj obligacje',
         icon: 'paper',
-        opens: { form: 'asset', class: 'bond' },
+        opens: { form: 'asset', kinds: ['bond'] },
         tips: {
           form: 'Wszystko, o co pytam, jest w potwierdzeniu zakupu.',
           fields: {
@@ -191,7 +243,7 @@ export const STEPS: GuideStep[] = [
       {
         label: 'Dodaj złoto',
         icon: 'gold',
-        opens: { form: 'asset', class: 'gold' },
+        opens: { form: 'asset', kinds: ['gold'] },
         tips: {
           form: 'Monety i sztabki policzę razem, w gramach.',
           fields: {
@@ -203,8 +255,24 @@ export const STEPS: GuideStep[] = [
           },
         },
       },
+      {
+        label: 'Dodaj inny kruszec',
+        icon: 'gold',
+        opens: { form: 'asset', kinds: [...TYPES_OF.metal] },
+        tips: {
+          form: 'Srebro, platyna albo pallad. Monety i sztabki policzę razem, w gramach.',
+          fields: {
+            kind: 'Każdy kruszec dodajcie osobno, bo każdy ma swoją cenę.',
+            name: 'Na przykład „Srebrne monety”.',
+            person: OWNER,
+            date: 'Kiedy je kupiliście? Może być w przybliżeniu.',
+            units: 'Liczy się sam kruszec, bez domieszek. Uncja to około 31,1 grama.',
+            amount: 'Ile za nie zapłaciliście razem?',
+          },
+        },
+      },
     ],
-    entries: (data) => assets(data, 'bond', 'gold'),
+    entries: (data) => assets(data, 'bond', 'gold', 'metal'),
   },
   {
     id: 'debts',
@@ -310,8 +378,8 @@ export const STEPS: GuideStep[] = [
 export const screenOf = (id: StepId): GuideStep['screen'] => STEPS.find((step) => step.id === id)?.screen ?? 'wealth';
 
 export const PRICE_TIPS: Tips = {
-  form: 'Tę cenę pokazuje rachunek maklerski albo strona giełdy.',
-  fields: { amount: 'Cena jednej sztuki, a nie całej pozycji.' },
+  form: 'Cenę akcji i ETF-ów pokazuje rachunek maklerski, a kruszców strona dealera.',
+  fields: { amount: 'Cena jednej sztuki albo jednego grama, a nie całej pozycji.' },
 };
 
 export function readProgress(saved: string | null): GuideProgress | null {
