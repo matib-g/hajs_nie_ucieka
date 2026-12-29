@@ -29,6 +29,8 @@ export const asset = (patch: Partial<Asset> = {}): Asset => ({
   id: 'a',
   name: 'Aktywo',
   class: 'fund',
+  type: null,
+  bank: null,
   account: 'regular',
   personId: null,
   currency: 'PLN',

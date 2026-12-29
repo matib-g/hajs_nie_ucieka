@@ -1,5 +1,21 @@
 import { addDays, monthOf, shiftMonths, type IsoDate } from './dates';
-import { listingSchema, marketQuoteSchema, type Asset, type Listing, type MarketQuote } from './model';
+import { listingSchema, marketQuoteSchema, TYPES_OF, type Asset, type Listing, type MarketQuote } from './model';
+
+/** The Polish central bank quotes only gold, so other metals come from the same sources as funds. */
+const METAL_LISTINGS: Record<(typeof TYPES_OF.metal)[number], Listing> = {
+  silver: { symbol: 'XAGUSD.FOREX', currency: 'USD' },
+  platinum: { symbol: 'XPTUSD.FOREX', currency: 'USD' },
+  palladium: { symbol: 'XPDUSD.FOREX', currency: 'USD' },
+};
+/** Metals are quoted per troy ounce, and the app counts grams. */
+const GRAMS_IN_OUNCE = 31.1034768;
+
+/** Where the price of an asset comes from, and how many of its units one quote covers. */
+export function listingOf(asset: Pick<Asset, 'class' | 'type' | 'listing'>): { listing: Listing; units: number } | null {
+  if (asset.class === 'fund' && asset.listing) return { listing: asset.listing, units: 1 };
+  const metal = asset.class === 'metal' && TYPES_OF.metal.find((type) => type === asset.type);
+  return metal ? { listing: METAL_LISTINGS[metal], units: GRAMS_IN_OUNCE } : null;
+}
 
 /** none: prices are typed in. Every computer has its own choice. */
 export const MARKET_SOURCES = ['none', 'yahoo', 'eodhd'] as const;
@@ -39,14 +55,17 @@ export function lastSession(today: IsoDate): IsoDate {
  * 20 questions a day, so whatever does not fit goes first the next day.
  */
 export function outdatedListings(
-  assets: Pick<Asset, 'class' | 'listing'>[],
+  assets: Pick<Asset, 'class' | 'type' | 'listing'>[],
   known: MarketQuote[],
   today: IsoDate,
 ): { listing: Listing; from: IsoDate }[] {
   const newest = new Map<string, IsoDate>();
   for (const { symbol, date } of known) if (date > (newest.get(symbol) ?? '')) newest.set(symbol, date);
   const listings = new Map<string, Listing>();
-  for (const { class: kind, listing } of assets) if (kind === 'fund' && listing) listings.set(listing.symbol, listing);
+  for (const asset of assets) {
+    const listing = listingOf(asset)?.listing;
+    if (listing) listings.set(listing.symbol, listing);
+  }
   return [...listings.values()]
     .map((listing) => ({ listing, last: newest.get(listing.symbol) ?? '' }))
     .filter(({ last }) => last < lastSession(today))

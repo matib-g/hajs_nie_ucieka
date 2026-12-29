@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { AnyEntity, EntityType, Expense, Listing } from '../../core/model';
+import type { AnyEntity, AssetKind, EntityType, Expense, Listing } from '../../core/model';
 import type { Conflict } from '../../storage/changes';
-import { CATEGORY_NAMES, longDate, plural, zlGr } from '../format';
+import { CATEGORY_NAMES, KIND_NAMES, longDate, plural, zlGr } from '../format';
 import { ERROR_TEXT, useStore } from '../store';
 import { MoveNotices } from './MoveWallet';
 import { Dialog } from './ui';
@@ -30,7 +30,7 @@ const FIELD_NAMES: Record<string, string> = {
   name: 'nazwa', amount: 'kwota', monthly: 'miesięcznie', date: 'data', units: 'jednostki', category: 'kategoria',
   every: 'powtarzanie co ile miesięcy', until: 'koniec', from: 'od', to: 'do', paid: 'zapłacone', joint: 'wspólne rozliczenie',
   deductIkze: 'odliczenie IKZE', kind: 'rodzaj', account: 'konto', firstPayment: 'pierwsza rata', loan: 'warunki kredytu', lease: 'warunki leasingu',
-  target: 'kwota celu', due: 'termin', closed: 'zakończony', assetIds: 'aktywa', listing: 'notowanie',
+  target: 'kwota celu', due: 'termin', closed: 'zakończony', assetIds: 'aktywa', listing: 'notowanie', type: 'rodzaj', bank: 'bank', currency: 'waluta',
   birthDate: 'data urodzenia', parentIds: 'liczba rodziców', studyUntil: 'uczy się do', disabled: 'orzeczenie o niepełnosprawności', firstYear: 'pierwszy rok', year: 'rok',
 };
 const MONEY = new Set(['amount', 'monthly', 'target']);
@@ -46,6 +46,7 @@ function differences(conflict: Conflict, data: AnyEntity): string[] {
       if (MONEY.has(key)) return `${label}: ${zlGr(value as number)}`;
       if (typeof value === 'boolean') return `${label}: ${value ? 'tak' : 'nie'}`;
       if (Array.isArray(value)) return `${label}: ${value.length}`;
+      if (key === 'type') return `${label}: ${KIND_NAMES[value as AssetKind]}`;
       if (key === 'listing') return `${label}: ${(value as Listing).symbol}`;
       if (key === 'business') return `warunki działalności: ${describeBusiness(value as BusinessTerms)}`;
       if (typeof value === 'object') return describeTerms(label, value);

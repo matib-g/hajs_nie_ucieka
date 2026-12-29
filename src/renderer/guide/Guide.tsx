@@ -6,7 +6,7 @@ import { contributionLimit } from '../../core/retirement';
 import { taxRules } from '../../core/taxRules';
 import type { Navigate } from '../App';
 import { GrosikFace } from '../components/Grosik';
-import { ASSET_ICONS, Icon, INCOME_ICONS, LIABILITY_ICONS, type IconName } from '../components/icons';
+import { assetIcon, Icon, INCOME_ICONS, LIABILITY_ICONS, type IconName } from '../components/icons';
 import { MarketSource } from '../components/MarketSource';
 import { Dialog } from '../components/ui';
 import { AssetEventForm } from '../forms/AssetEventForm';
@@ -43,7 +43,7 @@ function useEntries(): (step: (typeof STEPS)[number]) => Entry[] {
   const { data, today } = useStore();
   const describe = (type: EntityType, id: string): Omit<Entry, 'type' | 'id'> | null => {
     const asset = type === 'asset' && data.asset.find((item) => item.id === id);
-    if (asset) return { name: asset.name, icon: ASSET_ICONS[asset.class], value: zl(assetResult(asset, eventsOf(data, id), data, today).value) };
+    if (asset) return { name: asset.name, icon: assetIcon(asset), value: zl(assetResult(asset, eventsOf(data, id), data, today).value) };
     const debt = type === 'liability' && data.liability.find((item) => item.id === id);
     if (debt) return { name: debt.name, icon: LIABILITY_ICONS[debt.kind], value: `${zl(balanceOn(debt, today))} do spłaty` };
     const income = type === 'income' && data.income.find((item) => item.id === id);
@@ -94,10 +94,10 @@ export function Guide({ step: current, onChange, navigate }: { step: StepId; onC
   // An income belongs to a person, so the first one may have to come first.
   const needsPerson = current === 'income' && data.person.length === 0;
   const actions = needsPerson ? STEPS[0]!.actions : (step?.actions ?? []);
-  // Without a price of its own a fund is worth what was paid for it.
+  // Without a price of its own a fund or a metal is worth what was paid for it.
   const unpriced =
     added?.type === 'asset' &&
-    data.asset.some((asset) => asset.id === added.id && asset.class === 'fund' && !asset.listing) &&
+    data.asset.some((asset) => asset.id === added.id && ((asset.class === 'fund' && !asset.listing) || (asset.class === 'metal' && market.source === 'none'))) &&
     !data.assetEvent.some((event) => event.assetId === added.id && event.kind === 'price');
   // The value of an account says nothing about this year's deposits, and only they use up the limit.
   const year = startYear(today);
@@ -295,7 +295,7 @@ function GuideForm({ opened, onClose }: { opened: Opened; onClose(): void }) {
     if (opens.form === 'person') form = <PersonForm onClose={onClose} />;
     if (opens.form === 'income') form = <IncomeForm onClose={onClose} />;
     if (opens.form === 'expense') form = <ExpenseForm onClose={onClose} />;
-    if (opens.form === 'asset') form = <AssetForm start={{ class: opens.class, title: label }} onClose={onClose} />;
+    if (opens.form === 'asset') form = <AssetForm start={{ kinds: opens.kinds, title: label }} onClose={onClose} />;
     if (opens.form === 'debt') form = <LiabilityForm start={{ kind: opens.kind, title: label }} onClose={onClose} />;
   }
   return <FormTips value={tips}>{form}</FormTips>;

@@ -1,4 +1,5 @@
 import type { Asset, AssetEvent } from '../../core/model';
+import { isAccount, isPriced } from '../../core/portfolio';
 import { SelectField, TextField } from '../components/ui';
 import { toInput } from '../format';
 import { newId, useStore } from '../store';
@@ -12,10 +13,12 @@ export function eventNames(asset: Asset): Partial<Record<Kind, string>> {
   switch (asset.class) {
     case 'fund':
     case 'gold':
+    case 'metal':
       return { buy: 'Zakup', sell: 'Sprzedaż', price: 'Nowa cena' };
     case 'bond':
       return { buy: 'Zakup', sell: 'Wykup' };
     case 'account':
+    case 'foreign':
       return { value: 'Nowe saldo', buy: 'Wpłata', sell: 'Wypłata' };
     default:
       return { value: 'Ręczna wycena', buy: 'Zakup', sell: 'Sprzedaż' };
@@ -27,21 +30,23 @@ export function AssetEventForm({ asset, event, onClose }: { asset: Asset; event?
   const names = eventNames(asset);
   const kinds = Object.keys(names) as Kind[];
   const form = useForm({
-    kind: event?.kind ?? (asset.class === 'fund' ? 'price' : kinds[0]!),
+    kind: event?.kind ?? (asset.class === 'fund' || asset.class === 'metal' ? 'price' : kinds[0]!),
     date: event?.date ?? today,
     amount: event ? toInput(event.amount) : '',
     units: event?.units ? String(event.units).replace('.', ',') : '',
   });
   const { kind } = form.values;
-  const unitBased = (asset.class === 'fund' || asset.class === 'gold' || asset.class === 'bond') && kind !== 'price';
+  const unitBased = (isPriced(asset) || asset.class === 'bond') && kind !== 'price';
+  const byWeight = isPriced(asset) && asset.class !== 'fund';
+  const currency = asset.class === 'foreign' ? asset.currency : 'PLN';
   const amountLabel =
     kind === 'price'
-      ? `Cena za sztukę w ${asset.currency}`
+      ? `Cena za ${byWeight ? 'gram' : 'sztukę'} w ${asset.currency}`
       : kind === 'value'
-        ? 'Wartość w PLN'
+        ? `${isAccount(asset) ? 'Saldo' : 'Wartość'} w ${currency}`
         : kind === 'buy'
-          ? 'Zapłacona kwota w PLN'
-          : 'Otrzymana kwota w PLN';
+          ? `${isAccount(asset) ? 'Wpłacona' : 'Zapłacona'} kwota w ${currency}`
+          : `${isAccount(asset) ? 'Wypłacona' : 'Otrzymana'} kwota w ${currency}`;
 
   return (
     <FormDialog
@@ -76,7 +81,7 @@ export function AssetEventForm({ asset, event, onClose }: { asset: Asset; event?
         <TextField label="Data" type="date" {...form.bind('date')} />
       </div>
       <div className="fields">
-        {unitBased && <TextField label={asset.class === 'gold' ? 'Gramy' : 'Liczba sztuk'} type="money" {...form.bind('units')} />}
+        {unitBased && <TextField label={byWeight ? 'Gramy' : 'Liczba sztuk'} type="money" {...form.bind('units')} />}
         <TextField label={amountLabel} type="money" {...form.bind('amount')} />
       </div>
     </FormDialog>

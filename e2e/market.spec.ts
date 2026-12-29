@@ -31,7 +31,7 @@ async function fakeInternet(app: ElectronApplication): Promise<() => Promise<str
         const row = { Code: 'ZMYS', Name: 'Zmyślony ETF Świat', previousClose: 120, previousCloseDate: day(1) };
         return Promise.resolve(Response.json([
           { ...row, Exchange: 'XETRA', Currency: 'EUR' },
-          { ...row, Exchange: 'ST', Currency: 'SEK' },
+          { ...row, Exchange: 'HK', Currency: 'HKD' },
         ]));
       }
       return Promise.resolve(Response.json([{ date: day(5), close: 110 }, { date: day(1), close: 120 }]));
@@ -44,7 +44,7 @@ async function addFund(page: Page): Promise<void> {
   await goTo(page, 'Majątek');
   await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Rodzaj').selectOption('ETF-y i akcje');
+  await dialog.getByLabel('Rodzaj').selectOption('ETF');
   await dialog.getByLabel('Nazwa', { exact: true }).fill('ETF na emeryturę');
   await dialog.getByLabel('Liczba sztuk').fill('10');
   await dialog.getByLabel('Zapłacona kwota w PLN').fill('4000');
@@ -55,7 +55,7 @@ async function connect(page: Page): Promise<void> {
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel(SEARCH).fill('zmyślony');
   await dialog.getByRole('button', { name: 'Szukaj' }).click();
-  // A listing in Swedish crowns is left out, because the app has no exchange rate for it.
+  // A listing in Hong Kong dollars is left out, because the app has no exchange rate for it.
   await expect(dialog.getByRole('button', { name: /Zmyślony ETF Świat/ })).toHaveCount(1);
   await dialog.getByRole('button', { name: /ZMYS\.XETRA/ }).click();
   await expect(dialog.getByLabel('Waluta ręcznej ceny')).toHaveValue('EUR');
@@ -93,7 +93,7 @@ test('prices can be typed in without any account, or come from Yahoo', async ({ 
   // A single company works the same way, and its name does not have to be typed twice.
   await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Rodzaj').selectOption('ETF-y i akcje');
+  await dialog.getByLabel('Rodzaj').selectOption('Akcje');
   await dialog.getByLabel(SEARCH).fill('zmyślona spółka');
   await dialog.getByRole('button', { name: 'Szukaj' }).click();
   await dialog.getByRole('button', { name: /ZMS\.WAR/ }).click();
@@ -105,6 +105,61 @@ test('prices can be typed in without any account, or come from Yahoo', async ({ 
   await dialog.getByRole('button', { name: 'Zapisz' }).click();
   // Another 5 shares at 120 PLN.
   await expect(page.getByTestId('net-worth')).toHaveText(amount('10 200 zł'));
+});
+
+test('foreign accounts and metals are converted to zlotys, and other things keep a typed value', async ({ world }) => {
+  const { app, page } = await world.start();
+  const asked = await fakeInternet(app);
+  await createWallet(page);
+  const dialog = page.getByRole('dialog');
+  const netWorth = page.getByTestId('net-worth');
+  const add = async (kind: string, name: string, fields: Record<string, string>) => {
+    await goTo(page, 'Majątek');
+    await page.getByRole('button', { name: 'Dodaj aktywo' }).click();
+    await dialog.getByLabel('Rodzaj').selectOption({ label: kind });
+    await dialog.getByLabel('Nazwa', { exact: true }).fill(name);
+    for (const [label, value] of Object.entries(fields)) await dialog.getByLabel(label, { exact: true }).fill(value);
+    await dialog.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  await add('Konto walutowe', 'Konto na wyjazdy', { Bank: 'Revolut', 'Saldo w EUR': '1000' });
+  await expect(netWorth).toHaveText(amount('4 250 zł'));
+  const account = page.getByRole('button', { name: /^Konto na wyjazdy/ });
+  await expect(account).toContainText(amount('Konto walutowe · Revolut · 1 000,00 EUR · kurs NBP 4,25'));
+  await account.click();
+  await page.getByRole('button', { name: 'Dodaj wpis' }).click();
+  await dialog.getByLabel('Co się stało').selectOption('Wpłata');
+  await expect(dialog.getByLabel('Wpłacona kwota w EUR')).toBeVisible();
+  await dialog.getByLabel('Co się stało').selectOption('Nowe saldo');
+  await dialog.getByLabel('Saldo w EUR').fill('1100');
+  await dialog.getByRole('button', { name: 'Zapisz' }).click();
+  await expect(page.getByRole('table')).toContainText(amount('1 100,00 EUR'));
+
+  await add('Lokata', 'Lokata', { 'Kwota lokaty w PLN': '5000' });
+  await add('Inne: zegarek, sztuka, kolekcja', 'Zegarek', { 'Wartość w PLN': '2000' });
+  await expect(netWorth).toHaveText(amount('11 675 zł'));
+
+  // Nobody gives a price of silver until the family chooses a source.
+  await add('Srebro', 'Srebrne monety', { 'Gramy czystego srebra': '1000', 'Zapłacona kwota w PLN': '3000', 'Data zakupu': '2026-01-10' });
+  await expect(netWorth).toHaveText(amount('14 675 zł'));
+  expect((await asked()).every((url) => url.includes('api.nbp.pl'))).toBe(true);
+  await goTo(page, 'Ustawienia');
+  await page.getByLabel('Yahoo Finance').click();
+  await goTo(page, 'Majątek');
+  // The fake source says 120 for an ounce, in euro: 1000 / 31.1034768 * 120 * 4.25.
+  await expect(netWorth).toHaveText(amount('28 072 zł'));
+  await expect(page.getByRole('button', { name: /^Srebrne monety/ })).toContainText('cena z giełdy');
+
+  const share = (group: string) => page.getByTestId(`share-${group}`);
+  await expect(share('account')).toContainText('Konta i lokaty');
+  await expect(share('account')).toContainText(amount('Lokaty5 000 zł'));
+  await expect(share('account')).toContainText(amount('Konta walutowe4 675 zł'));
+  await expect(share('metal')).toContainText('Srebrne monety');
+  await expect(share('other')).toContainText('Zegarek');
+  const addresses = (await asked()).join(' ');
+  expect(addresses).toContain('SI%3DF');
+  expect(addresses).not.toMatch(/Revolut|wyjazdy|monety/);
 });
 
 test('EODHD prices stay on the computer with the key', async ({ world }) => {

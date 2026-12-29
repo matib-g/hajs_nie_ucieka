@@ -1,4 +1,4 @@
-import type { Asset, Income, Liability } from '../../core/model';
+import { kindOf, type Asset, type AssetKind, type Income, type Liability } from '../../core/model';
 
 const PATHS = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
@@ -8,6 +8,10 @@ const PATHS = {
   car: 'M4 16v-4l2-5h12l2 5v4zM4 12h16M7 16v2M17 16v2',
   paper: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6',
   gold: 'M3 18l2.5-8h13L21 18zM8 10l1-4h6l1 4',
+  coins: 'M12 8c4 0 7-1.1 7-2.5S16 3 12 3 5 4.1 5 5.5 8 8 12 8zM5 5.5v6C5 12.9 8 14 12 14s7-1.1 7-2.5v-6M5 11.5v6C5 18.9 8 20 12 20s7-1.1 7-2.5v-6',
+  lock: 'M5 11h14v10H5zM8 11V7a4 4 0 018 0v4M12 15v2',
+  globe: 'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
+  watch: 'M12 17a5 5 0 100-10 5 5 0 000 10zM9 7.5L9.5 3h5l.5 4.5M9 16.5l.5 4.5h5l.5-4.5M12 9.8V12l1.5 1',
   percent: 'M19 5L5 19M7 9.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM17 19.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z',
   briefcase: 'M3 8h18v12H3zM8 8V5h8v3M3 13h18',
   store: 'M4 10v10h16V10M3 10l2-6h14l2 6a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0M10 20v-5h4v5',
@@ -39,14 +43,26 @@ export function Icon({ name, size = 22, className }: { name: IconName; size?: nu
   );
 }
 
-export const ASSET_ICONS: Record<Asset['class'], IconName> = {
+const KIND_ICONS: Record<AssetKind, IconName> = {
   property: 'home',
   fund: 'chart',
+  etf: 'chart',
+  stock: 'briefcase',
   account: 'wallet',
+  checking: 'wallet',
+  savings: 'coins',
+  deposit: 'lock',
+  foreign: 'globe',
   car: 'car',
   bond: 'paper',
   gold: 'gold',
+  metal: 'gold',
+  silver: 'gold',
+  platinum: 'gold',
+  palladium: 'gold',
+  other: 'watch',
 };
+export const assetIcon = (asset: Pick<Asset, 'class' | 'type'>): IconName => KIND_ICONS[kindOf(asset)];
 
 export const LIABILITY_ICONS: Record<Liability['kind'], IconName> = { mortgage: 'home', cash: 'percent', lease: 'car' };
 

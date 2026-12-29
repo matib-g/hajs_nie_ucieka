@@ -80,7 +80,7 @@ describe('EODHD', () => {
     const found = parseEodhdSearch([
       row,
       { ...row, Code: 'VUSA', Exchange: 'LSE', Currency: 'GBp', previousClose: null },
-      { ...row, Exchange: 'ST', Currency: 'SEK' },
+      { ...row, Exchange: 'HK', Currency: 'HKD' },
       { ...row, Currency: null },
       { Code: 'broken' },
     ]);
@@ -118,7 +118,7 @@ describe('Yahoo Finance', () => {
     expect(parseYahooPrices('VOD.LSE', chart('GBp', [1798012800], [126.7], 0))).toEqual([
       { symbol: 'VOD.LSE', date: '2026-12-23', price: 1.267, currency: 'GBP' },
     ]);
-    expect(parseYahooPrices('X.US', chart('SEK', [1798012800], [1]))).toEqual([]);
+    expect(parseYahooPrices('X.US', chart('HKD', [1798012800], [1]))).toEqual([]);
     expect(() => parseYahooPrices('X.US', { chart: { result: null, error: {} } })).toThrow();
   });
 
@@ -142,7 +142,7 @@ describe('Yahoo Finance', () => {
     expect(parseYahooListing('PKN.WAR', 'Orlen S.A.', chart('PLN', [], []))).toEqual({
       symbol: 'PKN.WAR', currency: 'PLN', name: 'Orlen S.A.', price: 124.62, date: '2026-12-23',
     });
-    expect(parseYahooListing('X.WAR', 'X', chart('CZK', [], []))).toBeNull();
+    expect(parseYahooListing('X.WAR', 'X', chart('HKD', [], []))).toBeNull();
   });
 
   it('sends nothing but the symbol and days', () => {

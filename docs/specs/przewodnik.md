@@ -13,10 +13,10 @@ Samouczek i przewodnik się uzupełniają. Samouczek pojawia się przed utworzen
 | Krok | Pytanie | Co można dodać | Ekran |
 | --- | --- | --- | --- |
 | 1 | Kto korzysta z portfela | Osoby | Ustawienia |
-| 2 | Ile jest na kontach | Konta i lokaty | Majątek |
-| 3 | Mieszkanie, dom, samochód | Nieruchomości, samochody | Majątek |
+| 2 | Ile jest na kontach | Konto osobiste, oszczędnościowe, walutowe, lokata | Majątek |
+| 3 | Mieszkanie, samochód, coś cennego | Nieruchomości, samochody, inne | Majątek |
 | 4 | ETF-y i akcje | ETF-y, akcje | Majątek |
-| 5 | Obligacje i złoto | Obligacje skarbowe, złoto | Majątek |
+| 5 | Obligacje i kruszce | Obligacje skarbowe, złoto, srebro, platyna, pallad | Majątek |
 | 6 | Co spłacacie | Kredyt hipoteczny, kredyt gotówkowy lub raty, leasing | Zobowiązania |
 | 7 | Skąd przychodzą pieniądze | Stałe dochody | Dochody i podatek |
 | 8 | Jakie rachunki wracają | Stałe wydatki | Wydatki |
@@ -28,7 +28,8 @@ Osoby są pierwsze, bo potrzebują ich konta IKE, IKZE i OKI oraz dochody. Na ko
 - Przewodnik stoi na dole okna i niczego nie blokuje. Każdy krok otwiera ekran, na którym te rzeczy potem się znajduje, więc przy okazji uczy menu.
 - Formularze są te same co w reszcie aplikacji. Przewodnik wybiera tylko rodzaj pozycji i dodaje dymek Grosika, który zmienia się razem z polem. Poza przewodnikiem dymka nie ma.
 - Po zapisaniu Grosik powtarza nazwę i wartość, żeby od razu było widać pomyłkę. Kliknięcie wpisu otwiera go do poprawy.
-- ETF lub akcja bez pobieranej ceny jest warta tyle, ile za nią zapłacono. Grosik mówi to wprost i proponuje wpisanie dzisiejszej ceny.
+- Każdy produkt w banku to osobna pozycja. Grosik mówi to w kroku z kontami i przy polu z kwotą.
+- ETF, akcja albo kruszec inny niż złoto bez pobieranej ceny jest wart tyle, ile za niego zapłacono. Grosik mówi to wprost i proponuje wpisanie dzisiejszej ceny.
 - Po dodaniu konta IKE lub IKZE Grosik mówi, gdzie je potem znaleźć, i pyta o tegoroczne wpłaty, jeśli żadnej jeszcze nie ma. Od nich zależy pozostały limit.
 - Gdy w kroku z dochodami nie ma jeszcze żadnej osoby, Grosik prosi najpierw o nią.
 - Każdy krok można pominąć, cofnąć albo wybrać na pasku z monet.

@@ -19,6 +19,7 @@ const EXCHANGES = new Map(Object.entries(SUFFIXES).map(([exchange, suffix]) => [
 
 /** VWCE.XETRA is VWCE.DE at Yahoo. Null when the exchange is not on the list. */
 export function toYahoo(symbol: string): string | null {
+  if (METALS[symbol]) return METALS[symbol];
   const [code, exchange] = symbol.split('.') as [string, string];
   if (exchange === 'US') return code;
   return SUFFIXES[exchange] ? `${code}.${SUFFIXES[exchange]}` : null;
@@ -30,6 +31,9 @@ export function fromYahoo(symbol: string): string | null {
   const exchange = suffix === undefined ? 'US' : EXCHANGES.get(suffix);
   return exchange ? `${code}.${exchange}` : null;
 }
+
+/** Yahoo has no spot prices of metals, only the nearest futures contracts, which stay close to them. */
+const METALS: Record<string, string> = { 'XAGUSD.FOREX': 'SI=F', 'XPTUSD.FOREX': 'PL=F', 'XPDUSD.FOREX': 'PA=F' };
 
 const midnight = (date: IsoDate) => String(Date.parse(`${date}T00:00:00Z`) / 1000);
 

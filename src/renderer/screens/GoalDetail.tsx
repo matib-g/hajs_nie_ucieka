@@ -6,7 +6,7 @@ import { assetValueOn, eventsOf, timeline } from '../../core/portfolio';
 import type { Navigate } from '../App';
 import { GrosikFace } from '../components/Grosik';
 import { Hero, Stats } from '../components/Hero';
-import { ASSET_ICONS, Icon } from '../components/icons';
+import { assetIcon, Icon } from '../components/icons';
 import { Jar } from '../components/Jar';
 import { LineChart } from '../components/LineChart';
 import { BackButton, Position } from '../components/ui';
@@ -139,7 +139,7 @@ export function GoalDetail({ goal, navigate }: { goal: Goal; navigate: Navigate 
             return (
               <Position
                 key={asset.id}
-                icon={ASSET_ICONS[asset.class]}
+                icon={assetIcon(asset)}
                 name={asset.name}
                 note={valueNote(asset, events, data, day)}
                 value={zl(assetValueOn(asset, events, data, day))}

@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { daysBetween, yearOf } from '../../core/dates';
 import type { Contribution } from '../../core/model';
-import { assetResult, eventsOf, okiAverage } from '../../core/portfolio';
+import { assetResult, eventsOf, groupOf, okiAverage } from '../../core/portfolio';
 import { contributionLimit, okiTax } from '../../core/retirement';
 import { TAX_YEARS, taxRules } from '../../core/taxRules';
 import type { Navigate } from '../App';
-import { classColor } from '../components/Allocation';
+import { groupColor } from '../components/Allocation';
 import { Hero } from '../components/Hero';
-import { ASSET_ICONS, Icon } from '../components/icons';
+import { assetIcon, Icon } from '../components/icons';
 import { Position } from '../components/ui';
 import { ContributionForm } from '../forms/ContributionForm';
 import { longDate, plural, zl, zlGr } from '../format';
@@ -71,8 +71,8 @@ export function TaxAccounts({ navigate }: { navigate: Navigate }) {
         {accounts.map(({ asset, events, value }) => (
           <Position
             key={asset.id}
-            icon={ASSET_ICONS[asset.class]}
-            tint={`color-mix(in srgb, ${classColor(asset.class)} 26%, var(--card))`}
+            icon={assetIcon(asset)}
+            tint={`color-mix(in srgb, ${groupColor(groupOf(asset))} 26%, var(--card))`}
             name={asset.name}
             note={`${asset.account}, ${nameOf(asset.personId)}`}
             value={zl(value)}

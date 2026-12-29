@@ -33,11 +33,13 @@ Na dole każdego ekranu jest tekst „Stworzył Mateusz Nowicki-Gorol”. Imię 
 
 | Typ aktywa | Skąd wartość |
 | --- | --- |
-| Konto, lokata | Saldo wpisane ręcznie, odsetki lokaty według oprocentowania |
+| Konto, lokata | Saldo wpisane ręcznie |
 | ETF, akcje | Liczba sztuk × cena × kurs NBP |
 | Obligacje skarbowe | Wartość nominalna i odsetki narosłe do dziś |
 | Złoto | Gramy czystego złota × cena NBP. Cena w skupie może być inna |
 | Nieruchomość, samochód | Wycena wpisana ręcznie |
+
+Konta walutowe, pozostałe kruszce, inne rzeczy i dokładniejszy podział opisuje `rodzaje-aktywow.md`.
 
 ### Zobowiązania
 

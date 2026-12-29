@@ -1,6 +1,6 @@
 # Założenia aplikacji
 
-Stan na 24 grudnia 2026. Dokument rozdziela to, co napisał Mati, od tego, co dodał Claude.
+Stan na 29 grudnia 2026. Dokument rozdziela to, co napisał Mati, od tego, co dodał Claude.
 
 ## 1. Co napisał Mati
 
@@ -49,6 +49,15 @@ Po przetestowaniu wydania z ikoną, 24 grudnia 2026:
 
 > jest super. Chciałbym mieć do niej jeszcze taki samouczek prowadzący za rękę co robić krok po kroku, żeby dodać do niej wszystkie pozycje ze swojego portfela (dla osoby która pierwszy raz ją uruchamia), żeby w komfortowy sposób mogła zacząć z niej korzystać. Myślę, że moglibyśmy wykorzystać o tego Grosika, który będzie prowadził za rękę przez kolejne kroki
 
+Po pierwszych testach aplikacji, 29 grudnia 2026 (fragment wiadomości):
+
+> 1. Nie jest jasne czy mam podać tylko kwotę na koncie czy także na wszystkich powiązanych produktach. A jeśli na produktach - warto dodać pole "bank"
+> 2. Brakuje mi w majątku jakiegoś podziału na lokata/akcja/etf/obligacje/konto_oszczędnościowe.
+> 3. Brakuje możliwości wpisania kont walutowych (obcych walut, które by się automatycznie przeliczały na złotówki.
+>
+> 5. Brakuje mi innych kruszców i tego typu aktywów poza złotem.
+> 6. Brakuje możliwości dodania aktywa w kategorii "inne" np. zegarki, dzieła sztuki itp
+
 ## 2. Decyzje z wywiadu
 
 Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniając szkic. Sformułowania w tabeli są skrótem, nie cytatem.
@@ -70,6 +79,7 @@ Mati podjął je 23 i 24 grudnia 2026, odpowiadając na pytania Claude i oceniaj
 | Ulgi w podatku | Na dzieci, zerowy PIT, termomodernizacja, darowizny, rehabilitacja i internet (`docs/specs/ulgi-podatkowe.md`). Mati zgodził się na nie 24 grudnia tą samą odpowiedzią co na działalność gospodarczą. Wybór ulg zaproponował Claude |
 | Zobowiązania w pierwszej wersji | Hipoteka ze stałą lub okresowo stałą stopą, hipoteka ze zmienną stopą, kredyt gotówkowy i raty, leasing |
 | Aktywa w pierwszej wersji | Konta i lokaty, ETF-y i akcje (także na IKE, IKZE i OKI), obligacje skarbowe, złoto, nieruchomości i samochody |
+| Rodzaje aktywów | Podział na konta, lokaty, ETF-y i akcje, konta walutowe przeliczane na złotówki, inne kruszce i kategoria „inne” (`docs/specs/rodzaje-aktywow.md`). Mati poprosił o nie 29 grudnia |
 | Poza pierwszą wersją | Kryptowaluty, działalność gospodarcza, limity budżetu |
 | Kolejność po pierwszej wersji | Prognoza nadwyżki (`docs/specs/prognoza-budzetu.md`), symulacja „mam X PLN” (`docs/specs/symulacja.md`), cele finansowe (`docs/specs/cele-finansowe.md`), import z banku (`docs/specs/import-z-banku.md`). Mati potwierdził ją 24 grudnia |
 | Limity wydatków | Miesięczne limity na kategorie (`docs/specs/limity-wydatkow.md`). Mati zgodził się na nie 24 grudnia razem z resztą listy kolejnych prac: „tak, zajmij się wszystkimi rzeczami, które wymieniłeś w takiej kolejności, jaką uznasz za najlepszą”. Szczegóły zaproponował Claude |
@@ -100,6 +110,8 @@ To interpretacje, nie słowa Matiego.
 - „Mam X PLN, co się stanie”: ile zostanie po wybranym czasie z każdej możliwości osobno, po podatkach i kosztach. Kwoty nie dzielimy między możliwości.
 - „Ustawienie celów finansowych”: kwota, opcjonalny termin i postęp. Cel liczy zapisane przy nim wpłaty albo wartość wybranych aktywów. Wpłata na cel nie przelewa pieniędzy i nie zmienia majątku.
 - „Wszystkie pozycje ze swojego portfela”: majątek i zobowiązania, a oprócz nich osoby, dochody i stałe rachunki, bo bez nich nie działają podatek i prognoza.
+- „Kwota na koncie czy na wszystkich produktach”: każdy produkt to osobna pozycja z własną kwotą i opcjonalną nazwą banku.
+- „Inne kruszce i tego typu aktywa”: srebro, platyna i pallad. Kamienie szlachetne i biżuteria pasują do kategorii „inne”.
 - „Migracja danych”: aplikacja kopiuje portfel do wybranego folderu, sprawdza kopię i dopiero wtedy się przełącza. Starych plików nie usuwa, a pozostałe komputery dostają informację (`docs/specs/przenoszenie-danych.md`).
 - „Wszystkie popularne duże banki”: PKO BP, Pekao, Erste (dawny Santander), ING, mBank, Millennium, Alior, BNP Paribas, Credit Agricole, VeloBank i Revolut. Aplikacja rozpoznaje kolumny po nazwach, więc nie jest ograniczona do tej listy.
 - „Wpływ nadpłaty”: porównanie harmonogramu z nadpłatą i bez niej, czyli odsetki, data spłaty i wysokość raty.
@@ -122,4 +134,4 @@ To interpretacje, nie słowa Matiego.
 
 ## 5. Otwarte decyzje
 
-1. **Waluty:** czy majątek pokazywać tylko w PLN, także gdy aktywa są w walutach obcych. Propozycja: tak, z przeliczeniem po kursie NBP.
+Obecnie nie ma żadnej. Pytanie o waluty rozstrzygnęła prośba z 29 grudnia: konta w obcych walutach przeliczają się na złotówki.

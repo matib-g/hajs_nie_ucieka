@@ -67,27 +67,37 @@ function Labelled(props: Omit<FieldProps, 'value' | 'onChange'> & { children(id:
   );
 }
 
-export function TextField(props: FieldProps & { type?: 'text' | 'date' | 'password' | 'money'; autoFocus?: boolean }) {
-  const { type = 'text', name, value, onChange, autoFocus, ...rest } = props;
+export function TextField(props: FieldProps & { type?: 'text' | 'date' | 'password' | 'money'; autoFocus?: boolean; suggestions?: string[] }) {
+  const { type = 'text', name, value, onChange, autoFocus, suggestions, ...rest } = props;
   return (
     <Labelled {...rest}>
       {(id, describedBy) => (
-        <input
-          id={id}
-          name={name}
-          className="control"
-          type={type === 'money' ? 'text' : type}
-          inputMode={type === 'money' ? 'decimal' : undefined}
-          value={value}
-          autoFocus={autoFocus}
-          // React only calls focus(), which does nothing in a dialog that is not open yet. The dialog looks for the attribute.
-          ref={(input) => {
-            if (autoFocus) input?.setAttribute('autofocus', '');
-          }}
-          aria-invalid={props.error ? true : undefined}
-          aria-describedby={describedBy}
-          onChange={(event) => onChange(event.target.value)}
-        />
+        <>
+          <input
+            id={id}
+            list={suggestions && `${id}-list`}
+            name={name}
+            className="control"
+            type={type === 'money' ? 'text' : type}
+            inputMode={type === 'money' ? 'decimal' : undefined}
+            value={value}
+            autoFocus={autoFocus}
+            // React only calls focus(), which does nothing in a dialog that is not open yet. The dialog looks for the attribute.
+            ref={(input) => {
+              if (autoFocus) input?.setAttribute('autofocus', '');
+            }}
+            aria-invalid={props.error ? true : undefined}
+            aria-describedby={describedBy}
+            onChange={(event) => onChange(event.target.value)}
+          />
+          {suggestions && (
+            <datalist id={`${id}-list`}>
+              {suggestions.map((text) => (
+                <option key={text} value={text} />
+              ))}
+            </datalist>
+          )}
+        </>
       )}
     </Labelled>
   );
