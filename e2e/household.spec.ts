@@ -549,6 +549,66 @@ test('Grosik guides through everything the family owns and waits when interrupte
   await expect(again.page.getByRole('button', { name: 'Wróć do Grosika' })).toBeHidden();
 });
 
+test('IKE and IKZE entered with Grosik appear among the tax accounts, and their deposits lower the limit', async ({ world }) => {
+  const { page } = await world.start();
+  await createWallet(page, { guide: 'keep' });
+  const guide = page.getByRole('region', { name: 'Przewodnik Grosika' });
+  const dialog = page.getByRole('dialog');
+  const press = (name: string) => guide.getByRole('button', { name, exact: true }).click();
+  const save = async () => {
+    await dialog.getByRole('button', { name: 'Zapisz' }).click();
+    await expect(dialog).toBeHidden();
+  };
+
+  await press('Chodźmy');
+  await press('Dodaj osobę');
+  await dialog.getByLabel('Imię').fill('Anna');
+  await save();
+  await press('Dalej');
+  for (const [account, value] of [['IKE', '20 000'], ['IKZE', '7 000']] as const) {
+    await press('Dodaj konto lub lokatę');
+    await dialog.getByLabel('Nazwa').fill(`Moje ${account}`);
+    await dialog.getByLabel('Konto', { exact: true }).selectOption(account);
+    await dialog.getByLabel('Właściciel').selectOption('Anna');
+    await dialog.getByLabel('Wartość w PLN').fill(value);
+    await save();
+  }
+
+  // Leaving the question unanswered is what a family does that only types in balances.
+  await goTo(page, 'IKE, IKZE, OKI');
+  const accounts = page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Wasze konta' }) });
+  await expect(accounts).toContainText(amount('27 000 zł'));
+  await expect(accounts.getByRole('button', { name: /^Moje IKE / })).toContainText('IKE, Anna');
+  await expect(accounts.getByRole('button', { name: /^Moje IKZE / })).toContainText(amount('7 000 zł'));
+
+  // The limit counts deposits, so the app asks for them where they are missing.
+  const deposits = page.locator('.card').filter({ has: page.getByRole('heading', { name: /^Wpłaty w/ }) });
+  await deposits.getByRole('button', { name: 'Zapisz wpłatę: IKZE, Anna' }).click();
+  await expect(dialog.getByLabel('Konto', { exact: true })).toHaveValue('IKZE');
+  await dialog.getByLabel('Kwota').fill('3 000');
+  await save();
+  await expect(deposits).toContainText(amount('3 000 zł z '));
+  await expect(deposits.getByRole('button', { name: 'Zapisz wpłatę: IKZE, Anna' })).toBeHidden();
+  await expect(deposits.getByRole('button', { name: 'Zapisz wpłatę: IKE, Anna' })).toBeVisible();
+
+  // Grosik asks the same right after the account is added.
+  await press('Dodaj konto lub lokatę');
+  await dialog.getByLabel('Nazwa').fill('Drugie IKE');
+  await dialog.getByLabel('Konto', { exact: true }).selectOption('IKE');
+  await dialog.getByLabel('Właściciel').selectOption('Anna');
+  await dialog.getByLabel('Wartość w PLN').fill('1 000');
+  await save();
+  await press('Zapisz wpłatę na IKE');
+  await dialog.getByLabel('Kwota').fill('500');
+  await save();
+  await expect(guide.getByRole('button', { name: 'Zapisz wpłatę na IKE' })).toBeHidden();
+  await expect(guide.getByRole('heading')).toHaveText(amount('Mam! Drugie IKE: 1 000 zł'));
+  await expect(accounts).toContainText(amount('28 000 zł'));
+
+  await accounts.getByRole('button', { name: /^Moje IKE / }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Moje IKE');
+});
+
 test('a wallet without a password opens on its own until it gets one', async ({ world }) => {
   const { app, page } = await world.start();
   await page.getByRole('button', { name: 'Wybierz folder' }).click();

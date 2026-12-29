@@ -1,19 +1,23 @@
 import { useState } from 'react';
 import { daysBetween, yearOf } from '../../core/dates';
-import { okiAverage } from '../../core/portfolio';
+import type { Contribution } from '../../core/model';
+import { assetResult, eventsOf, okiAverage } from '../../core/portfolio';
 import { contributionLimit, okiTax } from '../../core/retirement';
 import { TAX_YEARS, taxRules } from '../../core/taxRules';
 import type { Navigate } from '../App';
+import { classColor } from '../components/Allocation';
 import { Hero } from '../components/Hero';
-import { Icon } from '../components/icons';
+import { ASSET_ICONS, Icon } from '../components/icons';
+import { Position } from '../components/ui';
 import { ContributionForm } from '../forms/ContributionForm';
 import { longDate, plural, zl, zlGr } from '../format';
 import { useStore } from '../store';
 import { startYear } from './Income';
+import { valueNote } from './Wealth';
 
 export function TaxAccounts({ navigate }: { navigate: Navigate }) {
   const { data, today, remove } = useStore();
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<'any' | Pick<Contribution, 'personId' | 'account'> | null>(null);
   const [invested, setInvested] = useState(15_000_000);
   const [saved, setSaved] = useState(0);
   const year = startYear(today);
@@ -21,10 +25,21 @@ export function TaxAccounts({ navigate }: { navigate: Navigate }) {
   const okiYear = rules.oki ? year : TAX_YEARS.find((item) => taxRules(item)!.oki)!;
   const oki = taxRules(okiYear)!.oki!;
 
+  const nameOf = (personId: string | null) => data.person.find((person) => person.id === personId)?.name ?? 'bez osoby';
+  const accounts = data.asset
+    .filter((asset) => asset.account !== 'regular')
+    .map((asset) => {
+      const events = eventsOf(data, asset.id);
+      return { asset, events, value: assetResult(asset, events, data, today).value };
+    })
+    .sort((a, b) => b.value - a.value);
   const limits = data.person.flatMap((person) =>
     (['IKE', 'IKZE'] as const).map((account) => ({
       key: `${person.id}-${account}`,
+      personId: person.id,
+      account,
       name: `${account}, ${person.name}`,
+      worth: accounts.reduce((sum, { asset, value }) => sum + (asset.account === account && asset.personId === person.id ? value : 0), 0),
       ...contributionLimit(data, person.id, account, rules),
     })),
   );
@@ -47,11 +62,36 @@ export function TaxAccounts({ navigate }: { navigate: Navigate }) {
 
       <section className="card">
         <div className="card-head">
+          <h2 className="serif">Wasze konta</h2>
+          {accounts.length > 0 && <h2 className="serif">{zl(accounts.reduce((sum, { value }) => sum + value, 0))}</h2>}
+        </div>
+        {accounts.length === 0 && (
+          <p className="empty">Tu pojawi się każde aktywo, które w polu „Konto” ma IKE, IKZE albo OKI. Dodacie je na ekranie Majątek, a w już dodanym zmienicie to pole.</p>
+        )}
+        {accounts.map(({ asset, events, value }) => (
+          <Position
+            key={asset.id}
+            icon={ASSET_ICONS[asset.class]}
+            tint={`color-mix(in srgb, ${classColor(asset.class)} 26%, var(--card))`}
+            name={asset.name}
+            note={`${asset.account}, ${nameOf(asset.personId)}`}
+            value={zl(value)}
+            change={valueNote(asset, events, data, today)}
+            onOpen={() => navigate({ name: 'asset', id: asset.id })}
+          />
+        ))}
+      </section>
+
+      <section className="card">
+        <div className="card-head">
           <h2 className="serif">Wpłaty w {year} roku</h2>
-          <button type="button" className="button" onClick={() => (data.person.length === 0 ? navigate({ name: 'settings' }) : setAdding(true))}>
+          <button type="button" className="button" onClick={() => (data.person.length === 0 ? navigate({ name: 'settings' }) : setAdding('any'))}>
             {data.person.length === 0 ? 'Najpierw dodaj osobę' : 'Zapisz wpłatę'}
           </button>
         </div>
+        <p className="muted" style={{ margin: '4px 0 18px' }}>
+          Limit zależy od tegorocznych wpłat, a nie od wartości konta. Dlatego wpłaty zapisujecie osobno. Majątku to nie zmienia.
+        </p>
         <div className="columns">
           {limits.map((limit) => (
             <div key={limit.key}>
@@ -68,6 +108,21 @@ export function TaxAccounts({ navigate }: { navigate: Navigate }) {
               <div className="small muted" style={{ marginTop: 6 }}>
                 {zl(limit.paid)} z {zl(limit.limit)}
               </div>
+              {limit.worth > 0 && limit.paid === 0 && (
+                <div className="small" style={{ marginTop: 10 }}>
+                  <p style={{ marginBottom: 8 }}>
+                    Na koncie jest {zl(limit.worth)}. Część z tego wpłaciliście w {year} roku?
+                  </p>
+                  <button
+                    type="button"
+                    className="button quiet"
+                    aria-label={`Zapisz wpłatę: ${limit.name}`}
+                    onClick={() => setAdding({ personId: limit.personId, account: limit.account })}
+                  >
+                    Zapisz wpłatę
+                  </button>
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -77,7 +132,7 @@ export function TaxAccounts({ navigate }: { navigate: Navigate }) {
               <div className="line" key={item.id}>
                 <span className="grow">
                   <span className="line-title">
-                    {item.account}, {data.person.find((person) => person.id === item.personId)?.name ?? 'bez osoby'}
+                    {item.account}, {nameOf(item.personId)}
                   </span>
                   <span className="line-note">{longDate(item.date)}</span>
                 </span>
@@ -150,7 +205,7 @@ export function TaxAccounts({ navigate }: { navigate: Navigate }) {
       <p className="small muted">
         To szacunek, a nie porada podatkowa. Zwolnienie OKI obejmuje {zl(oki.exemption)}, w tym najwyżej {zl(oki.savingsExemption)} oszczędności.
       </p>
-      {adding && <ContributionForm onClose={() => setAdding(false)} />}
+      {adding && <ContributionForm {...(adding !== 'any' && { start: adding })} onClose={() => setAdding(null)} />}
     </div>
   );
 }

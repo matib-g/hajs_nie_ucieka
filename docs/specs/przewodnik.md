@@ -29,6 +29,7 @@ Osoby są pierwsze, bo potrzebują ich konta IKE, IKZE i OKI oraz dochody. Na ko
 - Formularze są te same co w reszcie aplikacji. Przewodnik wybiera tylko rodzaj pozycji i dodaje dymek Grosika, który zmienia się razem z polem. Poza przewodnikiem dymka nie ma.
 - Po zapisaniu Grosik powtarza nazwę i wartość, żeby od razu było widać pomyłkę. Kliknięcie wpisu otwiera go do poprawy.
 - ETF lub akcja bez pobieranej ceny jest warta tyle, ile za nią zapłacono. Grosik mówi to wprost i proponuje wpisanie dzisiejszej ceny.
+- Po dodaniu konta IKE lub IKZE Grosik mówi, gdzie je potem znaleźć, i pyta o tegoroczne wpłaty, jeśli żadnej jeszcze nie ma. Od nich zależy pozostały limit.
 - Gdy w kroku z dochodami nie ma jeszcze żadnej osoby, Grosik prosi najpierw o nią.
 - Każdy krok można pominąć, cofnąć albo wybrać na pasku z monet.
 

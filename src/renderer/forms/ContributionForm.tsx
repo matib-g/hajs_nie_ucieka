@@ -4,9 +4,10 @@ import { newId, useStore } from '../store';
 import { FormDialog } from './FormDialog';
 import { useForm } from './useForm';
 
-export function ContributionForm({ onClose }: { onClose(): void }) {
+/** `start` is the account that the family was just asked about. */
+export function ContributionForm({ start, onClose }: { start?: Pick<Contribution, 'personId' | 'account'>; onClose(): void }) {
   const { data, today } = useStore();
-  const form = useForm({ person: data.person[0]!.id, account: 'IKE' as Contribution['account'], date: today, amount: '' });
+  const form = useForm({ person: start?.personId ?? data.person[0]!.id, account: start?.account ?? ('IKE' as Contribution['account']), date: today, amount: '' });
   return (
     <FormDialog
       title="Zapisz wpłatę"

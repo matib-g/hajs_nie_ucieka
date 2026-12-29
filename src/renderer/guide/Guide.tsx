@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import type { EntityType } from '../../core/model';
+import type { Contribution, EntityType } from '../../core/model';
 import { balanceOn } from '../../core/loans';
 import { assetResult, eventsOf, netWorthHistory } from '../../core/portfolio';
+import { contributionLimit } from '../../core/retirement';
+import { taxRules } from '../../core/taxRules';
 import type { Navigate } from '../App';
 import { GrosikFace } from '../components/Grosik';
 import { ASSET_ICONS, Icon, INCOME_ICONS, LIABILITY_ICONS, type IconName } from '../components/icons';
@@ -9,12 +11,14 @@ import { MarketSource } from '../components/MarketSource';
 import { Dialog } from '../components/ui';
 import { AssetEventForm } from '../forms/AssetEventForm';
 import { AssetForm } from '../forms/AssetForm';
+import { ContributionForm } from '../forms/ContributionForm';
 import { ExpenseForm } from '../forms/ExpenseForm';
 import { FormTips, type Tips } from '../forms/FormDialog';
 import { IncomeForm } from '../forms/IncomeForm';
 import { LiabilityForm } from '../forms/LiabilityForm';
 import { PersonForm } from '../forms/PersonForm';
 import { plural, REPEAT_NAMES, zl } from '../format';
+import { startYear } from '../screens/Income';
 import { useStore } from '../store';
 import { PRICE_TIPS, screenOf, STEP_IDS, STEPS, type GuideAction, type GuideProgress, type StepId } from './steps';
 
@@ -31,6 +35,7 @@ type Opened =
   | { form: 'new'; action: GuideAction }
   | { form: 'edit'; entry: Entry }
   | { form: 'price'; assetId: string }
+  | { form: 'contribution'; start: Pick<Contribution, 'personId' | 'account'> }
   | { form: 'market' };
 
 /** Everything a step is about, with today's values. */
@@ -94,6 +99,13 @@ export function Guide({ step: current, onChange, navigate }: { step: StepId; onC
     added?.type === 'asset' &&
     data.asset.some((asset) => asset.id === added.id && asset.class === 'fund' && !asset.listing) &&
     !data.assetEvent.some((event) => event.assetId === added.id && event.kind === 'price');
+  // The value of an account says nothing about this year's deposits, and only they use up the limit.
+  const year = startYear(today);
+  const taxed = added?.type === 'asset' && !unpriced ? data.asset.find((asset) => asset.id === added.id) : undefined;
+  const depositTo =
+    taxed?.personId && (taxed.account === 'IKE' || taxed.account === 'IKZE') && contributionLimit(data, taxed.personId, taxed.account, taxRules(year)!).paid === 0
+      ? { personId: taxed.personId, account: taxed.account }
+      : null;
 
   let title: string;
   let text: ReactNode;
@@ -107,6 +119,7 @@ export function Guide({ step: current, onChange, navigate }: { step: StepId; onC
   } else if (added) {
     title = added.value ? `Mam! ${added.name}: ${added.value}` : `Mam! ${added.name} jest już w portfelu`;
     text = unpriced ? 'Na razie liczę cenę z zakupu. Wpiszcie dzisiejszą, a podam aktualną wartość.' : step.more;
+    if (depositTo) text = `Jest w Majątku i w zakładce IKE, IKZE, OKI. Wpłaciliście tam coś w ${year} roku? Zapiszcie to, a policzę, ile limitu zostało.`;
   } else {
     title = step.question;
     text = needsPerson ? 'Najpierw dodajcie osobę, która zarabia, bo od niej zależy podatek.' : step.text;
@@ -194,6 +207,11 @@ export function Guide({ step: current, onChange, navigate }: { step: StepId; onC
                 Wpisz dzisiejszą cenę
               </button>
             )}
+            {depositTo && (
+              <button type="button" className="button" onClick={() => setOpened({ form: 'contribution', start: depositTo })}>
+                Zapisz wpłatę na {depositTo.account}
+              </button>
+            )}
             {actions.map((action) => (
               <button key={action.label} type="button" className={added ? 'button quiet' : 'button'} onClick={() => add(action)}>
                 <Icon name={action.icon} size={18} />
@@ -228,7 +246,7 @@ export function Guide({ step: current, onChange, navigate }: { step: StepId; onC
                 <button type="button" className="button quiet" onClick={() => move(-1)}>
                   Wstecz
                 </button>
-                <button type="button" className={added && !unpriced ? 'button' : 'button quiet'} onClick={() => move(1)}>
+                <button type="button" className={added && !unpriced && !depositTo ? 'button' : 'button quiet'} onClick={() => move(1)}>
                   {entries.length > 0 ? 'Dalej' : step.skip}
                 </button>
               </span>
@@ -261,6 +279,8 @@ function GuideForm({ opened, onClose }: { opened: Opened; onClose(): void }) {
     const asset = data.asset.find((item) => item.id === opened.assetId);
     tips = PRICE_TIPS;
     form = asset && <AssetEventForm asset={asset} onClose={onClose} />;
+  } else if (opened.form === 'contribution') {
+    form = <ContributionForm start={opened.start} onClose={onClose} />;
   } else if (opened.form === 'edit') {
     const { type, id } = opened.entry;
     const person = type === 'person' && data.person.find((item) => item.id === id);
